@@ -75,8 +75,19 @@ export default async function handler(request, response) {
 
     if (entity === 'product' && id && updates) {
       const allowed = {}
-      if (updates.price_cents != null) allowed.price_cents = Math.max(0, parseInt(updates.price_cents, 10))
-      if (updates.status) allowed.status = updates.status
+      if (updates.price_cents != null) {
+        const price = Number(updates.price_cents)
+        if (!Number.isSafeInteger(price) || price < 0 || price > 1000000) {
+          return sendJson(response, 400, { error: 'INVALID_PRICE' })
+        }
+        allowed.price_cents = price
+      }
+      if (updates.status != null) {
+        if (!['active', 'out_of_stock', 'hidden'].includes(updates.status)) {
+          return sendJson(response, 400, { error: 'INVALID_PRODUCT_STATUS' })
+        }
+        allowed.status = updates.status
+      }
 
       if (Object.keys(allowed).length === 0) {
         return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
