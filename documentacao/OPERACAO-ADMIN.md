@@ -22,10 +22,10 @@ Documento de processo (Fase 7). Não substitui o aceite presencial da loja.
 ### Estado em 28/11/2026
 
 - `/admin` sobe e autentica em produção.
-- Front sanitiza o token (remove BOM `U+FEFF` e espaços) antes do header e do `localStorage`.
+- Front sanitiza o token (remove BOM `U+FEFF` e espaços) antes do header; armazenamento temporário na sessão do navegador (`sessionStorage`).
 - API sanitiza `ADMIN_TOKEN`, `VITE_SUPABASE_URL` / `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` antes de usar (evita `TypeError: ByteString` / 65279).
 - Parse do Bearer corrigido (`\s` real, não literal `\\s`).
-- **Temporário:** `ADMIN_TOKEN` em produção está como senha simples `123` só para desbloquear o painel. **Trocar por token forte (≥32 caracteres aleatórios) antes de operação real.**
+- Usar `ADMIN_TOKEN` forte (≥32 caracteres aleatórios), nunca senha simples ou reutilizada.
 
 ## Fluxo de pedido
 
