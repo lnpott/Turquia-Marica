@@ -177,7 +177,7 @@ test('cardápio público identifica claramente os preços locais de referência'
   const section = page.locator('#cardapio')
   await expect(section.getByText(/Preços de referência \(R\$ 29,90\)/)).toBeVisible()
   await expect(section.locator('article')).toHaveCount(9)
-  await expect(section.getByText('R$ 29,90')).toHaveCount(9)
+  await expect(section.locator('article').getByText('R$ 29,90')).toHaveCount(9)
   await expect(section.locator('a[href*="ifood"]')).toHaveCount(0)
 })
 
