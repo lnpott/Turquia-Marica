@@ -75,7 +75,7 @@ export default function AdminPage() {
 
   const handleUpdateProductPrice = async (productId) => {
     const normalizedPrice = newPriceReais.trim().replace(',', '.')
-    if (!/^\\d+(\\.\\d{1,2})?$/.test(normalizedPrice)) return
+    if (!/^\d+(\.\d{1,2})?$/.test(normalizedPrice)) return
     const priceCents = Math.round(Number(normalizedPrice) * 100)
     if (!Number.isInteger(priceCents) || priceCents < 0 || priceCents > 1000000) return
 
