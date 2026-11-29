@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer'
 import { timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { cleanEnv } from './lib/cleanEnv.js'
+import { isValidOrderId, isValidProductId } from './lib/adminValidation.js'
 
 const supabaseUrl = cleanEnv(process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL)
 const supabaseServiceRole = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY)
@@ -10,7 +11,6 @@ const adminToken = cleanEnv(process.env.ADMIN_TOKEN)
 
 const PRODUCT_STATUSES = new Set(['active', 'out_of_stock', 'hidden'])
 const ORDER_STATUSES = new Set(['pending', 'confirmed', 'preparing', 'dispatched', 'delivered', 'cancelled'])
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const MAX_PRICE_CENTS = 1_000_000
 
 function sendJson(response, statusCode, payload) {
@@ -27,10 +27,6 @@ function isValidAdminToken(provided) {
     return false
   }
   return timingSafeEqual(expected, actual)
-}
-
-function isValidId(id) {
-  return typeof id === 'string' && UUID_RE.test(id)
 }
 
 function isValidPrice(value) {
@@ -64,7 +60,12 @@ export default async function handler(request, response) {
   const body = request.body
   if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
   const { entity, id, updates } = body
-  if (!isValidId(id) || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
+  const validId = entity === 'product'
+    ? isValidProductId(id)
+    : entity === 'order'
+      ? isValidOrderId(id)
+      : false
+  if (!validId || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
     return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
   }
 
