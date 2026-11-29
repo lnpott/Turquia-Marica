@@ -41,7 +41,7 @@ export default async function handler(request, response) {
   if (!supabaseUrl || !supabaseServiceRole) return sendJson(response, 503, { error: 'SUPABASE_NOT_CONFIGURED' })
   if (!adminToken) return sendJson(response, 503, { error: 'ADMIN_TOKEN_NOT_CONFIGURED' })
 
-  const token = (request.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim()
+  const token = (request.headers.authorization || '').replace(/^Bearer\s+/i, '').trim()
   if (!isValidAdminToken(token)) return sendJson(response, 401, { error: 'UNAUTHORIZED' })
 
   const supabaseServer = createClient(supabaseUrl, supabaseServiceRole)
