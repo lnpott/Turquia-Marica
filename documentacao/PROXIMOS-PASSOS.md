@@ -1,93 +1,72 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> Atualizado em **29/11/2026 ~17:05 -03**.
-> Complementa a seção 10 do `ROADMAP.md` e o `CHECKLIST-LANCAMENTO.md`.
-> Preços: ver também `documentacao/PRECOS-FONTE-UNICA-E-HANDOFF.md`.
+> Atualizado em **29/11/2026** após aplicação dos valores fictícios de teste.
+> Preços e roteiro de validação: `documentacao/PRECOS-FONTE-UNICA-E-HANDOFF.md`.
 
-## Status atual (main — 29/11/2026)
+## Status atual
 
 | Tema | Situação |
 |---|---|
 | Código fases 2–8 | Implementado e em produção |
-| SPA `/admin` | OK |
+| SPA `/admin` | Disponível; edição de preço precisa de validação operacional |
 | Sanitização env (`cleanEnv`) | OK (PR #63) |
-| `POST /api/orders` | **Grava pedidos** (há pedido real no banco) |
+| `POST /api/orders` | Grava pedidos |
 | RPC `create_order` | Funcional em produção |
-| Fonte de preço | **Supabase (`products.price_cents`)** — site, sacola, checkout e snapshot do pedido |
-| Escrita de preço | **Painel `/admin` → PATCH → Supabase** (já implementado) |
-| Valores comerciais | Ainda seed/provisório (maioria R$ 29,90; `tabua` em R$ 22,11) |
-| `ADMIN_TOKEN` | Fora de escopo neste ciclo (permanece como configurado) |
-| Checklist de lançamento | Não assinado |
+| Fonte de preço | Supabase (`products.price_cents`) |
+| Escrita de preço | Painel `/admin` → PATCH → Supabase |
+| Valores de teste | **18 produtos ativos em R$ 14,12**, valor fictício |
+| Preços comerciais oficiais | Ainda aguardando definição da loja |
+| `ADMIN_TOKEN` | Mantido como configurado, fora do escopo |
 
-### Resolvido em 29/11/2026
+## Etapa atual — validar edição e propagação dos preços
 
-1. Auditoria do `RPC_FAILED` / `pgCode: null`.
-2. Sanitização de env em `orders.js` + classificação de erros.
-3. Confirmação de gravação real de pedidos.
-4. Confirmação de que o fluxo de preço já é: banco → UI; admin → banco.
-5. Inventário dos 18 produtos e preços atuais registrado no handoff de preços.
+1. Acessar [https://turquia-marica.vercel.app/admin](https://turquia-marica.vercel.app/admin).
+2. Editar o preço de um produto para outro valor temporário e salvar.
+3. Confirmar que o painel mostra o valor salvo.
+4. Atualizar o cardápio e conferir que o produto reflete o valor do Supabase.
+5. Adicionar o produto à sacola e conferir subtotal e total.
+6. Depois do teste, a loja deverá fornecer os preços definitivos dos 18 produtos.
+7. Aplicar os valores definitivos pelo painel `/admin` e conferir `products.price_cents`.
 
----
+O valor R$ 14,12 foi aplicado somente para teste técnico. Não deve ser divulgado nem tratado como preço comercial. A Tábua Mista também está temporariamente em R$ 14,12.
 
-## Sequência a partir de agora
+## Demais pendências
 
-### 1. Preços oficiais (bloqueio comercial — próximo agente)
+### 1. Idempotência
 
-**Não há acesso de escrita ao Supabase nesta sessão de documentação.**  
-O primeiro passo do próximo agente (ou operador com acesso) está em:
+Repetir POST com a mesma `idempotencyKey` e confirmar resposta de replay sem duplicar pedido.
 
-→ **`documentacao/PRECOS-FONTE-UNICA-E-HANDOFF.md`**
-
-Resumo:
-
-1. Receber lista oficial da loja (id/nome + preço em R$).
-2. Confirmar valor da `tabua`.
-3. Gravar via `/admin` (preferido) ou SQL/Table Editor — **somente valores confirmados**.
-4. Validar site + sacola + pedido de teste (snapshot).
-5. Registrar no repo a data da sincronização.
-
-Arquitetura (já pronta, não reimplementar):
-
-- Leitura em todo o site a partir do Supabase.
-- Alteração no painel grava no Supabase.
-- Pedidos novos usam o preço do banco no momento da RPC.
-
-### 2. Idempotência (rápido)
-
-Repetir POST com a mesma `idempotencyKey` → `200` + `replay: true`, sem linha duplicada.
-
-### 3. Comercial restante (loja)
+### 2. Comercial restante
 
 | Item | Ação |
 |---|---|
 | Fotos | Preencher `image_url` |
-| Opcionais | Só após nomes e preços oficiais (D2) |
+| Opcionais | Definir nomes e preços antes de cadastrar |
 | Zonas/taxas | Conferir `delivery_zones` |
 | Treino operador | Painel + WhatsApp |
 
-### 4. Lançamento
+### 3. Lançamento
 
-Assinar `CHECKLIST-LANCAMENTO.md` após preços oficiais + pedido de validação em produção.
+Assinar `CHECKLIST-LANCAMENTO.md` após preços comerciais definitivos, validações e treinamento operacional.
 
----
+## Critério de pronto para operação real
 
-## Critério de “pronto para operação real”
-
-- [x] `/admin` autenticando
+- [x] `/admin` implementado
 - [x] Sanitização de env e pedidos gravando
-- [x] Fluxo de preço: fonte única Supabase + admin grava no banco
-- [ ] Preços oficiais no banco (handoff acima)
+- [x] Fonte única de preços no Supabase
+- [x] Valores fictícios de teste aplicados aos 18 produtos
+- [ ] Edição de preço validada pelo `/admin`
+- [ ] Cardápio e sacola conferidos após edição
+- [ ] Preços comerciais definitivos aplicados
 - [ ] Idempotência validada com retry
 - [ ] Checklist assinado
 - [ ] Operador treinado
 
-**Nota:** `ADMIN_TOKEN` (força do segredo) fica **fora** do plano atual, por decisão explícita.
-
----
+**Nota:** `ADMIN_TOKEN` permanece inalterado, por decisão explícita.
 
 ## Referências
 
-- `documentacao/PRECOS-FONTE-UNICA-E-HANDOFF.md` — inventário + passo a passo do próximo agente
+- `documentacao/PRECOS-FONTE-UNICA-E-HANDOFF.md` — inventário e validação de preços
 - `ROADMAP.md`
 - `GUIA.md`
 - `documentacao/CHECKLIST-LANCAMENTO.md`
