@@ -13,7 +13,7 @@
 | `POST /api/orders` | Grava pedidos |
 | RPC `create_order` | Funcional em produção; revisão de integridade pendente |
 | Fonte de preço | Supabase (`products.price_cents`) |
-| Escrita de preço | Exclusivamente painel `/admin` → PATCH → Supabase |
+| Escrita de preço | Caminho autorizado pretendido: painel `/admin` → PATCH → Supabase; exclusividade ainda depende de bloquear seeds/scripts |
 | Valores de teste | **18 produtos ativos em R$ 14,12**, valor fictício |
 | Preços comerciais oficiais | Ainda aguardando definição da loja |
 | `ADMIN_TOKEN` | Mantido como configurado; proibido alterar/rotacionar nesta execução |
@@ -29,7 +29,7 @@
 5. Não alterar preços: os 18 produtos devem permanecer em `price_cents = 1412` até ação explícita da loja pelo painel.
 6. Não alterar, rotacionar, imprimir ou documentar troca do `ADMIN_TOKEN`.
 7. Não integrar PR nem provocar deploy de produção sem revisão e aceite dos testes.
-8. A fonte única de preço permanece `public.products.price_cents`; somente o painel administrativo autenticado pode escrever esse campo. Seeds, fallback, checkout e clientes não podem alterá-lo.
+8. A fonte única de preço permanece `public.products.price_cents`; o painel administrativo autenticado é o caminho autorizado de edição. A exclusividade ainda não está totalmente garantida enquanto seeds/scripts puderem atualizar `price_cents`; a Etapa 3 deve remover esse risco. Checkout, fallback e clientes não podem ser editores.
 
 ### Registro de etapas
 
