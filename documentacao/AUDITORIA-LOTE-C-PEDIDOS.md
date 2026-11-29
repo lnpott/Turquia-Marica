@@ -15,6 +15,9 @@
 - Caminho de concorrência/idempotência: a exceção `unique_violation` de replay retorna `items: []`, enquanto o replay anterior por consulta retorna snapshots; resposta inconsistente.
 - O payload HTTP e SQL devem permanecer em validação dupla; validação do cliente/API não substitui as regras transacionais SQL.
 
+## Divergência documental/comercial
+- `documentacao/PROXIMOS-PASSOS.md` menciona 18 produtos e valores de teste de R$ 14,12, enquanto o seed/versionamento consultado no Git apresenta 9 produtos de referência. Isso não confirma a quantidade nem os valores atualmente no banco remoto. Requer reconciliar a documentação com uma consulta read-only ao banco e decisão da loja, sem sobrescrever preços.
+
 ## Limites de execução
 - Nenhum pedido de teste foi criado.
 - Nenhuma alteração no banco Supabase remoto.
