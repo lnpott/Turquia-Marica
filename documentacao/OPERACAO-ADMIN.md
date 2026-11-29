@@ -25,7 +25,7 @@ Documento de processo (Fase 7). Não substitui o aceite presencial da loja.
 - Front sanitiza o token (remove BOM `U+FEFF` e espaços) antes do header e do `localStorage`.
 - API sanitiza `ADMIN_TOKEN`, `VITE_SUPABASE_URL` / `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` antes de usar (evita `TypeError: ByteString` / 65279).
 - Parse do Bearer corrigido (`\s` real, não literal `\\s`).
-- **Temporário:** `ADMIN_TOKEN` em produção está como senha simples `123` só para desbloquear o painel. **Trocar por token forte (≥32 caracteres aleatórios) antes de operação real.**
+- Não documentar nem armazenar o valor de `ADMIN_TOKEN` neste arquivo. O segredo permanece apenas nas variáveis de ambiente.
 
 ## Fluxo de pedido
 
