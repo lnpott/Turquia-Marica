@@ -8,113 +8,96 @@ const supabaseUrl = cleanEnv(process.env.VITE_SUPABASE_URL || process.env.SUPABA
 const supabaseServiceRole = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY)
 const adminToken = cleanEnv(process.env.ADMIN_TOKEN)
 
+const PRODUCT_STATUSES = new Set(['active', 'out_of_stock', 'hidden'])
+const ORDER_STATUSES = new Set(['pending', 'confirmed', 'preparing', 'dispatched', 'delivered', 'cancelled'])
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const MAX_PRICE_CENTS = 1_000_000
+
 function sendJson(response, statusCode, payload) {
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
   return response.status(statusCode).json(payload)
 }
 
-/** Compara o Bearer com ADMIN_TOKEN sem vazar tamanho via early-return óbvio. */
 function isValidAdminToken(provided) {
   if (!adminToken || typeof provided !== 'string' || provided.length === 0) return false
   const expected = Buffer.from(adminToken)
   const actual = Buffer.from(provided)
   if (expected.length !== actual.length) {
-    // Mantém trabalho similar em tamanho errado
     timingSafeEqual(expected, expected)
     return false
   }
   return timingSafeEqual(expected, actual)
 }
 
+function isValidId(id) {
+  return typeof id === 'string' && UUID_RE.test(id)
+}
+
+function isValidPrice(value) {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_PRICE_CENTS
+}
+
 export default async function handler(request, response) {
-  if (!supabaseUrl || !supabaseServiceRole) {
-    return sendJson(response, 503, { error: 'SUPABASE_NOT_CONFIGURED' })
-  }
+  if (!supabaseUrl || !supabaseServiceRole) return sendJson(response, 503, { error: 'SUPABASE_NOT_CONFIGURED' })
+  if (!adminToken) return sendJson(response, 503, { error: 'ADMIN_TOKEN_NOT_CONFIGURED' })
 
-  if (!adminToken) {
-    return sendJson(response, 503, { error: 'ADMIN_TOKEN_NOT_CONFIGURED' })
-  }
+  const token = (request.headers.authorization || '').replace(/^Bearer\\s+/i, '').trim()
+  if (!isValidAdminToken(token)) return sendJson(response, 401, { error: 'UNAUTHORIZED' })
 
-  const authHeader = request.headers.authorization || ''
-  const token = authHeader.replace(/^Bearer\s+/i, '').trim()
-
-  if (!isValidAdminToken(token)) {
-    return sendJson(response, 401, { error: 'UNAUTHORIZED' })
-  }
-
-  // Service role só depois da autenticação. O Bearer do cliente NUNCA é a service role.
   const supabaseServer = createClient(supabaseUrl, supabaseServiceRole)
 
   if (request.method === 'GET') {
     const { data: orders, error: ordersErr } = await supabaseServer
-      .from('orders')
-      .select('*, order_items(*)')
-      .order('created_at', { ascending: false })
-      .limit(50)
-
+      .from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(50)
     const { data: products, error: prodErr } = await supabaseServer
-      .from('products')
-      .select('*')
-      .order('display_order', { ascending: true })
+      .from('products').select('*').order('display_order', { ascending: true })
 
-    if (ordersErr || prodErr) {
-      return sendJson(response, 500, {
-        error: 'FETCH_FAILED',
-        ordersMessage: ordersErr?.message || null,
-        productsMessage: prodErr?.message || null,
-        ordersCode: ordersErr?.code || null,
-        productsCode: prodErr?.code || null,
-      })
-    }
-
+    if (ordersErr || prodErr) return sendJson(response, 500, { error: 'FETCH_FAILED' })
     return sendJson(response, 200, { orders, products })
   }
 
-  if (request.method === 'PATCH') {
-    const { entity, id, updates } = request.body || {}
+  if (request.method !== 'PATCH') {
+    response.setHeader('Allow', 'GET, PATCH')
+    return sendJson(response, 405, { error: 'METHOD_NOT_ALLOWED' })
+  }
 
-    if (entity === 'product' && id && updates) {
-      const allowed = {}
-      if (updates.price_cents != null) allowed.price_cents = Math.max(0, parseInt(updates.price_cents, 10))
-      if (updates.status) allowed.status = updates.status
-
-      if (Object.keys(allowed).length === 0) {
-        return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
-      }
-
-      const { data, error } = await supabaseServer
-        .from('products')
-        .update(allowed)
-        .eq('id', id)
-        .select()
-        .single()
-
-      if (error) return sendJson(response, 500, { error: error.message })
-      return sendJson(response, 200, { success: true, product: data })
-    }
-
-    if (entity === 'order' && id && updates) {
-      const allowed = {}
-      if (updates.status) allowed.status = updates.status
-
-      if (Object.keys(allowed).length === 0) {
-        return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
-      }
-
-      const { data, error } = await supabaseServer
-        .from('orders')
-        .update(allowed)
-        .eq('id', id)
-        .select()
-        .single()
-
-      if (error) return sendJson(response, 500, { error: error.message })
-      return sendJson(response, 200, { success: true, order: data })
-    }
-
+  const body = request.body
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
+  const { entity, id, updates } = body
+  if (!isValidId(id) || !updates || typeof updates !== 'object' || Array.isArray(updates)) {
     return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
   }
 
-  response.setHeader('Allow', 'GET, PATCH')
-  return sendJson(response, 405, { error: 'METHOD_NOT_ALLOWED' })
+  if (entity === 'product') {
+    const keys = Object.keys(updates)
+    if (keys.length !== 1 || !['price_cents', 'status'].includes(keys[0])) {
+      return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
+    }
+    const allowed = {}
+    if ('price_cents' in updates) {
+      if (!isValidPrice(updates.price_cents)) return sendJson(response, 400, { error: 'INVALID_PRICE' })
+      allowed.price_cents = updates.price_cents
+    }
+    if ('status' in updates) {
+      if (typeof updates.status !== 'string' || !PRODUCT_STATUSES.has(updates.status)) {
+        return sendJson(response, 400, { error: 'INVALID_PRODUCT_STATUS' })
+      }
+      allowed.status = updates.status
+    }
+    const { data, error } = await supabaseServer.from('products').update(allowed).eq('id', id).select().single()
+    if (error) return sendJson(response, error.code === 'PGRST116' ? 404 : 500, { error: 'PRODUCT_UPDATE_FAILED' })
+    return sendJson(response, 200, { success: true, product: data })
+  }
+
+  if (entity === 'order') {
+    if (Object.keys(updates).length !== 1 || !('status' in updates) ||
+        typeof updates.status !== 'string' || !ORDER_STATUSES.has(updates.status)) {
+      return sendJson(response, 400, { error: 'INVALID_ORDER_STATUS' })
+    }
+    const { data, error } = await supabaseServer.from('orders').update({ status: updates.status }).eq('id', id).select().single()
+    if (error) return sendJson(response, error.code === 'PGRST116' ? 404 : 500, { error: 'ORDER_UPDATE_FAILED' })
+    return sendJson(response, 200, { success: true, order: data })
+  }
+
+  return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
 }
