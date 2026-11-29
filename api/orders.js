@@ -149,11 +149,11 @@ export default async function handler(request, response) {
   if (error) {
     const mapped = mapRpcError(error)
     // Registra somente a classe da falha, nunca URL, headers, payload ou chaves.
-    console.error('[orders] Supabase RPC failed', {
+    process.stderr.write(`[orders] Supabase RPC failed ${JSON.stringify({
       reason: mapped.reason,
       pgCode: mapped.pgCode,
       errorType: error?.name || 'Error',
-    })
+    })}\\n`)
     return sendJson(response, mapped.status, {
       error: 'ORDER_REJECTED',
       message: mapped.message,
