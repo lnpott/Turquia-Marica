@@ -48,6 +48,12 @@ describe('validateOrderPayload', () => {
     }).code).toBe('INVALID_OPTIONS')
   })
 
+  it('recusa IDs de opcionais duplicados e textos excessivos', () => {
+    expect(validateOrderPayload({ ...base, items: [{ productId: 'combo-1', quantity: 1, optionIds: ['opt-1', 'opt-1'] }] }).code).toBe('INVALID_OPTIONS')
+    expect(validateOrderPayload({ ...base, notes: 'x'.repeat(501) }).code).toBe('INVALID_OPTIONS')
+    expect(validateOrderPayload({ ...base, paymentChangeFor: 'x'.repeat(41) }).code).toBe('INVALID_OPTIONS')
+  })
+
   it('recusa item que não seja objeto', () => {
     expect(validateOrderPayload({ ...base, items: [null] }).code).toBe('PRODUCT_UNAVAILABLE')
   })
