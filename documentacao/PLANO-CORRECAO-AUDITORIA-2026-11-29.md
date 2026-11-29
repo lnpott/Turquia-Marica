@@ -79,7 +79,8 @@ Restabelecer o POST `/api/orders` sem comprometer o catálogo, a segurança admi
 
 ## Ainda não executado
 
-- Nenhuma variável secreta foi descriptografada, trocada ou exposta.
+- Nenhuma chave do Supabase foi descriptografada, alterada ou exposta.
+- `ADMIN_TOKEN` foi rotacionado na Vercel para um valor aleatório forte, com escopo Production/Preview/Development. A nova credencial entra em vigor nas próximas implantações; o valor não foi gravado no repositório.
 - Nenhum pedido de teste foi gravado.
 - Nenhuma migration foi aplicada/repairada no banco.
 - Nenhum preço de produto foi alterado.
