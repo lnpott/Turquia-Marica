@@ -1,10 +1,11 @@
 import process from 'node:process'
 import { Buffer } from 'node:buffer'
 import { createClient } from '@supabase/supabase-js'
+import { cleanEnv } from './lib/cleanEnv.js'
 import { validateOrderPayload } from './lib/orderPayload.js'
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
-const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY
+const supabaseUrl = cleanEnv(process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL)
+const supabaseServiceRole = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY)
 
 const ERRORS = {
   INVALID_JSON: [400, 'JSON inválido.'],
@@ -46,14 +47,32 @@ async function readBody(request) {
 }
 
 function mapRpcError(error) {
-  const text = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`
-  const business = Object.keys(ERRORS).find((key) => key !== 'INVALID_JSON' && text.includes(key))
+  const message = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`
+  const business = Object.keys(ERRORS).find((key) => key !== 'INVALID_JSON' && message.includes(key))
   if (business) {
-    const [status, message] = ERRORS[business]
-    return { status, message, reason: business, pgCode: error?.code || null }
+    const [status, text] = ERRORS[business]
+    return { status, message: text, reason: business, pgCode: error?.code || null }
   }
 
-  if (/permission denied/i.test(text) || error?.code === '42501') {
+  if (/ByteString|outside the range of a 8-bit|invalid character.*header|header.*invalid character/i.test(message)) {
+    return {
+      status: 503,
+      message: 'Configuração de conexão com o Supabase inválida. Verifique a URL e a chave de serviço nas variáveis do servidor.',
+      reason: 'SERVER_CONFIG',
+      pgCode: error?.code || null,
+    }
+  }
+
+  if (/fetch failed|ECONNRESET|ENOTFOUND|ETIMEDOUT|network error|failed to fetch/i.test(message)) {
+    return {
+      status: 503,
+      message: 'Não foi possível conectar ao Supabase. Tente novamente em instantes.',
+      reason: 'SUPABASE_UNREACHABLE',
+      pgCode: error?.code || null,
+    }
+  }
+
+  if (/permission denied/i.test(message) || error?.code === '42501') {
     return {
       status: 503,
       message: 'Sem permissão para gravar pedido. Confira SUPABASE_SERVICE_ROLE_KEY e o GRANT da RPC create_order.',
@@ -62,7 +81,7 @@ function mapRpcError(error) {
     }
   }
 
-  if (/Could not find the function/i.test(text) || /schema cache/i.test(text) || error?.code === 'PGRST202') {
+  if (/Could not find the function/i.test(message) || /schema cache/i.test(message) || error?.code === 'PGRST202') {
     return {
       status: 503,
       message: 'RPC create_order ausente ou fora do schema cache. Aplique a migration no Supabase e recarregue o schema.',
@@ -71,7 +90,7 @@ function mapRpcError(error) {
     }
   }
 
-  if (/Invalid API key|JWT|expired/i.test(text)) {
+  if (/Invalid API key|JWT|expired/i.test(message)) {
     return {
       status: 503,
       message: 'Chave do Supabase inválida no servidor. Confira SUPABASE_SERVICE_ROLE_KEY na Vercel.',
@@ -114,14 +133,27 @@ export default async function handler(request, response) {
     })
   }
 
-  const supabaseServer = createClient(supabaseUrl, supabaseServiceRole, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  })
-
-  const { data, error } = await supabaseServer.rpc('create_order', { payload: checked.payload })
+  let data
+  let error
+  try {
+    const supabaseServer = createClient(supabaseUrl, supabaseServiceRole, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    const result = await supabaseServer.rpc('create_order', { payload: checked.payload })
+    data = result.data
+    error = result.error
+  } catch (caught) {
+    error = caught
+  }
 
   if (error) {
     const mapped = mapRpcError(error)
+    // Registra somente a classe da falha, nunca URL, headers, payload ou chaves.
+    console.error('[orders] Supabase RPC failed', {
+      reason: mapped.reason,
+      pgCode: mapped.pgCode,
+      errorType: error?.name || 'Error',
+    })
     return sendJson(response, mapped.status, {
       error: 'ORDER_REJECTED',
       message: mapped.message,
