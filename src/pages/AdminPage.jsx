@@ -9,7 +9,7 @@ function sanitizeToken(value) {
 }
 
 export default function AdminPage() {
-  const [token, setToken] = useState(() => sanitizeToken(localStorage.getItem('turquia_admin_token') || ''))
+  const [token, setToken] = useState(() => sanitizeToken(sessionStorage.getItem('turquia_admin_token') || ''))
   const [authenticated, setAuthenticated] = useState(false)
   const [loading, setLoading] = useState(false)
   const [data, setData] = useState({ orders: [], products: [] })
@@ -30,7 +30,7 @@ export default function AdminPage() {
 
       if (res.status === 401) {
         setAuthenticated(false)
-        localStorage.removeItem('turquia_admin_token')
+        sessionStorage.removeItem('turquia_admin_token')
         setError('Token inválido ou expirado.')
         return false
       }
@@ -65,7 +65,7 @@ export default function AdminPage() {
     const clean = sanitizeToken(token)
     if (!clean) return
     setToken(clean)
-    localStorage.setItem('turquia_admin_token', clean)
+    sessionStorage.setItem('turquia_admin_token', clean)
     await loadAdminData(clean)
   }
 
@@ -74,8 +74,10 @@ export default function AdminPage() {
   }
 
   const handleUpdateProductPrice = async (productId) => {
-    const priceCents = Math.round(parseFloat(newPriceReais.replace(',', '.')) * 100)
-    if (isNaN(priceCents) || priceCents < 0) return
+    const normalizedPrice = newPriceReais.trim().replace(',', '.')
+    if (!/^\\d+(\\.\\d{1,2})?$/.test(normalizedPrice)) return
+    const priceCents = Math.round(Number(normalizedPrice) * 100)
+    if (!Number.isInteger(priceCents) || priceCents < 0 || priceCents > 1000000) return
 
     const clean = sanitizeToken(token)
     try {
@@ -94,7 +96,7 @@ export default function AdminPage() {
 
       if (res.status === 401) {
         setAuthenticated(false)
-        localStorage.removeItem('turquia_admin_token')
+        sessionStorage.removeItem('turquia_admin_token')
         throw new Error('Sessão expirada')
       }
       if (!res.ok) throw new Error('Falha ao atualizar preço')
@@ -124,7 +126,7 @@ export default function AdminPage() {
 
       if (res.status === 401) {
         setAuthenticated(false)
-        localStorage.removeItem('turquia_admin_token')
+        sessionStorage.removeItem('turquia_admin_token')
         throw new Error('Sessão expirada')
       }
       if (!res.ok) throw new Error('Falha ao atualizar status do pedido')
@@ -186,7 +188,7 @@ export default function AdminPage() {
             type="button"
             onClick={() => {
               setAuthenticated(false)
-              localStorage.removeItem('turquia_admin_token')
+              sessionStorage.removeItem('turquia_admin_token')
               setError(null)
             }}
             className="rounded-lg border border-outline-variant bg-surface px-4 py-2.5 text-sm font-semibold text-error hover:bg-error/10"
