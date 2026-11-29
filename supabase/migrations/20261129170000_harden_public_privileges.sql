@@ -46,7 +46,8 @@ CREATE POLICY "Permitir leitura publica de zonas de entrega"
 -- O acesso privilegiado do backend continua via service_role.
 
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated, PUBLIC;
-REVOKE ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated, PUBLIC;
+REVOKE ALL PRIVILEGES ON FUNCTION public.create_order(jsonb) FROM anon, authenticated, PUBLIC;
+REVOKE ALL PRIVILEGES ON FUNCTION public.handle_updated_at() FROM anon, authenticated, PUBLIC;
 -- Reafirma acesso exclusivo da RPC de pedidos ao papel de serviço.
 GRANT EXECUTE ON FUNCTION public.create_order(jsonb) TO service_role;
 
@@ -57,12 +58,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON SEQUENCES FROM anon, authenticated, PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON TABLES FROM anon, authenticated, PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  REVOKE ALL ON SEQUENCES FROM anon, authenticated, PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;
 
 COMMIT;
