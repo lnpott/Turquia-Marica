@@ -1,104 +1,132 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> Atualizado em 28/11/2026.
+> Atualizado em **29/11/2026 ~17:00 -03**.
 > Complementa a seção 10 do `ROADMAP.md` e o `CHECKLIST-LANCAMENTO.md`.
 > Este documento é a sequência de execução prática para sair do estado atual e chegar em operação real.
 
-## Status atual (main em 28/11/2026)
+## Status atual (main @ 2e60bef — 29/11/2026)
 
 | Tema | Situação |
 |---|---|
-| Código fases 2–8 | Implementado |
+| Código fases 2–8 | Implementado e em produção |
 | SPA `/admin` e rewrites | OK em produção |
-| Parse Bearer + sanitização BOM (front e API) | OK — commits no `main` de 28/11 |
-| `ADMIN_TOKEN` na Vercel | Configurado (valor **temporário** `123`) |
-| Painel `/admin` autentica e lista produtos | OK em produção |
-| RPC `create_order` no repositório | Existe (`supabase/migrations/20261122214600_create_order_rpc.sql` + grants) |
-| RPC aplicada em produção | **Conferir** — ainda bloqueante se não estiver |
-| Pedidos no painel | API responde; lista vazia até haver pedidos reais |
-| Cardápio | Seed / preços provisórios ainda presentes |
+| Sanitização BOM + cleanEnv | OK — `api/lib/cleanEnv.js` usado em `orders.js` e `admin.js` (PR #63) |
+| `ADMIN_TOKEN` na Vercel | Configurado (valor **temporário simples** `turquia2026`) |
+| Painel `/admin` autentica e lista | OK — lista pedidos + produtos |
+| RPC `create_order` | **Confirmada e funcional** em produção |
+| `POST /api/orders` | **Grava pedidos de verdade** (há pedido real #3 no banco) |
+| Idempotência | Código pronto; validar com retry explícito |
+| Cardápio / preços | Ainda seed/provisório (maioria R$ 29,90; `tabua` em R$ 22,11) |
 | Checklist de lançamento | Não assinado |
 | Aceite comercial da loja | Pendente (preços, fotos, zonas, treino) |
 
-### O que foi feito em 28/11/2026 (registro)
+### O que foi resolvido em 29/11/2026
 
-1. Rota `/admin` acessível (SPA rewrite / cleanUrls).
-2. Correção do parse do header `Authorization: Bearer …` na API.
-3. Sanitização de BOM no front (`AdminPage.jsx`) e nas env vars do `api/admin.js`.
-4. `ADMIN_TOKEN` definido na Vercel (Production, Preview, Development) com valor temporário `123` para desbloquear o painel.
-5. Redeploy de produção; `GET /api/admin` com Bearer `123` retorna 200 e produtos.
+1. Auditoria somente-leitura (Supabase + Vercel + pedidos) identificou `RPC_FAILED` com `pgCode: null`.
+2. Causa raiz: `api/orders.js` lia env vars sem sanitização de BOM (diferente de `admin.js`).
+3. Correção aplicada e merged (PR #63 / `2e60bef`): `cleanEnv` centralizado + classificação de erros (`SERVER_CONFIG`, `SUPABASE_UNREACHABLE`, etc.).
+4. `POST /api/orders` passou a responder com validação de payload e **gravar pedidos**.
+5. Pedido real #3 existe no banco (status `pending`).
+6. `ADMIN_TOKEN` ajustado para valor simples temporário (`turquia2026`) e validado.
 
 ---
 
 ## Sequência de execução a partir de agora
 
-### A. Segurança do painel (rápido)
+### A. Segurança do painel (ainda pendente)
 
-1. Gerar token forte (≥32 caracteres aleatórios).
+1. Gerar token forte (≥32 caracteres aleatórios) quando for para operação real.
 2. Atualizar `ADMIN_TOKEN` na Vercel (Production, Preview, Development).
-3. Redeploy (mudança de env sensível exige deploy novo).
-4. Entrar em `/admin` com o token novo; confirmar 401 com token errado.
+3. Redeploy.
+4. Confirmar 401 com token antigo e 200 com o novo.
 
-**Aceite:** senha `123` fora de produção; só token forte funciona.
-
----
-
-### B. RPC `create_order` em produção (bloqueante para pedidos reais)
-
-**Objetivo:** `POST /api/orders` gravar pedidos de verdade.
-
-1. Abrir o projeto Supabase ligado à produção.
-2. **SQL Editor** → colar e executar, nesta ordem se ainda não estiverem aplicadas:
-   - `supabase/migrations/20261122214600_create_order_rpc.sql`
-   - `supabase/migrations/20261123024500_create_order_grants.sql`
-3. Confirmar:
-   - Função `public.create_order(jsonb)` existe.
-   - `EXECUTE` só para `service_role`.
-   - Índice único em `orders.idempotency_key`.
-
-**Aceite:** pedido de teste pelo site grava `orders` + `order_items`.
+**Aceite:** valor temporário `turquia2026` fora de produção definitiva.
 
 ---
 
-### C. Teste ponta a ponta
+### B. Preços oficiais (próximo bloqueio comercial) — plano detalhado
 
-1. Site em produção → itens na sacola → `/checkout`.
-2. Preencher dados e zona ativa → finalizar.
-3. Verificar:
-   - 200 com `orderId` / `orderNumber`
-   - Linha em `orders` (`pending`) e itens em `order_items`
-   - Página de confirmação
-   - Pedido aparece no `/admin`
-   - WhatsApp opcional não muda status
-4. Mesma `idempotencyKey` de novo → `replay: true`, sem duplicar.
+**Objetivo:** sair do seed/provisório e ter um único preço oficial em todo o fluxo (site, sacola, checkout, admin, pedidos).
 
-**Aceite:** pedido gravado + idempotência + visível no painel.
+#### Princípios
+
+- Autoridade de preço = **banco (Supabase)**.
+- Frontend e sacola **nunca** confiam em preço local; sempre recalculam via catálogo atual.
+- `/admin` já permite PATCH de `price_cents` em produtos.
+- Não inventar preços. Só aplicar o que a loja confirmar.
+
+#### Passos recomendados
+
+1. **Inventário atual (já conhecido)**
+   - Maioria dos produtos no seed: `2990` (R$ 29,90).
+   - `tabua` (Tábua Mista): `2211` (R$ 22,11) — divergente, provavelmente edição de teste.
+   - Fallback local (`menu.js`) também usa R$ 29,90 com aviso de provisório.
+
+2. **Coleta com a loja**
+   - Lista completa de produtos ativos + preço oficial em reais.
+   - Confirmar se `tabua` deve voltar para o valor padrão ou ficar em outro valor.
+   - Definir se haverá preços diferentes por tamanho/opcional (ainda não há `product_options` cadastradas).
+
+3. **Aplicação via painel `/admin` (preferido)**
+   - Entrar em `/admin` com o token atual.
+   - Para cada produto: editar `price_cents` (valor em centavos).
+   - Conferir que a lista de produtos no painel reflete a alteração imediatamente.
+   - Alternativa: Supabase Dashboard → Table Editor → `products` (mesmo efeito).
+
+4. **Impacto no site / sacola / checkout**
+   - `useCatalog` lê do Supabase → cardápio atualiza sozinho.
+   - Sacola usa `quoteCart` com o catálogo atual → totais recalculam.
+   - Checkout e `create_order` usam preço do banco na hora da gravação (snapshot).
+   - Pedidos **já gravados** mantêm o preço snapshot da época (correto).
+   - Se ainda existir fallback para `menu.js`, o aviso de “preço provisório” deve sumir quando o catálogo remoto tiver preços oficiais e fotos (ou quando a regra de fallback for ajustada).
+
+5. **Validação**
+   - Abrir o site em produção → cardápio mostra os novos preços.
+   - Adicionar itens na sacola → subtotal confere.
+   - Finalizar um pedido de teste → `order_items.unit_price_cents` = preço oficial do momento.
+   - No `/admin`, o pedido de teste aparece com o total correto.
+
+6. **Limpeza posterior (opcional)**
+   - Remover ou reduzir o fallback de preço hardcoded em `menu.js` quando não for mais necessário.
+   - Documentar na UI (se quiser) que os preços são os oficiais da loja.
+
+**Aceite da etapa de preços:**
+- Todos os produtos ativos no Supabase com `price_cents` confirmado pela loja.
+- Site, sacola e checkout exibem e cobram esses valores.
+- Novos pedidos gravam snapshot com o preço oficial.
+- Aviso de “preço provisório” não aparece indevidamente.
 
 ---
 
-### D. Melhorias do painel (quando o fluxo acima estiver estável)
+### C. Teste de idempotência e robustez (rápido)
 
-Prioridade sugerida, sem inventar dados comerciais:
-
-1. Feedback visual ao mudar status de pedido (loading / sucesso / erro).
-2. Filtro ou abas por status (`pending`, `confirmed`, …).
-3. Atualização periódica ou botão “Atualizar” mais evidente.
-4. Edição de status de produto (`active` / indisponível) se a loja precisar.
-5. Mensagem clara quando não há pedidos ainda.
-
-Só implementar o que a loja for usar no dia a dia.
+1. Fazer um pedido de teste com `idempotencyKey` conhecido.
+2. Repetir o mesmo POST → deve retornar `200` + `replay: true` sem duplicar linha.
+3. Confirmar no `/admin` e no banco.
 
 ---
 
-### E. Comercial (depende da loja)
+### D. Melhorias do painel (quando preços estiverem estáveis)
+
+Prioridade sugerida:
+
+1. Feedback visual ao mudar status de pedido / preço.
+2. Filtro ou abas por status de pedido.
+3. Botão “Atualizar” mais evidente.
+4. Edição de status de produto (`active` / indisponível).
+5. Mensagem clara quando não há pedidos.
+
+---
+
+### E. Comercial restante (depende da loja)
 
 | Item | Ação | Responsável |
 |---|---|---|
-| Preços reais | Substituir seed R$ 29,90 | Loja (via `/admin` ou Dashboard) |
+| Preços reais | Conforme plano da seção B | Loja + técnico |
 | Fotos | Preencher `image_url` dos produtos | Loja |
 | Zonas e taxas | Conferir `delivery_zones` | Loja |
-| Texto operacional | Revisar aviso de confirmação pela loja | Loja |
-| Treino | Operador: WhatsApp + status no painel | Loja |
+| Texto operacional WhatsApp | Revisar | Loja |
+| Treino do operador | WhatsApp + status no painel | Loja |
 
 ---
 
@@ -106,32 +134,32 @@ Só implementar o que a loja for usar no dia a dia.
 
 1. Percorrer e assinar `documentacao/CHECKLIST-LANCAMENTO.md`.
 2. Pedido real de validação em produção.
-3. Pedido no `/admin` e no WhatsApp da loja.
-4. Rollback conhecido (redeploy do SHA anterior na Vercel).
-5. Monitorar falhas de `POST /api/orders` e uso de preço provisório.
+3. Pedido visível no `/admin` e no WhatsApp da loja.
+4. Rollback conhecido (redeploy do SHA anterior).
+5. Monitorar falhas de `POST /api/orders`.
 
 ---
 
-## Critério de “pronto para operação real”
+## Critério de “pronto para operação real” (atualizado 29/11)
 
 - [x] `/admin` acessível e autenticando em produção
-- [x] Correções de Bearer e BOM no código
-- [ ] `ADMIN_TOKEN` forte (não a senha temporária `123`)
-- [ ] Migration `create_order` (+ grants) aplicada em produção
-- [ ] Pedido de teste gravado e localizado no Supabase e no `/admin`
-- [ ] Idempotência validada
-- [ ] Preços reais publicados (saiu do provisório)
+- [x] Correções de Bearer, BOM e sanitização de env
+- [x] RPC `create_order` aplicada e funcional
+- [x] Pedido de teste gravado e visível no Supabase + `/admin`
+- [ ] `ADMIN_TOKEN` forte (sair de `turquia2026`)
+- [ ] Idempotência validada com retry explícito
+- [ ] Preços reais publicados (saiu do provisório / seed)
 - [ ] Checklist de lançamento assinado pela loja e pelo técnico
 - [ ] Operador treinado no fluxo
-
-Somente após os itens em aberto a plataforma pode ser considerada em operação real.
 
 ---
 
 ## Referências
 
-- `ROADMAP.md` — seção 10 (próximos passos após fase 8)
-- `GUIA.md` — estado atual do código
+- `ROADMAP.md` — seção 10
+- `GUIA.md` — estado do código
 - `documentacao/CHECKLIST-LANCAMENTO.md`
 - `documentacao/OPERACAO-ADMIN.md`
 - `documentacao/DECISOES-PENDENTES.md`
+- `documentacao/AUDITORIA-2026-11-29-SUPABASE-PEDIDOS.md` (registro da auditoria)
+- `documentacao/PLANO-CORRECAO-AUDITORIA-2026-11-29.md`
