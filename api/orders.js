@@ -54,7 +54,8 @@ function mapRpcError(error) {
     return { status, message: text, reason: business, pgCode: error?.code || null }
   }
 
-  if (/ByteString|outside the range of a 8-bit|invalid character.*header|header.*invalid character/i.test(message)) {
+  if (/Invalid supabaseUrl|supabaseUrl.*(?:valid|http)/i.test(message)
+    || /ByteString|outside the range of a 8-bit|invalid character.*header|header.*invalid character/i.test(message)) {
     return {
       status: 503,
       message: 'Configuração de conexão com o Supabase inválida. Verifique a URL e a chave de serviço nas variáveis do servidor.',
@@ -153,7 +154,7 @@ export default async function handler(request, response) {
       reason: mapped.reason,
       pgCode: mapped.pgCode,
       errorType: error?.name || 'Error',
-    })}\\n`)
+    })}\n`)
     return sendJson(response, mapped.status, {
       error: 'ORDER_REJECTED',
       message: mapped.message,
