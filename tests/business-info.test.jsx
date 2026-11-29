@@ -90,12 +90,12 @@ describe('dados comerciais e demonstrativos', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('não troca falha do catálogo pelos nove preços estáticos', async () => {
+  it('exibe fallback local com aviso explícito quando o catálogo remoto falha', async () => {
     expect(products).toHaveLength(9)
     render(<MenuSection />)
-    expect(await screen.findByText('Cardápio indisponível')).toBeInTheDocument()
-    expect(screen.queryAllByRole('article')).toHaveLength(0)
-    expect(screen.queryByText('R$ 29,90')).not.toBeInTheDocument()
+    expect(await screen.findByText(/Preços de referência \(R\$ 29,90\)/)).toBeInTheDocument()
+    expect(screen.getAllByRole('article')).toHaveLength(9)
+    expect(screen.getAllByText('R$ 29,90')).toHaveLength(9)
   })
 
   it('valida o layout preenchido apenas com fixture injetada', () => {

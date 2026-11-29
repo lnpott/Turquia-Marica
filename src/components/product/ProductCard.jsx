@@ -6,12 +6,13 @@ function ProductCard({ product }) {
   const { items, addItem } = useCart()
   const [justAdded, setJustAdded] = useState(false)
 
+  const productId = product?.id
   const quantityInCart = useMemo(() => {
-    if (!product?.id) return 0
+    if (!productId) return 0
     return items
-      .filter((line) => line.productId === product.id)
+      .filter((line) => line.productId === productId)
       .reduce((sum, line) => sum + line.quantity, 0)
-  }, [items, product?.id])
+  }, [items, productId])
 
   const inCart = quantityInCart > 0
   const showCheck = justAdded || inCart
