@@ -27,7 +27,7 @@ ON CONFLICT (id) DO UPDATE SET
   category_id = EXCLUDED.category_id,
   name = EXCLUDED.name,
   description = EXCLUDED.description,
-  price_cents = EXCLUDED.price_cents,
+  -- Preserva price_cents administrado no banco.
   status = EXCLUDED.status,
   display_order = EXCLUDED.display_order,
   image_alt = EXCLUDED.image_alt;
