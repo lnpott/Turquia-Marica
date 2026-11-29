@@ -1,4 +1,4 @@
-import { useState, useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { getActiveCategories, getActiveProducts, getDeliveryZones } from '../services/catalog'
 import { formatCents } from '../lib/money'
 import { categories as localCategories, products as localProducts } from '../data/menu'
