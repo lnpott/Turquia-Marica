@@ -62,7 +62,7 @@ export function validateOrderPayload(body) {
     const optionIds = (item.optionIds ?? []).map((id) => (
       typeof id === 'string' ? id.trim() : ''
     ))
-    if (optionIds.some((id) => !id)) {
+    if (optionIds.some((id) => !id) || new Set(optionIds).size !== optionIds.length) {
       return { ok: false, code: 'INVALID_OPTIONS' }
     }
 
@@ -71,6 +71,8 @@ export function validateOrderPayload(body) {
 
   const paymentChangeFor = body.paymentChangeFor == null ? null : String(body.paymentChangeFor).trim()
   const notes = body.notes == null ? null : String(body.notes).trim()
+  if (paymentChangeFor && paymentChangeFor.length > 40) return { ok: false, code: 'INVALID_OPTIONS' }
+  if (notes && notes.length > 500) return { ok: false, code: 'INVALID_OPTIONS' }
 
   return {
     ok: true,
