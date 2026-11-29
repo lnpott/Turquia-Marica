@@ -4,7 +4,7 @@
 **Objetivo:** validar autenticação já existente e limitar os payloads de atualização autorizados.
 
 ## Alterações
-- API exige UUID válido para identificadores de produto e pedido.
+- API valida IDs de produto como slugs textuais limitados (compatíveis com `products.id TEXT`) e mantém UUID obrigatório para IDs de pedidos (`orders.id UUID`).
 - Atualização de produto aceita somente um campo por operação: `price_cents` ou `status`.
 - Preço exige inteiro entre 0 e 1.000.000 centavos (inclusive), sem coerção permissiva.
 - Status de produto limitado a `active`, `out_of_stock`, `hidden`.
@@ -25,3 +25,18 @@
 - CI/build e testes.
 - E2E do login, atualização de preço válida/inválida e alteração de status.
 - Revisão e merge do PR; acompanhamento da implantação.
+
+
+## Correção da incompatibilidade de IDs — 29/11/2026
+
+A auditoria confirmou que os IDs reais do catálogo são textuais (por exemplo: `baca`, `combo-1`, `tabua`, `x-turquia`). A validação UUID aplicada indistintamente impedia o PATCH legítimo de produtos.
+
+Correção preparada na branch `fix/admin-text-product-ids-2026-11-29`:
+- Criado `api/lib/adminValidation.js` com validadores separados.
+- Produto: slug ASCII de 1 a 80 caracteres, limitado a letras, números, hífen e underscore; começa por letra/número.
+- Pedido: UUID validado separadamente.
+- `api/admin.js` seleciona o validador conforme `entity`.
+- Preservadas as validações existentes de campos permitidos, um campo por PATCH, preço inteiro de 0 a 1.000.000 centavos, status e respostas sem detalhes internos do Supabase.
+- Testes unitários adicionados para IDs reais do catálogo, IDs malformados e UUIDs.
+
+**Estado:** implementação em branch e aguardando CI/revisão via PR. Nenhuma alteração de preço, pedido, segredo ou banco foi realizada.
