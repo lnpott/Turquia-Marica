@@ -139,6 +139,7 @@ async function fetchRemoteCatalog() {
       deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
       error: null,
       provisional: true,
+      remoteConfirmed: false,
     }
   }
 
@@ -148,6 +149,7 @@ async function fetchRemoteCatalog() {
     deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
     error: null,
     provisional: false,
+    remoteConfirmed: true,
   }
 }
 
