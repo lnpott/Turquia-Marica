@@ -172,12 +172,12 @@ test('Footer encerra a Home sem navegação redundante e não fica coberto no mo
   }
 })
 
-test('cardápio público não substitui falha do catálogo por preço de demonstração', async ({ page }) => {
+test('cardápio público identifica claramente os preços locais de referência', async ({ page }) => {
   await page.goto('/#cardapio')
   const section = page.locator('#cardapio')
-  await expect(section.getByText('Cardápio indisponível')).toBeVisible()
-  await expect(section.locator('article')).toHaveCount(0)
-  await expect(section.getByText('R$ 29,90')).toHaveCount(0)
+  await expect(section.getByText(/Preços de referência \(R\$ 29,90\)/)).toBeVisible()
+  await expect(section.locator('article')).toHaveCount(9)
+  await expect(section.getByText('R$ 29,90')).toHaveCount(9)
   await expect(section.locator('a[href*="ifood"]')).toHaveCount(0)
 })
 
