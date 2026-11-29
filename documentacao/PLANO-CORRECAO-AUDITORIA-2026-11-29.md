@@ -25,9 +25,10 @@ Restabelecer o POST `/api/orders` sem comprometer o catálogo, a segurança admi
 1. Centralizar `cleanEnv`, removendo BOM inicial e espaços periféricos.
 2. Usar a mesma função em `api/orders.js` e `api/admin.js`.
 3. Tratar exceções lançadas pelo cliente Supabase, além de erros retornados pela RPC.
-4. Classificar falha de header/BOM como `SERVER_CONFIG` e falha de rede como `SUPABASE_UNREACHABLE`, sem retornar segredo, header, URL ou payload em logs.
+4. Classificar URL Supabase malformada e falha de header/BOM como `SERVER_CONFIG`; falha de rede como `SUPABASE_UNREACHABLE`, sem retornar segredo, header, URL ou payload em logs.
 5. Cobrir a sanitização com teste unitário.
-6. Validar lint, testes e build no CI/preview antes de integrar.
+6. Alinhar os testes E2E com o fallback local documentado: os nove produtos podem ser exibidos apenas com aviso explícito de preços de referência, não como preços comerciais confirmados.
+7. Validar lint, testes e build no CI/preview antes de integrar.
 
 ### Etapa 2 — validar o caminho de ponta a ponta
 
@@ -73,9 +74,10 @@ Restabelecer o POST `/api/orders` sem comprometer o catálogo, a segurança admi
 ## Alterações realizadas nesta branch
 
 - Adicionado `api/lib/cleanEnv.js`.
-- `api/orders.js` passou a sanitizar URL/chave e a tratar exceções de rede/configuração.
+- `api/orders.js` passou a sanitizar URL/chave, tratar exceções de rede/configuração e classificar URLs Supabase malformadas como `SERVER_CONFIG`.
 - `api/admin.js` passou a reutilizar o sanitizador.
 - Adicionado teste unitário para BOM, espaços e valores não-string.
+- Atualizado o teste E2E de cardápio para validar o aviso de preços de referência e os nove produtos do fallback local, em desktop e mobile.
 
 ## Ainda não executado
 
