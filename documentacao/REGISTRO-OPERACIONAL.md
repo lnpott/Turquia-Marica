@@ -5,6 +5,56 @@ Não substituir o código, o Git, a Vercel ou o Supabase como fonte de verdade t
 
 ---
 
+## Sessão 05/12/2026 (BRT) — continuação: Fase A smoke pós-#76
+
+**Responsável da conta GitHub:** `lnpott`  
+**Assistente:** Grok  
+**Horário aproximado:** ~03:56 -03
+
+### O que foi feito
+
+1. PR **#77** (docs registro + próximos passos) já estava mergeada; PR **#66** fechada.
+2. **Fase A — smoke produção** (somente leitura HTTP):
+   - `GET /api/health` → **200** `application/json` `{ status: "ok", service: "turquia-lanches", timestamp }`
+   - `GET /` → **200** `text/html` (SPA Turquia Lanches)
+   - `POST /api/orders` com body `{}` → **400** `ORDER_REJECTED` / `INVALID_IDEMPOTENCY_KEY` (handler vivo, validação ativa)
+   - `GET /api/admin` sem token → **401** `UNAUTHORIZED`
+3. Vercel projeto `turquia-marica` (`prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`): deployment produção `READY` (`dpl_5iM47UTNXyqwTL9UrZfeuwXvnMAn`); `nodeVersion` setting **24.x** (engines do repo continua 22.x).
+4. Tentativa de iniciar **Fase B** (Supabase read-only): **conector Supabase não disponível** nesta sessão (não listado em conectores disponíveis). Sem SQL read-only novo.
+
+### O que não foi feito
+
+- [ ] Reconsulta de grants/TRUNCATE/policies no remoto (depende de acesso Supabase)
+- [ ] Reconciliação de migrations local × remoto
+- [ ] Aplicação da migration de grants (staging ou produção)
+- [ ] Smoke de checkout no browser (bloqueio visual com catálogo falho)
+- [ ] Validação admin com token real
+- [ ] Pedido de teste / idempotência com autorização
+- [ ] Preços comerciais / fotos
+
+### Evidências
+
+| Check | Resultado |
+|-------|-----------|
+| Health | 200 JSON ok |
+| Homepage | 200 HTML |
+| Orders validação | 400 INVALID_IDEMPOTENCY_KEY |
+| Admin sem auth | 401 UNAUTHORIZED |
+| Supabase API | Indisponível neste ambiente |
+
+### Riscos residuais (inalterados)
+
+1. Grants públicos com TRUNCATE no remoto (baseline 04/12) até Fase B+C.
+2. Preços fictícios R$ 14,12.
+3. Node Vercel 24.x vs `engines` 22.x (build histórico usou 22.x via package.json).
+
+### Próximo passo permitido
+
+1. Conectar/autorizar acesso Supabase (dashboard SQL ou conector) e executar **somente** consultas read-only de grants/policies/migrations.
+2. Ou, com autorização explícita, preparar staging para migration `20261205120000_harden_public_privileges.sql`.
+
+---
+
 ## Sessão 05/12/2026 (BRT) — Prioridade 1 código + registro
 
 **Responsável da conta GitHub:** `lnpott`  
@@ -25,50 +75,23 @@ Não substituir o código, o Git, a Vercel ou o Supabase como fonte de verdade t
    - `vercel.json` rewrite exclui `/api/*`.
 5. PR **#76** aberta, CI `quality` verde, Vercel preview OK.
 6. Merge squash em `main` sob pedido do usuário: commit `d1776064a337d4f3da2c499cd91677451de0ea61` (`merged_by: lnpott`).
-7. Pós-merge: `GET https://turquia-marica.vercel.app/api/health` → **200** `application/json` com `{"status":"ok","service":"turquia-lanches",...}` (validado em 05/12 ~06:54 UTC).
-8. Este registro operacional criado e `PROXIMOS-PASSOS.md` atualizado com plano da próxima fase.
+7. Pós-merge: `GET https://turquia-marica.vercel.app/api/health` → **200** `application/json`.
+8. Registro operacional e `PROXIMOS-PASSOS.md` atualizados (PR #77).
 
-### O que não foi feito
+### O que não foi feito (naquela janela)
 
-- [ ] Aplicar migration de grants no Supabase (staging ou produção).
-- [ ] Reconciliar histórico de migrations local × remoto.
-- [ ] Fechar formalmente a PR #66 (stale; formulário interativo pode estar pendente).
-- [ ] Validar PATCH `/admin` ponta a ponta com token real (sem documentar o valor).
-- [ ] Teste de idempotência de pedido com autorização operacional.
-- [ ] Pedido de teste real.
-- [ ] Preços comerciais oficiais / fotos reais.
-- [ ] Alinhar Node 22.x vs setting Vercel 24.x de forma deliberada no painel.
-- [ ] Validar chaves Google Maps/Places (comentários ainda indicam demonstração).
-- [ ] Atualizar `GUIA.md` / README com o estado pós-#76 além deste registro e dos próximos passos.
+- Aplicar migration de grants no Supabase.
+- Reconciliar migrations remoto.
+- Validar PATCH admin / idempotência / pedido real.
+- Preços comerciais e fotos.
 
 ### Evidências
 
 | Item | Evidência |
 |------|-----------|
-| PR mergeada | https://github.com/lnpott/Turquia-Marica/pull/76 |
-| SHA main | `d1776064a337d4f3da2c499cd91677451de0ea61` |
-| Health produção | HTTP 200 JSON em `/api/health` |
-| Migration grants | Apenas arquivo no repo; **não aplicada** |
-
-### Riscos residuais
-
-1. **Crítico (banco):** grants públicos com TRUNCATE ainda no remoto até a migration de hardening ser validada em staging e aplicada com autorização.
-2. **Comercial:** preços R$ 14,12 continuam fictícios; não publicar como oficiais.
-3. **Operação:** checkout agora bloqueia catálogo provisório; se o Supabase falhar, o cliente não finaliza (comportamento intencional).
-
----
-
-## Próxima sessão (plano)
-
-Ver seção vigente em `documentacao/PROXIMOS-PASSOS.md` (atualização 05/12/2026).
-
-Ordem sugerida:
-
-1. Smoke pós-deploy (health, homepage, cardápio, checkout bloqueado se remoto falhar).
-2. Revalidação read-only do Supabase (grants, policies, migrations).
-3. Staging da migration `20261205120000_harden_public_privileges.sql` — **só com autorização**.
-4. Validação admin de preço + idempotência em ambiente controlado.
-5. Comercial (preços reais, fotos) e checklist de lançamento.
+| PR #76 | https://github.com/lnpott/Turquia-Marica/pull/76 |
+| PR #77 | https://github.com/lnpott/Turquia-Marica/pull/77 |
+| SHA referência | `d1776064` (código #76); docs posteriores em main via #77 |
 
 ---
 
