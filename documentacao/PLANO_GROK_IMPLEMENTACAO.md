@@ -411,7 +411,7 @@ Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_pri
 
 ## 13. Consolidação dos PRs #84 e #85 — 05/12/2026
 
-A auditoria técnica dos PRs foi registrada em [documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md](CONSOLIDACAO_PRS_GROK_2026-12-05.md).
+A auditoria técnica dos PRs foi registrada em [CONSOLIDACAO_PRS_GROK_2026-12-05.md](CONSOLIDACAO_PRS_GROK_2026-12-05.md).
 
 - PR #84 permanece draft, não merged e GROK-02 adiado. Migration de hardening e verificador não foram aplicados. Finding de privilégios públicos continua aberto.
 - PR #85 permanece draft, não merged. A migration `20261205203942_grok_03_order_option_snapshots` já está aplicada no Supabase principal e a branch contém o arquivo versionado; a `main` ainda não está sincronizada.
