@@ -18,9 +18,9 @@ Site institucional e catálogo digital da **Turquia Lanches**, em Parque Nanci, 
 
 ## Estado atual
 
-Auditoria de `main` em `18ab1eb` (22/11/2026). Detalhe em [GUIA.md](GUIA.md).
+Última verificação operacional: 04/12/2026 (BRT), após o merge da PR #73. A main está no commit `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`; Quality #203 passou e o deployment de produção Vercel está READY. Isso não certifica o funcionamento integrado do banco ou do checkout. Consulte [TURQUIA_AI_CONTEXT.md](TURQUIA_AI_CONTEXT.md), [GUIA.md](GUIA.md), [auditoria técnica](documentacao/AUDITORIA-2026-12-04.md) e [próximos passos](documentacao/PROXIMOS-PASSOS.md).
 
-O cardápio público lê só o Supabase. Se a leitura falha, a página não mostra os nove itens de `src/data/menu.js`. Sacola guarda id e quantidade; o preço é recalculado. `POST /api/orders` grava pela função `create_order` (preço e taxa do banco, na mesma transação, com idempotência). Essa função precisa estar aplicada no Supabase remoto.
+O cardápio mantém fallback local explicitamente provisório quando o catálogo remoto falha. O checkout ainda não bloqueia explicitamente esse estado provisório. O Supabase voltou a `ACTIVE_HEALTHY`; a auditoria read-only encontrou grants públicos excessivos, inclusive `TRUNCATE`, e divergência entre migrations locais e remotas. Os 18 produtos estão em R$ 14,12, valor fictício. A migration e o script de seed ainda podem sobrescrever preços. Não liberar pedidos nem executar seed/migrations até corrigir e validar os bloqueios.
 
 ## Produto-alvo
 

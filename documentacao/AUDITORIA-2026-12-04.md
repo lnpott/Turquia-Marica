@@ -202,3 +202,110 @@ A divergência segue confirmada: `package.json` declara Node `22.x`; o projeto V
 ### Escopo desta atualização
 
 Foram feitas somente consultas de leitura ao GitHub e Vercel e alterações documentais na branch de auditoria. Nenhuma variável, secret, deployment de produção, rewrite, rota de API, dado Supabase ou pedido foi alterado.
+
+
+## Atualização pós-merge e reconciliação documental — 04/12/2026 (BRT)
+
+### GitHub
+- PR #73 foi integrada à main. Merge commit: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- Quality run #203 (`47460655983`) concluiu com sucesso: `npm ci`, `npm run check`, instalação do Chromium e `npm run test:e2e`.
+- PR #66 permanece aberta em draft, `mergeable=false`, com base/head divergentes. Correções candidatas de seed/checkout não estão integradas.
+
+### Vercel
+- Deployment de produção: `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, `READY`, branch `main`, commit do merge #73; alias `turquia-marica.vercel.app`.
+- Build log confirma clone do commit do merge, `npm run build` e deployment concluído.
+- Vercel project setting Node 24.x é sobreposto por `engines.node=22.x` em `package.json`; build efetivo usa Node 22.x. Há warning de chunk size do Vite.
+- Runtime logs de produção na janela de 50 minutos consultada não retornaram erros/fatais. Não generalizar esse resultado para períodos maiores.
+- Variáveis principais presentes em Production, Preview e Development: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Google Maps/Places em Production e Preview. Valores não foram descriptografados. Comentários de `GOOGLE_MAPS_API_KEY` e `GOOGLE_MAPS_EMBED_KEY` indicam chaves de demonstração; validar antes do lançamento.
+- Comentário da variável `ADMIN_TOKEN` registra rotação em 29/11/2026. Documentos que afirmam que permaneceu inalterado devem ser tratados como históricos/desatualizados. Valor não foi lido.
+
+### Supabase
+- Durante a inicialização, o estado transitou de `INACTIVE` para `COMING_UP`; uma consulta posterior retornou `ACTIVE_HEALTHY`, permitindo a auditoria read-only registrada adiante.
+- `list_tables` falhou por banco inacessível. `get_issues` marcou segurança, performance e health como `unavailable` devido ao status `COMING_UP`.
+- `list_migrations` retornou array vazio durante `COMING_UP`; isso não prova ausência de migrations. Histórico remoto e schema seguem não confirmados.
+- Não foi possível confirmar tabelas, dados, preços, pedidos, grants, RLS, policies, RPCs, índices ou advisors.
+
+### Revisão do código atual
+- O risco de sobrescrita permanece em `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`, ambos com `price_cents = EXCLUDED.price_cents` no upsert.
+- `src/hooks/useCatalog.js` usa fallback local provisório com `priceProvisional=true` e R$ 29,90 quando o catálogo remoto falha, expira ou não retorna produtos.
+- `src/pages/CheckoutPage.jsx` não consome/verifica diretamente `provisional`; `canSubmit` considera `status === 'ready'`, itens e zona. O estado de fallback também pode estar `ready`, portanto falta bloqueio explícito por confirmação do catálogo/preço remoto.
+- Não há `api/health.js` nem `api/health/index.js`. O rewrite genérico de `vercel.json` pode devolver a SPA em `/api/health`; não existe health check JSON validado.
+- README e GUIA tinham descrições antigas de fallback, estado do banco e baseline. Foram reconciliados nesta atualização documental.
+
+### Ações realizadas nesta atualização
+- Leitura dos documentos Markdown do projeto, documentação operacional, AGENTS, contexto canônico, README, GUIA, ROADMAP, checklist, plano de implantação, decisões comerciais, operação admin, arquivos de API, hook de catálogo, checkout, migration de seed e script remoto.
+- Atualização documental do contexto canônico, README, GUIA, próximos passos e auditoria para refletir o estado pós-merge e preservar os itens não verificados.
+- Nenhuma alteração funcional, SQL, migration, seed, restauração, preço, pedido, segredo, variável Vercel ou configuração de produção.
+
+### Limitações e próximo passo
+Naquele momento a auditoria permanecia inconclusiva, pois o projeto ainda não estava `ACTIVE_HEALTHY`. A consulta posterior permitiu a auditoria completa abaixo. Não aplicar correções de banco nem liberar operação real sem resolver os findings. A próxima ação técnica prioritária é reconciliar o Supabase em leitura, atualizar PR #66 sobre a main atual e corrigir/testar o bloqueio do checkout e a preservação de preços antes de qualquer deploy funcional.
+
+
+## Auditoria read-only completa do Supabase — 04/12/2026 (BRT)
+
+O projeto voltou a `ACTIVE_HEALTHY` e permitiu revalidar o banco. A execução foi estritamente read-only: list_tables, list_migrations, get_issues, advisors e consultas SELECT em metadados/contagens. Nenhum dado foi escrito ou alterado.
+
+### Estrutura e dados
+- Supabase `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, PostgreSQL 17.12, região `sa-east-1`, status `ACTIVE_HEALTHY`.
+- Sete tabelas públicas: categories, products, product_option_groups, product_options, delivery_zones, orders e order_items. RLS habilitado em todas.
+- Contagens sem dados pessoais: 5 categorias; 18 produtos ativos; 0 grupos de opcionais; 0 opções; 3 zonas ativas; 1 pedido com status pending; 1 item de pedido.
+- Todos os 18 produtos estão com `price_cents=1412` (R$ 14,12). É valor fictício/de teste, não preço comercial oficial.
+
+### Achado crítico: privilégios públicos incompatíveis com RLS
+A consulta a `information_schema.role_table_grants` confirmou que os papéis `anon` e `authenticated` têm, em cada uma das sete tabelas públicas, SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER.
+
+**TRUNCATE não é filtrado por RLS.** Portanto, os privilégios atuais permitem que papéis públicos truncem tabelas mesmo com RLS habilitado. Isso inclui tabelas de pedidos. É um bloqueio crítico de segurança. Não foi executado teste destrutivo.
+
+Outros pontos confirmados:
+- Default privileges no schema public concedem privilégios amplos a anon/authenticated para objetos criados por `postgres` e `supabase_admin`: tabelas com grants de escrita/TRUNCATE, sequences com rwU e funções com EXECUTE.
+- A sequence `orders_order_number_seq` concede USAGE, SELECT e UPDATE a anon/authenticated.
+- Policies existentes são apenas SELECT em categories, products, product_option_groups, product_options e delivery_zones. As quatro primeiras usam `USING (true)`; zonas usam `active=true`. As policies não filtram status de categorias/produtos/opções.
+- `orders` e `order_items` têm RLS habilitado, mas nenhuma policy. A ausência de policy bloqueia acesso por linha, mas não neutraliza TRUNCATE.
+- `create_order(jsonb)` é SECURITY DEFINER, owner `postgres`, `search_path=public`; EXECUTE negado a anon/authenticated e permitido a service_role. O privilégio da RPC está restrito corretamente no snapshot consultado.
+- `handle_updated_at()` tem `proconfig=null` (search_path mutável) e EXECUTE concedido a anon/authenticated. Advisor de segurança confirma Function Search Path Mutable.
+
+### Drift do histórico de migrations
+Histórico remoto:
+1. `20261121205545 init_schema`
+2. `20261121211412 delivery_zones_and_triggers`
+3. `20261122220703 create_order_rpc`
+4. `20261122220715 fix_handle_updated_at_search_path`
+5. `20261128055419 create_order_grants`
+
+Arquivos locais em main:
+1. `20261121205545_init_schema.sql`
+2. `20261121211412_delivery_zones_and_triggers.sql`
+3. `20261122214600_create_order_rpc.sql`
+4. `20261123024500_create_order_grants.sql`
+5. `20261128120000_align_products_menu_seed.sql`
+
+Há timestamps divergentes em create_order_rpc e create_order_grants; migration de fix search_path consta no remoto, mas não no repositório; migration local de alinhamento de seed não consta no histórico remoto. Além disso, a função remota handle_updated_at continua sem search_path fixo, apesar da migration remota de fix registrada. Não executar `db push`, `migration repair`, seed ou script remoto até comparar conteúdo, efeitos e histórico.
+
+### Advisors
+- Segurança: 1 warning para search_path mutável em handle_updated_at; 2 info para RLS sem policy em orders e order_items.
+- Performance: 2 FKs sem índice de cobertura (product_option_groups.product_id e product_options.group_id); 6 índices aparecem como unused. Em banco com pouco tráfego, não remover índices apenas por esse indicador.
+- Checks de segurança, performance e health concluídos, com os findings acima.
+
+### Relação com PR #66
+A PR #66 contém proposta de hardening que revoga grants públicos, recria policies por status, revoga privilégios de sequences e corrige search_path. Contudo, permanece aberta em draft, com divergência de base e `mergeable=false`. A migration proposta trata default privileges para postgres, mas o snapshot remoto também apresenta ACLs amplas para supabase_admin; revisar esse papel antes de considerar a proposta suficiente. Não aplicar a migration diretamente sem atualizar/reconciliar e validar em staging.
+
+### Plano corretivo prioritário
+1. Remover grants públicos excessivos nas sete tabelas, sobretudo TRUNCATE; preservar somente SELECT necessário no catálogo e zonas.
+2. Corrigir default privileges para todos os roles efetivamente usados para criar objetos, incluindo postgres e supabase_admin após confirmação de ownership/uso.
+3. Revogar privilégios públicos da sequence e EXECUTE desnecessário de funções.
+4. Ajustar policies para filtrar categorias/produtos/opções ativos; manter pedidos sem acesso direto de clientes.
+5. Fixar search_path de handle_updated_at e verificar função/triggers.
+6. Reconciliar migration history local/remoto antes de qualquer migration/repair.
+7. Corrigir seed para preservar preço existente e bloquear checkout se catálogo for provisório.
+8. Testar em staging, inclusive tentativa de TRUNCATE como anon/authenticated, antes de qualquer mudança de produção.
+
+Nenhum GRANT/REVOKE, DDL, migration, seed, alteração de preço, pedido, segredo ou variável Vercel foi executado. O único pedido existente foi contado sem acessar dados pessoais.
+
+
+### Confirmação adicional de privilégios efetivos — 04/12/2026 (BRT)
+- `has_schema_privilege`: anon e authenticated têm USAGE em public, sem CREATE.
+- `has_table_privilege` confirmou TRUNCATE=true para anon e authenticated em cada uma das sete tabelas. Não foi feita tentativa de TRUNCATE.
+- As sete tabelas atuais são de propriedade de postgres. Default ACLs consultadas também mostram privilégios amplos para objetos criados por postgres e supabase_admin; a migration candidata da PR #66 revoga defaults de postgres, mas não trata supabase_admin.
+- `orders_order_number_seq` concede USAGE, SELECT e UPDATE a anon/authenticated.
+- Categorias: 4 active e 1 construction. Products: 18 ativos, 9 com image_url e 9 sem image_url; o frontend usa imagens locais como fallback.
+- O script `supabase/scripts/apply_remote_full.sql` redefine `public.handle_updated_at()` sem fixar search_path. Se executado depois de uma correção, pode reintroduzir o finding. Não executar o script atual.

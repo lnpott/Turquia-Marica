@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação: 04/12/2026.
+ > Última consolidação: 04/12/2026 (BRT, pós-merge da PR #73).
 > Este documento é um índice operacional e um checkpoint de contexto, não substitui a inspeção do código, dos serviços ou dos documentos especializados.
 
 ## 1. Objetivo do produto
@@ -58,7 +58,7 @@ Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os
 - Repositório: `lnpott/Turquia-Marica`.
 - Branch de produção: `main`.
 - Baseline auditado: commit `b8704cb54c6e927d696db00cd2868cd29293a306`, após PR #72.
-- PR #73 contém atualização documental da auditoria de 04/12/2026. No momento deste registro, está aberta, não integrada, com branch `audit/registro-2026-12-04`.
+- PR #73 foi integrada à main. Merge commit: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`. Quality #203 passou.
 - PR #66 está aberta em draft, divergente da main (10 commits ahead / 22 behind no momento da auditoria). `npm run check` passou naquele estado, mas E2E apresentou duas falhas de contagem de preço: esperava 9 ocorrências de `R$ 29,90`, encontrou 10; 42 testes passaram e 2 falharam.
 - PRs #69 e #71 foram fechadas sem merge. Não tratar suas alterações como integradas.
 - PR #72 foi integrada.
@@ -67,8 +67,8 @@ Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os
 ### Supabase
 
 - Projeto: `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`.
-- Estado reportado pela plataforma na auditoria: **INACTIVE**.
-- Consultas read-only de tabelas, migrations e advisors falharam/timeout.
+- Estado reportado inicialmente: **INACTIVE**. Na reconsulta após o merge, o estado mudou para **COMING_UP**, ainda diferente de `ACTIVE_HEALTHY`.
+- Consultas read-only de tabelas falharam; checks de segurança, performance e health estão indisponíveis. A listagem de migrations retornou array vazio durante `COMING_UP`, resultado que não certifica histórico vazio.
 - Não foi possível confirmar estado remoto atual de schema, catálogo, preços, pedidos, RLS, policies, grants, RPCs, índices ou histórico de migrations.
 - Inventários anteriores, inclusive os de 29/11, são históricos e não certificam o estado atual.
 - Não restaurar/reativar, executar SQL, migration, seed, `db push`, `migration repair`, alterar dados ou criar pedidos reais sem autorização explícita e reconciliação prévia do estado remoto.
@@ -85,7 +85,7 @@ Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os
 ### Vercel
 
 - Projeto: `turquia-marica`, ID `prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`, team `lnpotts-projects`.
-- Produção auditada: deployment `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, branch `main`, commit `b8704cb54c6e927d696db00cd2868cd29293a306`, estado `READY`.
+- Produção pós-merge: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, branch `main`, commit `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`, estado `READY`.
 - Homepage de produção e previews consultados responderam HTTP 200. Isso não certifica catálogo, admin, pedidos ou dependências.
 - **Falso positivo de health check:** `/api/health` respondeu HTTP 200 com HTML da SPA. Não existia handler `api/health.js` nem `api/health/index.js` na main auditada; o rewrite genérico de `vercel.json` capturava a rota. Portanto, health check JSON real não estava implementado/validado.
 - Erros agregados de runtime na Vercel: nenhum encontrado na janela de sete dias consultada.
@@ -157,3 +157,85 @@ Autorização para documentar/commitar/push de documentação não equivale a au
 Antes de responder que conhece o projeto ou começar uma implementação, confirme que leu `AGENTS.md` e este arquivo. Depois valide o estado atual diretamente. Se uma informação estiver desatualizada, corrija o documento correspondente com evidência e data, preservando o histórico quando necessário.
 
 **Regra central: contexto persistente orienta a investigação; evidência atual determina a decisão.**
+
+
+## 10. Estado intermediário pós-merge antes de ACTIVE_HEALTHY — 04/12/2026 (BRT)
+
+Este bloco substitui qualquer estado anterior que conflite com a verificação pós-merge.
+
+### Estado confirmado
+- PR #73 integrada. Merge commit da main: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- Quality run #203 (`47460655983`) passou: `npm ci`, `npm run check`, instalação do Chromium e `npm run test:e2e` concluídos com sucesso.
+- Vercel produção: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, `READY`, alias `turquia-marica.vercel.app`. Build concluiu e foi associado ao merge commit.
+- Vercel project setting é Node 24.x, mas o build log confirma que `package.json` com `engines.node=22.x` prevalece; versão efetiva do build: Node 22.x. Há warning de chunk size no build.
+- Nenhum erro/fatal apareceu nos runtime logs da Vercel na janela de 50 minutos consultada.
+- Variáveis principais verificadas sem descriptografar valores: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em Production, Preview e Development. Google Maps/Places presentes em Production e Preview; comentários de duas chaves identificam valores como demonstração.
+
+### Estado remoto Supabase
+- Projeto `turquia-lanches`, PostgreSQL 17.12, ref `sxpsewnfgpkppqivzvcc`.
+- Status atual observado: `COMING_UP`, não `ACTIVE_HEALTHY`.
+- `list_tables` falhou; checks de segurança/performance/health indisponíveis. `list_migrations=[]` enquanto o projeto estava `COMING_UP` não é prova de que o histórico remoto esteja vazio.
+- Schema, catálogo, preços, pedidos, grants, RLS, policies, RPC, índices e histórico remoto continuam sem confirmação.
+
+### Código e bloqueios ainda presentes na main
+- Seed risk persiste em `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`: `price_cents = EXCLUDED.price_cents` pode sobrescrever preços existentes.
+- `src/hooks/useCatalog.js` usa catálogo local provisório a R$ 29,90 quando o catálogo remoto falha, expira ou não retorna produtos.
+- `src/pages/CheckoutPage.jsx` não verifica diretamente `provisional`; usa `status === 'ready'` e validação de itens/zona. Não liberar checkout com preço provisório.
+- A PR #66 continua aberta em draft, `mergeable=false`; suas correções propostas não estão integradas.
+- Não há handler `api/health.js` nem `api/health/index.js`; rewrite genérico da SPA pode devolver HTML em `/api/health`. Não há health check JSON funcional validado.
+
+### Próxima sequência segura
+1. O projeto voltou a `ACTIVE_HEALTHY`; auditoria read-only realizada e registrada nas seções 11 e 12.
+2. Reconciliar os findings de segurança e migration drift antes de qualquer escrita. Não usar `list_migrations=[]` durante `COMING_UP` como baseline.
+3. Atualizar/reconciliar PR #66 com a main atual, rever a correção de seed e o bloqueio de checkout, corrigir E2E e testar em staging.
+4. Implementar health check JSON real e teste de content-type/body para impedir rewrite SPA.
+5. Alinhar configuração Node 24.x do projeto Vercel com Node 22.x efetivo ou alterar ambos de forma deliberada e validada.
+6. Confirmar que as chaves Google Maps/Places são de produção, com restrições e billing adequados.
+
+Nenhuma restauração, SQL, migration, seed, alteração de preço/pedido, alteração de segredo ou variável Vercel foi executada nesta verificação.
+
+
+## 11. Auditoria read-only do Supabase após ACTIVE_HEALTHY — 04/12/2026 (BRT)
+
+### Dados e estrutura confirmados
+- Supabase `turquia-lanches`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
+- Sete tabelas públicas, todas com RLS habilitado: categories, products, product_option_groups, product_options, delivery_zones, orders e order_items.
+- Contagens: 5 categorias; 18 produtos ativos; 0 grupos de opcionais; 0 opções; 3 zonas ativas; 1 pedido pendente e 1 item de pedido. Não foram consultados campos pessoais do pedido.
+- Os 18 produtos têm `price_cents=1412` (R$ 14,12), valor de teste, não preço comercial.
+
+### Segurança: prioridade crítica
+- `anon` e `authenticated` têm SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER nas sete tabelas públicas.
+- `TRUNCATE` não é limitado por RLS. O grant público permite truncar tabelas mesmo com RLS habilitado. Tratar como bloqueio crítico de segurança e remover via migration revisada, não por tentativa manual.
+- Default privileges para objetos criados por `postgres` e `supabase_admin` também concedem grants amplos a anon/authenticated. A sequence `orders_order_number_seq` concede USAGE/SELECT/UPDATE aos papéis públicos.
+- Policies: cinco SELECT; categorias, produtos, grupos e opções usam predicado `true`; zonas filtram `active=true`. orders/order_items não têm policies.
+- `create_order(jsonb)`: SECURITY DEFINER, owner postgres, search_path=public, EXECUTE negado a anon/authenticated e permitido a service_role.
+- `handle_updated_at()`: `proconfig=null`, search_path mutável, EXECUTE permitido a anon/authenticated; advisor sinaliza warning.
+
+### Migrations e advisors
+- Remoto: `20261121205545 init_schema`, `20261121211412 delivery_zones_and_triggers`, `20261122220703 create_order_rpc`, `20261122220715 fix_handle_updated_at_search_path`, `20261128055419 create_order_grants`.
+- Local: `20261121205545_init_schema.sql`, `20261121211412_delivery_zones_and_triggers.sql`, `20261122214600_create_order_rpc.sql`, `20261123024500_create_order_grants.sql`, `20261128120000_align_products_menu_seed.sql`.
+- Histórico remoto/local diverge: timestamps diferentes em create_order_rpc e grants; fix de search_path remoto não existe localmente; align_products_menu_seed local não aparece no remoto.
+- Advisors: 1 warning de search_path mutável; 2 info de RLS sem policy em orders/order_items; 2 FKs sem índice de cobertura; 6 índices sem uso observado.
+- O script remoto e a migration local de seed continuam com `price_cents = EXCLUDED.price_cents`; podem sobrescrever preços.
+- PR #66 contém uma proposta de hardening, mas está aberta em draft e `mergeable=false`. Ela revoga grants e corrige policies, porém precisa ser atualizada e revisada; o tratamento de default privileges nela cobre postgres e precisa considerar também supabase_admin conforme ACLs remotas.
+
+### Restrições e ordem segura
+1. Não liberar operação pública enquanto grants TRUNCATE e default privileges não forem corrigidos e verificados.
+2. Atualizar/reconciliar PR #66 e o histórico de migrations antes de qualquer DDL.
+3. Corrigir search_path e EXECUTE da trigger function.
+4. Corrigir seed e checkout provisório.
+5. Testar em staging antes de aplicar hardening em produção.
+
+Somente SELECTs e inspeções read-only foram executados. Nenhum GRANT/REVOKE, DDL, migration, seed, preço, pedido ou dado foi alterado.
+
+
+## 12. Confirmação adicional de segurança do banco — 04/12/2026 (BRT)
+
+- `has_schema_privilege`: anon/authenticated têm USAGE em public e não têm CREATE.
+- `has_table_privilege` confirmou TRUNCATE efetivo para anon e authenticated nas sete tabelas públicas. Não foi feito teste destrutivo. RLS não filtra TRUNCATE.
+- Todas as sete tabelas atuais pertencem a postgres. Default ACLs amplas também existem para objetos criados por postgres e supabase_admin; a migration candidata da PR #66 só revoga defaults de postgres, então revisar o papel supabase_admin se ele criar objetos.
+- A sequence `orders_order_number_seq` concede USAGE/SELECT/UPDATE a anon/authenticated.
+- 4 categorias active e 1 construction; 18 produtos ativos, 9 com image_url e 9 sem. O frontend preenche imagens faltantes com assets locais.
+- `supabase/scripts/apply_remote_full.sql` redefine `handle_updated_at()` sem fixar search_path e pode reintroduzir o finding após correção. Não executar o script atual.
+
+**Bloqueio:** não liberar operação pública até remover grants TRUNCATE e defaults indevidos, validar policies e reexecutar auditoria de privilégios.

@@ -146,3 +146,84 @@ Nenhuma ação de restauração, alteração de segredo, escrita no banco ou ped
 3. Alinhar Node runtime entre Vercel, package.json e CI após validar dependências.
 
 A verificação HTTP 200 da SPA não deve ser usada como prova de funcionamento da API.
+
+
+## Atualização operacional pós-merge — 04/12/2026 (BRT)
+
+Esta seção prevalece sobre as atualizações anteriores desta página.
+
+### Estado confirmado
+- GitHub main no merge commit da PR #73: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- PR #73 integrada. Quality run #203 (`47460655983`) passou, incluindo `npm ci`, `npm run check`, Chromium e E2E.
+- PR #66 continua aberta em draft e `mergeable=false`; não integrada. As correções candidatas de seed e checkout ainda não estão na main.
+- Vercel produção: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, `READY`, branch `main`, commit do merge #73.
+- Build Vercel concluiu. `package.json` exige Node 22.x e o log confirma que essa versão prevalece sobre o setting 24.x do projeto. Há warning de chunk size.
+- Runtime logs de produção consultados nos últimos 50 minutos não retornaram erros/fatais. Isso não é auditoria histórica de sete dias.
+- Variáveis principais presentes em Production, Preview e Development sem leitura de valores. Google Maps/Places presentes em Production e Preview; comentários identificam chaves como demonstração. Verificar restrições, quota e billing antes do lançamento.
+
+### Supabase: bloqueio atualizado
+- A consulta intermediária retornou `COMING_UP`; a consulta seguinte voltou a `ACTIVE_HEALTHY` e permitiu a auditoria read-only registrada abaixo.
+- `list_tables` falhou. Checks de segurança, performance e health estão indisponíveis enquanto o projeto não está ativo.
+- `list_migrations` retornou vazio durante `COMING_UP`; não interpretar isso como histórico remoto vazio.
+- Schema, dados, preços, pedidos, RLS, policies, grants, RPC, índices e histórico de migrations continuam não verificados.
+- Não restaurar, aplicar SQL, migration, seed, `db push`, `migration repair` nem criar pedidos enquanto não houver acesso estável e reconciliação read-only.
+
+### Riscos de código confirmados
+1. `price_cents = EXCLUDED.price_cents` permanece na migration `20261128120000_align_products_menu_seed.sql` e no script `supabase/scripts/apply_remote_full.sql`. Não reaplicar seed: pode sobrescrever preço administrativo.
+2. `useCatalog.js` pode usar menu local provisório a R$ 29,90 quando o catálogo remoto falha, expira ou vem vazio.
+3. `CheckoutPage.jsx` não bloqueia explicitamente o indicador `provisional`; o estado local pode continuar `ready`. Checkout deve ser bloqueado até confirmação de catálogo/preços remotos.
+4. `/api/health` não tem handler JSON; `vercel.json` possui rewrite genérico para a SPA. HTTP 200 da SPA não é health check.
+5. Configuração Node Vercel 24.x é sobreposta por `engines.node=22.x`; build efetivo está usando 22.x.
+
+### Próximas ações, nesta ordem
+1. Aguardar/confirmar estado `ACTIVE_HEALTHY` do Supabase.
+2. Fazer auditoria read-only do banco e reconciliar histórico remoto antes de qualquer escrita.
+3. Atualizar PR #66 sobre a main atual, corrigir seed em todos os caminhos, bloquear checkout provisório e corrigir testes E2E sem enfraquecê-los.
+4. Implementar health check JSON real com teste automatizado.
+5. Validar configuração e chaves Google Maps/Places de produção.
+6. Só depois, validar admin, idempotência e pedidos em ambiente controlado; pedido real exige autorização operacional.
+
+Nenhuma alteração em banco, preço, pedido, segredo, variável Vercel ou código funcional foi executada nesta atualização.
+
+
+## Atualização de auditoria do banco — 04/12/2026 (BRT)
+
+O Supabase voltou a `ACTIVE_HEALTHY`. Foram executadas consultas read-only; nenhuma escrita ou alteração de schema/dados ocorreu.
+
+### Dados atuais observados
+- 7 tabelas públicas, todas com RLS habilitado.
+- 5 categorias; 18 produtos ativos; todos com `price_cents=1412` (R$ 14,12, valor fictício); 0 grupos/opções; 3 zonas ativas; 1 pedido pendente e 1 item. Nenhum dado pessoal do pedido foi consultado.
+
+### Bloqueio crítico de segurança
+- anon e authenticated possuem SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER nas sete tabelas públicas. TRUNCATE ignora RLS e permite truncar tabelas. Não liberar operação pública até corrigir.
+- Default privileges para postgres e supabase_admin também estão amplos; sequence orders_order_number_seq concede USAGE/SELECT/UPDATE a anon/authenticated.
+- Policies SELECT: categories/products/product_option_groups/product_options com USING true; delivery_zones com active=true. orders/order_items sem policies.
+- create_order(jsonb) está SECURITY DEFINER, owner postgres, search_path=public, EXECUTE somente service_role. handle_updated_at() segue com search_path mutável e EXECUTE público.
+
+### Drift e advisors
+- Migrations remotas: 20261121205545, 20261121211412, 20261122220703, 20261122220715 e 20261128055419.
+- Migrations locais: 20261121205545, 20261121211412, 20261122214600, 20261123024500 e 20261128120000.
+- Há divergência de versões/nome, migration de fix search_path só no remoto e migration de seed só no local. Não executar db push/repair/seed até reconciliar.
+- Advisors: 1 warning search_path, 2 info RLS sem policy, 2 FKs sem índice e 6 índices unused.
+- PR #66 propõe hardening, mas continua draft, stale e mergeable=false. Revisar default privileges para incluir supabase_admin, além de postgres.
+
+### Próxima sequência
+1. Corrigir e validar grants públicos, em especial TRUNCATE, e default privileges para roles criadores efetivos.
+2. Corrigir policies para expor somente registros ativos e revisar a ausência de policies de pedidos.
+3. Fixar search_path de handle_updated_at e retirar EXECUTE público.
+4. Reconciliar migrations locais/remotas, sem reaplicar histórico.
+5. Corrigir seed para preservar preços e bloquear checkout com catálogo provisório.
+6. Testar tudo em staging antes de DDL em produção.
+
+Nenhuma escrita foi realizada nesta auditoria.
+
+
+### Complemento de segurança confirmado — 04/12/2026 (BRT)
+- Schema public: anon/authenticated têm USAGE e não têm CREATE.
+- Privilégio TRUNCATE foi confirmado como efetivo para ambos os papéis nas sete tabelas públicas. RLS não protege TRUNCATE. Não foi realizado teste destrutivo.
+- As sete tabelas são de propriedade de postgres; default privileges amplos também aparecem para postgres e supabase_admin. A proposta da PR #66 cobre defaults de postgres, mas não supabase_admin.
+- Sequence orders_order_number_seq também permite USAGE/SELECT/UPDATE aos papéis públicos.
+- 4 categorias ativas e 1 em construção; 18 produtos ativos, 9 com image_url. Não tratar a policy USING(true) como filtro de status.
+- apply_remote_full.sql recria handle_updated_at sem SET search_path; executar esse script pode reintroduzir o finding.
+
+Prioridade máxima: preparar migration revisada para retirar TRUNCATE e demais grants públicos indevidos, corrigir default privileges de roles criadores, validar políticas e testar em staging antes de qualquer aplicação.
