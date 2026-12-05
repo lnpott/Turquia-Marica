@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação: 04/12/2026.
+ > Última consolidação: 04/12/2026 (BRT, pós-merge da PR #73).
 > Este documento é um índice operacional e um checkpoint de contexto, não substitui a inspeção do código, dos serviços ou dos documentos especializados.
 
 ## 1. Objetivo do produto
@@ -58,7 +58,7 @@ Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os
 - Repositório: `lnpott/Turquia-Marica`.
 - Branch de produção: `main`.
 - Baseline auditado: commit `b8704cb54c6e927d696db00cd2868cd29293a306`, após PR #72.
-- PR #73 contém atualização documental da auditoria de 04/12/2026. No momento deste registro, está aberta, não integrada, com branch `audit/registro-2026-12-04`.
+- PR #73 foi integrada à main. Merge commit: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`. Quality #203 passou.
 - PR #66 está aberta em draft, divergente da main (10 commits ahead / 22 behind no momento da auditoria). `npm run check` passou naquele estado, mas E2E apresentou duas falhas de contagem de preço: esperava 9 ocorrências de `R$ 29,90`, encontrou 10; 42 testes passaram e 2 falharam.
 - PRs #69 e #71 foram fechadas sem merge. Não tratar suas alterações como integradas.
 - PR #72 foi integrada.
@@ -67,8 +67,8 @@ Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os
 ### Supabase
 
 - Projeto: `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`.
-- Estado reportado pela plataforma na auditoria: **INACTIVE**.
-- Consultas read-only de tabelas, migrations e advisors falharam/timeout.
+- Estado reportado inicialmente: **INACTIVE**. Na reconsulta após o merge, o estado mudou para **COMING_UP**, ainda diferente de `ACTIVE_HEALTHY`.
+- Consultas read-only de tabelas falharam; checks de segurança, performance e health estão indisponíveis. A listagem de migrations retornou array vazio durante `COMING_UP`, resultado que não certifica histórico vazio.
 - Não foi possível confirmar estado remoto atual de schema, catálogo, preços, pedidos, RLS, policies, grants, RPCs, índices ou histórico de migrations.
 - Inventários anteriores, inclusive os de 29/11, são históricos e não certificam o estado atual.
 - Não restaurar/reativar, executar SQL, migration, seed, `db push`, `migration repair`, alterar dados ou criar pedidos reais sem autorização explícita e reconciliação prévia do estado remoto.
@@ -85,7 +85,7 @@ Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os
 ### Vercel
 
 - Projeto: `turquia-marica`, ID `prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`, team `lnpotts-projects`.
-- Produção auditada: deployment `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, branch `main`, commit `b8704cb54c6e927d696db00cd2868cd29293a306`, estado `READY`.
+- Produção pós-merge: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, branch `main`, commit `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`, estado `READY`.
 - Homepage de produção e previews consultados responderam HTTP 200. Isso não certifica catálogo, admin, pedidos ou dependências.
 - **Falso positivo de health check:** `/api/health` respondeu HTTP 200 com HTML da SPA. Não existia handler `api/health.js` nem `api/health/index.js` na main auditada; o rewrite genérico de `vercel.json` capturava a rota. Portanto, health check JSON real não estava implementado/validado.
 - Erros agregados de runtime na Vercel: nenhum encontrado na janela de sete dias consultada.
@@ -157,3 +157,39 @@ Autorização para documentar/commitar/push de documentação não equivale a au
 Antes de responder que conhece o projeto ou começar uma implementação, confirme que leu `AGENTS.md` e este arquivo. Depois valide o estado atual diretamente. Se uma informação estiver desatualizada, corrija o documento correspondente com evidência e data, preservando o histórico quando necessário.
 
 **Regra central: contexto persistente orienta a investigação; evidência atual determina a decisão.**
+
+
+## 10. Atualização de contexto pós-merge — 04/12/2026 (BRT)
+
+Este bloco substitui qualquer estado anterior que conflite com a verificação pós-merge.
+
+### Estado confirmado
+- PR #73 integrada. Merge commit da main: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- Quality run #203 (`47460655983`) passou: `npm ci`, `npm run check`, instalação do Chromium e `npm run test:e2e` concluídos com sucesso.
+- Vercel produção: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, `READY`, alias `turquia-marica.vercel.app`. Build concluiu e foi associado ao merge commit.
+- Vercel project setting é Node 24.x, mas o build log confirma que `package.json` com `engines.node=22.x` prevalece; versão efetiva do build: Node 22.x. Há warning de chunk size no build.
+- Nenhum erro/fatal apareceu nos runtime logs da Vercel na janela de 50 minutos consultada.
+- Variáveis principais verificadas sem descriptografar valores: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em Production, Preview e Development. Google Maps/Places presentes em Production e Preview; comentários de duas chaves identificam valores como demonstração.
+
+### Estado remoto Supabase
+- Projeto `turquia-lanches`, PostgreSQL 17.12, ref `sxpsewnfgpkppqivzvcc`.
+- Status atual observado: `COMING_UP`, não `ACTIVE_HEALTHY`.
+- `list_tables` falhou; checks de segurança/performance/health indisponíveis. `list_migrations=[]` enquanto o projeto estava `COMING_UP` não é prova de que o histórico remoto esteja vazio.
+- Schema, catálogo, preços, pedidos, grants, RLS, policies, RPC, índices e histórico remoto continuam sem confirmação.
+
+### Código e bloqueios ainda presentes na main
+- Seed risk persiste em `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`: `price_cents = EXCLUDED.price_cents` pode sobrescrever preços existentes.
+- `src/hooks/useCatalog.js` usa catálogo local provisório a R$ 29,90 quando o catálogo remoto falha, expira ou não retorna produtos.
+- `pages/CheckoutPage.jsx` não verifica diretamente `provisional`; usa `status === 'ready'` e validação de itens/zona. Não liberar checkout com preço provisório.
+- A PR #66 continua aberta em draft, `mergeable=false`; suas correções propostas não estão integradas.
+- Não há handler `api/health.js` nem `api/health/index.js`; rewrite genérico da SPA pode devolver HTML em `/api/health`. Não há health check JSON funcional validado.
+
+### Próxima sequência segura
+1. Aguardar Supabase atingir `ACTIVE_HEALTHY` ou confirmar com o responsável se a inicialização/inatividade é intencional.
+2. Quando ativo, fazer auditoria read-only de migrations, tabelas, dados, grants, RLS, policies, RPCs, índices e advisors. Não usar `list_migrations=[]` durante `COMING_UP` como baseline.
+3. Atualizar/reconciliar PR #66 com a main atual, rever a correção de seed e o bloqueio de checkout, corrigir E2E e testar em staging.
+4. Implementar health check JSON real e teste de content-type/body para impedir rewrite SPA.
+5. Alinhar configuração Node 24.x do projeto Vercel com Node 22.x efetivo ou alterar ambos de forma deliberada e validada.
+6. Confirmar que as chaves Google Maps/Places são de produção, com restrições e billing adequados.
+
+Nenhuma restauração, SQL, migration, seed, alteração de preço/pedido, alteração de segredo ou variável Vercel foi executada nesta verificação.
