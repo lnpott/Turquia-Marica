@@ -216,3 +216,14 @@ O Supabase voltou a `ACTIVE_HEALTHY`. Foram executadas consultas read-only; nenh
 6. Testar tudo em staging antes de DDL em produção.
 
 Nenhuma escrita foi realizada nesta auditoria.
+
+
+### Complemento de segurança confirmado — 04/12/2026 (BRT)
+- Schema public: anon/authenticated têm USAGE e não têm CREATE.
+- Privilégio TRUNCATE foi confirmado como efetivo para ambos os papéis nas sete tabelas públicas. RLS não protege TRUNCATE. Não foi realizado teste destrutivo.
+- As sete tabelas são de propriedade de postgres; default privileges amplos também aparecem para postgres e supabase_admin. A proposta da PR #66 cobre defaults de postgres, mas não supabase_admin.
+- Sequence orders_order_number_seq também permite USAGE/SELECT/UPDATE aos papéis públicos.
+- 4 categorias ativas e 1 em construção; 18 produtos ativos, 9 com image_url. Não tratar a policy USING(true) como filtro de status.
+- apply_remote_full.sql recria handle_updated_at sem SET search_path; executar esse script pode reintroduzir o finding.
+
+Prioridade máxima: preparar migration revisada para retirar TRUNCATE e demais grants públicos indevidos, corrigir default privileges de roles criadores, validar políticas e testar em staging antes de qualquer aplicação.
