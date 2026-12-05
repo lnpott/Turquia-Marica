@@ -218,7 +218,7 @@ Depois da confirmação de persistência:
 - GitHub Quality #203: sucesso em `npm ci`, `npm run check`, instalação Chromium e `npm run test:e2e`.
 - Vercel produção: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, estado `READY`, associado à main no merge commit. Build concluiu; Vercel avisou que `engines.node=22.x` em package.json prevalece sobre a configuração de projeto 24.x. Node efetivo do build: 22.x.
 - Vercel runtime logs: nenhum erro/fatal encontrado na janela consultada de 50 minutos. Variáveis principais presentes nos três ambientes, sem descriptografar valores. Chaves Google Maps/Places têm comentários que as identificam como demonstração; validar antes do lançamento.
-- Supabase: status `COMING_UP`; listagem de tabelas falhou e checks de segurança/performance/health estão indisponíveis. `list_migrations=[]` foi retornado enquanto o projeto não estava ativo e não pode ser interpretado como histórico vazio.
+- Supabase: consulta inicial pós-merge retornou `COMING_UP`; consulta seguinte chegou a `ACTIVE_HEALTHY` e permitiu auditoria read-only. Ver seção 8 para os findings atuais.
 - `api/health.js` e `api/health/index.js` não existem. O rewrite genérico de `vercel.json` pode devolver a SPA em `/api/health`; não há health check JSON validado.
 - O checkout usa `status === 'ready'` e não verifica diretamente o indicador `provisional` do catálogo. Bloquear pedidos quando o preço remoto não estiver confirmado.
 - A PR #66 permanece aberta em draft e `mergeable=false`; suas correções de seed/checkout não estão na main.
@@ -240,3 +240,11 @@ O deployment READY e o CI verde validam build/testes de código, não integraç�
 - A migration PR #66 propõe hardening, mas está draft, stale e mergeable=false; além disso, seu default privilege fix cobre postgres, enquanto o remoto também mostra ACLs de supabase_admin. Exige atualização/revisão antes de qualquer aplicação.
 
 Nenhuma escrita foi realizada. A auditoria completa está em `documentacao/AUDITORIA-2026-12-04.md`.
+
+
+### Complemento de confirmação do banco — 04/12/2026 (BRT)
+- anon/authenticated têm USAGE no schema public e não têm CREATE, mas `has_table_privilege` confirmou TRUNCATE efetivo nas sete tabelas. RLS não limita TRUNCATE.
+- As sete tabelas atuais pertencem a postgres. Default privileges amplos também estão registrados para postgres e supabase_admin; a proposta PR #66 cobre apenas postgres.
+- Sequence orders_order_number_seq concede USAGE/SELECT/UPDATE a anon/authenticated.
+- Categorias: 4 active, 1 construction. Produtos: 18 active, 9 com image_url. Os demais usam imagem local.
+- apply_remote_full.sql recria handle_updated_at sem fixar search_path; não executar esse script após uma correção sem antes corrigir o próprio script.
