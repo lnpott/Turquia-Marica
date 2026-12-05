@@ -97,3 +97,32 @@ Em 04/12, a consulta SQL read-only ao Supabase falhou com `Database is possibly 
 6. Completar testes de integração e auditoria pós-deploy.
 
 Nenhuma alteração no banco, nos preços, em pedidos, em segredos ou em produção foi realizada nesta auditoria.
+
+
+## Atualização operacional — 04/12/2026
+
+**Esta seção prevalece sobre o status operacional de 29/11 enquanto o Supabase estiver INACTIVE.**
+
+- GitHub `main`: `b8704cb54c6e927d696db00cd2868cd29293a306`, PR #72 integrada.
+- Quality da main: sucesso (run #197), incluindo lint, testes, build e E2E Chromium.
+- PR #73: documentação da auditoria aberta; Quality run #198 passou.
+- PR #66: aberta em draft, 10 commits à frente e 22 atrás da main atual; `npm run check` passou, mas E2E falhou em duas asserções de contagem de preços (42 testes passaram). Não integrar antes de atualizar a base e corrigir os testes.
+- Vercel: deployment de produção do commit #72 em `READY`; homepage pública respondeu HTTP 200. Isso não certifica catálogo, admin ou pedidos.
+- Supabase `turquia-lanches`: status `INACTIVE`; consultas de tabelas/migrations e advisors indisponíveis. O último inventário de 29/11 é histórico e não deve ser tratado como estado atual confirmado.
+- Variáveis principais estão cadastradas nos três ambientes da Vercel; valores secretos não foram lidos. A presença das variáveis não compensa a indisponibilidade do Supabase.
+- Node runtime: `package.json` declara 22.x; configuração do projeto Vercel informa 24.x. Alinhar antes de padronizar o ambiente.
+
+### Bloqueio atual
+
+Não executar pedidos reais, seed, migration, `db push` ou `migration repair` enquanto o Supabase estiver inacessível e o histórico remoto não puder ser conferido. Confirmar primeiro se a inatividade é intencional e obter autorização para eventual restauração.
+
+### Próxima sequência
+
+1. Confirmar/restaurar o Supabase com autorização.
+2. Refazer auditoria read-only de banco e reconciliar migrations.
+3. Atualizar PR #66 sobre a main atual e concluir E2E.
+4. Corrigir seed nos dois arquivos (`20261128120000_align_products_menu_seed.sql` e `apply_remote_full.sql`) e validar bloqueio do checkout em catálogo provisório.
+5. Testar admin, idempotência e pedido em ambiente controlado.
+6. Atualizar README/GUIA e resolver inconsistências de histórico do ADMIN_TOKEN e runtime Node.
+
+Nenhuma ação de restauração, alteração de segredo, escrita no banco ou pedido real foi realizada.
