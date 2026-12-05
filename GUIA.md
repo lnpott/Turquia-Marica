@@ -4,7 +4,7 @@
 > Base da revisão: `main` em `53bdc06` (22/11/2026, pós #47–#50).
 > Não marcar fase do roadmap como concluída só porque a rota existe.
 
-> **Atualização operacional de 04/12/2026 (BRT):** o baseline acima é histórico. A main atual está no merge da PR #73 (`58ccada38fa01996cd1dd94dba80c7dbcd23c51b`), Quality #203 passou e a Vercel publicou deployment READY. A consulta intermediária retornou `COMING_UP`; a consulta seguinte voltou a `ACTIVE_HEALTHY` e permitiu auditoria read-only (seção 8). A migration e o script de seed continuam com risco de sobrescrever preços; o checkout não bloqueia explicitamente o catálogo provisório; `/api/health` não possui handler JSON. Consulte `TURQUIA_AI_CONTEXT.md` e a atualização mais recente em `documentacao/AUDITORIA-2026-12-04.md`.
+> **Atualização operacional de 04/12/2026 (BRT):** o baseline acima é histórico. A main atual está no merge da PR #73 (`58ccada38fa01996cd1dd94dba80c7dbcd23c51b`), Quality #203 passou e a Vercel publicou deployment READY. A consulta intermediária retornou `COMING_UP`; a consulta seguinte voltou a `ACTIVE_HEALTHY` e permitiu auditoria read-only (seção 8). A migration e o script de seed continuam com risco de sobrescrever preços; o checkout não bloqueia explicitamente o catálogo provisório; `/api/health` não possui handler JSON. Consulte `TURQUIA_AI_CONTEXT.md` e `documentacao/AUDITORIA-2026-12-05.md` para o estado read-only mais recente.
 
 ## 1. Produto e objetivo
 
@@ -248,3 +248,14 @@ Nenhuma escrita foi realizada. A auditoria completa está em `documentacao/AUDIT
 - Sequence orders_order_number_seq concede USAGE/SELECT/UPDATE a anon/authenticated.
 - Categorias: 4 active, 1 construction. Produtos: 18 active, 9 com image_url. Os demais usam imagem local.
 - apply_remote_full.sql recria handle_updated_at sem fixar search_path; não executar esse script após uma correção sem antes corrigir o próprio script.
+
+
+## 9. Revalidação GROK-00/GROK-01 — 05/12/2026 (BRT)
+
+A auditoria mais recente está em documentacao/AUDITORIA-2026-12-05.md. O Supabase está ACTIVE_HEALTHY. Os sete objetos de tabela permanecem com RLS habilitado, porém anon/authenticated ainda têm TRUNCATE e demais privilégios de escrita efetivos. As cinco policies atuais são permissivas; quatro permitem leitura sem filtro de status. orders/order_items não têm policies.
+
+Default ACLs amplas persistem para postgres e supabase_admin. A sequence orders_order_number_seq continua acessível a anon/authenticated. create_order(jsonb) mantém EXECUTE restrito a service_role entre os papéis consultados, mas é SECURITY DEFINER com search_path=public. handle_updated_at() permanece com search_path mutável e EXECUTE público. Advisors de segurança confirmam os achados.
+
+Histórico remoto e migrations locais continuam divergentes. O histórico remoto registra fix_handle_updated_at_search_path, mas a função atual continua sem search_path fixo. O inventário read-only não incluiu conteúdo SQL remoto, portanto o diff textual integral segue pendente.
+
+GROK-00 e GROK-01 foram concluídos no escopo read-only. GROK-02 está bloqueado até staging isolado, revisão da migration candidata e autorização explícita. Nenhuma escrita foi feita no banco; a migration 20261205120000_harden_public_privileges.sql continua não aplicada.
