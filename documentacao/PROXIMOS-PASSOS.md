@@ -126,3 +126,23 @@ Não executar pedidos reais, seed, migration, `db push` ou `migration repair` en
 6. Atualizar README/GUIA e resolver inconsistências de histórico do ADMIN_TOKEN e runtime Node.
 
 Nenhuma ação de restauração, alteração de segredo, escrita no banco ou pedido real foi realizada.
+
+
+## Verificação adicional — Vercel e health check (04/12/2026)
+
+- Preview atual da auditoria: `READY`, deployment `dpl_7rRtGt2TGhMA4Gs6f6kKtAp3gfU7`, commit `10db41260a5305374954725297aae63b88642f15`.
+- Produção: `READY`, deployment `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, branch `main`, commit `b8704cb54c6e927d696db00cd2868cd29293a306`.
+- Homepage produção e preview: HTTP 200.
+- `/api/health` em ambos os ambientes também devolve HTTP 200, mas o corpo é HTML da SPA. Não existe `api/health.js` nem `api/health/index.js` na main e o rewrite genérico de `vercel.json` captura a rota. Portanto, health check funcional **não implementado/não validado**.
+- Runtime errors agregados na Vercel: nenhum nos últimos sete dias.
+- Variáveis principais estão cadastradas nos três ambientes; valores secretos não foram lidos.
+- Quality run #199 da PR #73: sucesso. Preview Vercel do head atual: READY.
+- Node: Vercel 24.x versus `package.json` 22.x, pendente de alinhamento.
+
+### Próximas ações adicionais
+
+1. Criar uma rota de health check real, sem revelar detalhes sensíveis, com JSON e status apropriados. Separar liveness de readiness: readiness só deve confirmar dependências como Supabase quando realmente consultadas.
+2. Adicionar teste automatizado que garanta que `/api/health` não seja reescrito para a SPA e valide content-type/body.
+3. Alinhar Node runtime entre Vercel, package.json e CI após validar dependências.
+
+A verificação HTTP 200 da SPA não deve ser usada como prova de funcionamento da API.
