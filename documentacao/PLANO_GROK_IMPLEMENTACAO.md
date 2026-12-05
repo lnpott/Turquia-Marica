@@ -2,7 +2,7 @@
 
 **Identificador:** GROK  
 **Projeto:** Turquia Lanches  
-**Status:** GROK-00/GROK-01 concluídos em 05/12/2026 no escopo read-only; GROK-02 bloqueado por staging/autorização  
+**Status:** GROK-00/GROK-01 concluídos em 05/12/2026 no escopo read-only; GROK-02 adiado por decisão de custo zero; GROK-03 a GROK-10 priorizados para funcionalidade  
 **Data de elaboração:** 05/12/2026  
 **Branch de registro anterior:** `docs/GROK-plan-supabase-revalidation`; revalidação atual em `audit/grok-01-readonly-revalidation-2026-12-05`
 
@@ -337,7 +337,7 @@ Para cada lote, registrar:
 
 Este documento é um **plano de implementação**, não evidência de execução. Nenhum lote GROK foi implementado ou aprovado por este documento. Nenhum SQL, migration, seed, preço, pedido, segredo, variável Vercel ou configuração de produção foi alterado ao criar o plano.
 
-**Próximo passo:** executar somente GROK-00 e GROK-01, ambos sem escrita no banco. GROK-02 exige migration revisada, inventário integral de policies, staging e autorização operacional explícita. Nenhum lote funcional ou alteração de produção está autorizado por este documento.
+**Próximo passo vigente (decisão de 05/12/2026, seção 12):** iniciar GROK-03 pela reconciliação documental e estática das migrations/scripts, sem aplicar SQL ao banco. GROK-02 está adiado por decisão explícita de custo zero. A seção 12 prevalece sobre instruções anteriores deste documento que indiquem criação de staging pago ou prioridade imediata de hardening.
 
 
 ---
