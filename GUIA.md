@@ -6,6 +6,8 @@
 
 > **Atualização operacional de 04/12/2026 (BRT):** o baseline acima é histórico. A main atual está no merge da PR #73 (`58ccada38fa01996cd1dd94dba80c7dbcd23c51b`), Quality #203 passou e a Vercel publicou deployment READY. A consulta intermediária retornou `COMING_UP`; a consulta seguinte voltou a `ACTIVE_HEALTHY` e permitiu auditoria read-only (seção 8). A migration e o script de seed continuam com risco de sobrescrever preços; o checkout não bloqueia explicitamente o catálogo provisório; `/api/health` não possui handler JSON. Consulte `TURQUIA_AI_CONTEXT.md` e `documentacao/AUDITORIA-2026-12-05.md` para o estado read-only mais recente.
 
+> **Atualização GROK-00/01 de 05/12/2026 (BRT):** auditoria read-only atualizada em `documentacao/AUDITORIA-2026-12-05.md`. Supabase ACTIVE_HEALTHY, mas grants/TRUNCATE, policies permissivas, default ACLs e search_path continuam críticos. GROK-00/01 concluídos; hardening bloqueado até staging e autorização.
+
 ## 1. Produto e objetivo
 
 A Turquia Lanches possui um site institucional e uma vitrine de cardápio. A direção aprovada é evoluir esse produto para uma plataforma própria que reúna:
