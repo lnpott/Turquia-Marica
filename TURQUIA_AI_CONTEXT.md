@@ -288,7 +288,8 @@ Migration aplicada no projeto:
 - nome `grok_03_order_option_snapshots`
 - arquivo `supabase/migrations/20261205203942_grok_03_order_option_snapshots.sql`
 - branch GitHub `feat/grok-03-supabase-order-options`
-- ainda sem merge.
+- PR draft #85: https://github.com/lnpott/Turquia-Marica/pull/85
+- ainda sem merge para main.
 
 O que foi preparado:
 - Nova tabela `public.order_item_options` para snapshots de nome/preço/quantidade/total dos opcionais em cada item de pedido.
