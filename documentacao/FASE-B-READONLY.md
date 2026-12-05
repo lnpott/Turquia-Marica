@@ -1,5 +1,7 @@
 # Fase B — auditoria read-only Supabase
 
+> **Atualização de 05/12/2026:** a etapa que inicialmente só tinha acesso REST foi complementada por consultas SQL read-only via conector Supabase. O resultado atual está resumido abaixo e detalhado em `documentacao/AUDITORIA-2026-12-05.md`; esta atualização substitui o estado de bloqueio por falta de conector descrito no registro histórico.
+
 ## O que o assistente conseguiu sem SQL Admin (05/12/2026)
 
 Acesso **somente** via API REST pública (chave `anon` embutida no bundle do frontend — esperada e protegida por RLS):
@@ -37,7 +39,7 @@ Não aplique a migration 20261205120000_harden_public_privileges.sql.
 ## Depois dos resultados
 
 - Se `anon_truncate = true` em qualquer tabela → **manter bloqueio** de lançamento até Fase C (staging da migration de hardening).
-- Se migrations divergirem do repo → reconciliar (GROK-02) antes de `db push`.
+- Se migrations divergirem do repo → reconciliar em GROK-03 antes de qualquer `db push`.
 - Só com autorização explícita: aplicar hardening em **staging**, nunca direto em produção sem teste.
 
 
