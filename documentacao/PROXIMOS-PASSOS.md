@@ -1,97 +1,65 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> **Atualização vigente: 05/12/2026 (BRT)** após merge da PR #76.
+> **Atualização vigente: 05/12/2026 (BRT)** — pós PR #76/#77 e smoke Fase A.
 > Fontes: `documentacao/REGISTRO-OPERACIONAL.md`, `documentacao/AUDITORIA-2026-12-04.md`, `documentacao/PLANO_GROK_IMPLEMENTACAO.md`.
 
-## Status atual (código em main)
+## Status atual
 
 | Tema | Situação |
 |---|---|
-| main | `d1776064` (squash PR #76) |
-| Seed | **Corrigido:** não sobrescreve `price_cents` em conflito |
-| Checkout | **Corrigido:** exige `remoteConfirmed === true` |
-| `/api/health` | **OK em produção** — JSON `{ status: "ok" }` |
-| Migration grants | **Só no repo** (`20261205120000_harden_public_privileges.sql`) — **não aplicada** no Supabase |
-| SPA `/admin` | Disponível; validação operacional de preço ainda pendente |
-| Fonte de preço | Supabase `products.price_cents` |
-| Valores no banco (último snapshot 04/12) | 18 produtos a R$ 14,12 (fictício) |
-| Preços comerciais | Aguardando loja |
-| PR #66 | Stale; substituída pela #76 |
+| Código Prioridade 1 (#76) | Em produção (seed, checkout provisório, health) |
+| Docs ops (#77) | Mergeado |
+| `/api/health` produção | **Validado** 200 JSON |
+| Homepage produção | **Validado** 200 HTML |
+| `/api/orders` validação | **Validado** 400 em payload inválido |
+| `/api/admin` sem token | **Validado** 401 |
+| Migration grants no remoto | **Não aplicada** |
+| Fase B Supabase read-only | **Bloqueada** neste ambiente (sem conector Supabase) |
+| Preços comerciais | Pendente loja |
 
-## Plano imediato (próxima sessão ops)
+## Plano imediato
 
-### Fase A — Smoke e evidência pós-#76 (sem escrever no banco)
+### Fase A — Smoke pós-#76
 
-1. Confirmar homepage e cardápio em https://turquia-marica.vercel.app/
-2. Confirmar `/api/health` → JSON (já validado 05/12).
-3. Conferir que, com catálogo remoto ok, checkout habilita envio; com falha/timeout, mantém bloqueio e aviso.
-4. Registrar resultado no `REGISTRO-OPERACIONAL.md`.
+**Concluída** (HTTP). Falta opcional: smoke visual de checkout no browser com falha de catálogo.
 
-### Fase B — Supabase read-only + reconciliação (GROK-00 / início GROK-01)
+### Fase B — Supabase read-only (próxima ação bloqueante)
 
-1. Confirmar projeto `ACTIVE_HEALTHY`.
-2. Reconsultar grants efetivos (especialmente TRUNCATE), policies, sequences, functions, advisors.
-3. Comparar histórico de migrations remoto × local (drift conhecido em 04/12).
-4. **Não** executar `db push`, seed, `apply_remote_full` nem a migration de grants até staging + autorização.
+Requer acesso ao projeto `sxpsewnfgpkppqivzvcc` (dashboard SQL ou conector):
 
-### Fase C — Staging da migration de hardening (GROK-01)
+1. Status `ACTIVE_HEALTHY`.
+2. Grants efetivos de `anon`/`authenticated` (TRUNCATE nas 7 tabelas?).
+3. Policies, sequences, `handle_updated_at` search_path.
+4. Histórico de migrations remoto × local.
+5. **Zero** DDL/DML/seed até staging + autorização.
 
-1. Aplicar `20261205120000_harden_public_privileges.sql` **somente em staging** (ou projeto descartável).
-2. Testar: anon não TRUNCATE; leitura só de ativos; `create_order` via service_role; pedidos sem acesso público.
-3. Só então planejar aplicação em produção com janela e rollback documentado.
+### Fase C — Staging hardening
 
-### Fase D — Validação operacional controlada
+Aplicar `supabase/migrations/20261205120000_harden_public_privileges.sql` só em staging; testar TRUNCATE negado e leitura restrita.
 
-1. PATCH de preço via `/admin` (único caminho de escrita) e propagação no cardápio/sacola.
-2. Idempotência: mesmo `idempotencyKey` → replay sem duplicar.
-3. Pedido de teste **somente com autorização explícita**.
+### Fase D — Ops controlada
 
-### Fase E — Comercial e lançamento
+Admin preço, idempotência, pedido de teste com autorização.
 
-1. Loja define preços reais → aplicar só pelo painel.
-2. Fotos (`image_url`), opcionais, zonas, treino operador.
-3. Assinar `CHECKLIST-LANCAMENTO.md`.
+### Fase E — Comercial
+
+Preços reais, fotos, checklist.
 
 ## Critério de pronto para operação real
 
-- [x] `/admin` implementado
-- [x] Fonte única de preços no Supabase
-- [x] Seed não sobrescreve preço administrado (código)
-- [x] Checkout bloqueia catálogo provisório (código)
-- [x] Health check JSON real em produção
-- [ ] Grants/TRUNCATE públicos corrigidos **no remoto**
+- [x] Seed não sobrescreve preço (código)
+- [x] Checkout bloqueia provisório (código)
+- [x] Health JSON em produção
+- [x] Smoke HTTP APIs básicas
+- [ ] Grants/TRUNCATE corrigidos no remoto
 - [ ] Migrations reconciliadas
-- [ ] Edição de preço validada pelo `/admin`
+- [ ] Admin preço validado
 - [ ] Idempotência validada
-- [ ] Preços comerciais definitivos aplicados
-- [ ] Checklist assinado
-- [ ] Operador treinado
+- [ ] Preços comerciais + checklist
 
-## Mapa GROK (resumo)
+## Restrições
 
-| Lote | Tema | Estado pós-#76 |
-|------|------|----------------|
-| GROK-00 | Baseline | Parcial (auditoria 04/12; revalidar grants no próximo smoke) |
-| GROK-01 | Hardening grants/RLS | Código no repo; **não aplicado** no banco |
-| GROK-02 | Reconciliar migrations | Pendente |
-| GROK-03 | Governança de preço | Seed corrigido; validação admin pendente |
-| GROK-04 | Catálogo/checkout | **Feito no código** (#76) |
-| GROK-05 | Pedidos/idempotência | Pendente validação |
-| GROK-06 | Health/runtime/chaves | Health **feito**; Node/Maps pendentes |
-| GROK-07–09 | Índices, QA, lançamento | Pendente |
-
-## Restrições permanentes
-
-- Não aplicar SQL/migration/seed em produção sem staging + autorização.
+- Não aplicar SQL em produção sem staging + autorização.
 - Não criar pedido real sem autorização operacional.
-- Não expor `ADMIN_TOKEN` / service role em logs, commits ou docs.
-- Registrar cada sessão em `documentacao/REGISTRO-OPERACIONAL.md`.
-
-## Referências
-
-- `documentacao/REGISTRO-OPERACIONAL.md`
-- `documentacao/AUDITORIA-2026-12-04.md`
-- `documentacao/PLANO_GROK_IMPLEMENTACAO.md`
-- `documentacao/CHECKLIST-LANCAMENTO.md`
-- `documentacao/OPERACAO-ADMIN.md`
-- `GUIA.md` / `ROADMAP.md`
+- Não expor segredos.
+- Registrar em `REGISTRO-OPERACIONAL.md`.
