@@ -312,3 +312,16 @@ Pendências imediatas de aplicação:
 - Divergência do histórico de migrations anteriores permanece pendente de reconciliação.
 
 Plano canônico: `documentacao/PLANO_GROK_IMPLEMENTACAO.md`, seção 11–12. Não fazer merge sem revisão. Não aplicar seeds nem alterar preços/pedidos reais.
+
+
+---
+
+## Consolidação pós-merge GROK-03 — 05/12/2026
+
+- PR #85 foi merged em `main` (squash commit `c5d4176e84a3175c1a20b7a15042f99731f9fdea`). A migration `20261205203942_grok_03_order_option_snapshots` já estava aplicada no Supabase principal; o merge sincronizou a migration versionada no repositório.
+- Projeto Supabase `turquia-lanches` permanece `ACTIVE_HEALTHY`, região `sa-east-1`; histórico remoto contém a migration GROK-03.
+- Notebook Supabase com auditoria e verificações read-only: https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01def04a-0eae-4495-8775-803de1cf979c
+- PR #84 permanece adiado e não merged; hardening global não aplicado.
+- GROK-03: banco preparado e migration versionada; integração da aplicação (API, painel, confirmação e WhatsApp) ainda pendente.
+- Não alterar dados comerciais, pedidos históricos ou preços de teste; não criar recursos pagos.
+- Consulte `documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md` para a auditoria detalhada e sequência operacional.
