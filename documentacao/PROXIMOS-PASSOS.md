@@ -71,3 +71,29 @@ Assinar `CHECKLIST-LANCAMENTO.md` após preços comerciais definitivos, validaç
 - `GUIA.md`
 - `documentacao/CHECKLIST-LANCAMENTO.md`
 - `documentacao/OPERACAO-ADMIN.md`
+
+
+## Auditoria técnica — 04/12/2026
+
+Registro completo: `documentacao/AUDITORIA-2026-12-04.md`.
+
+### Estado verificado
+- `main` em `b8704cb54c6e927d696db00cd2868cd29293a306`.
+- Quality e Pages build do commit atual concluídos com sucesso.
+- PR #72 integrada.
+- PR #66 continua aberta em draft.
+- PR #69 e #71 foram fechadas sem merge (`merged_at = null`); não considerar suas alterações integradas.
+- A migration `20261128120000_align_products_menu_seed.sql` contém `price_cents = EXCLUDED.price_cents` no upsert, risco de sobrescrita de preços existentes.
+
+### Limitação de auditoria remota
+Em 04/12, a consulta SQL read-only ao Supabase falhou com `Database is possibly not accessible at the moment`. O estado de grants, RLS, policies, funções, índices, advisors, catálogo e histórico de migrations não foi reconfirmado. O baseline de 29/11 é histórico, não certificação atual.
+
+### Próximas ações obrigatórias
+1. Recuperar consulta read-only do Supabase e reconfirmar o baseline.
+2. Corrigir seed para preservar `products.price_cents` em conflitos.
+3. Testar PATCH administrativo autenticado como único caminho de edição.
+4. Reabrir/substituir a correção de integridade de pedidos, pois #69 foi fechada sem merge.
+5. Reconciliar #66 e validar grants/RLS em staging antes de qualquer migration em produção.
+6. Completar testes de integração e auditoria pós-deploy.
+
+Nenhuma alteração no banco, nos preços, em pedidos, em segredos ou em produção foi realizada nesta auditoria.
