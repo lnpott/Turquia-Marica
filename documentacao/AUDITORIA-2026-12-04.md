@@ -116,3 +116,52 @@ A ausência de erros agregados não substitui teste funcional de checkout, admin
 ## Resultado
 
 **Auditoria parcial concluída.** A main e seus workflows foram verificados; os riscos de seed e a situação real das PRs foram confirmados. A auditoria do estado remoto do banco permanece inconclusiva por indisponibilidade do conector Supabase. Não liberar correções de banco em produção com base em dados antigos.
+
+
+## Atualização complementar — infraestrutura, PRs e documentação (04/12/2026, 21:48 BRT)
+
+Esta seção complementa a auditoria inicial com a leitura direta do estado atual dos conectores GitHub, Vercel e Supabase. Ela não altera a conclusão de que a auditoria remota do banco está inconclusiva.
+
+### Vercel — evidências atuais
+
+- Projeto: `turquia-marica` (`prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`).
+- Deployment de produção consultado: `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, estado `READY`, target `production`, commit `b8704cb54c6e927d696db00cd2868cd29293a306` (merge do PR #72).
+- A URL pública `https://turquia-marica.vercel.app/` respondeu HTTP 200. Isso comprova entrega do shell da aplicação, não funcionamento integrado de catálogo, checkout ou administração.
+- O preview da branch `audit/registro-2026-12-04` estava `READY` no deployment `dpl_egXTUc9toVvcL1mdsci9AbgDW8m6`, sem target de produção.
+- Consulta agregada de runtime errors na janela de sete dias: nenhum erro encontrado. Isso não substitui testes funcionais.
+- Variáveis cadastradas, sem descriptografar valores: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` nos ambientes Production, Preview e Development. As variáveis Google Maps/Places consultadas estão em Production e Preview. A presença cadastrada não comprova que o serviço de destino esteja disponível.
+- Divergência de runtime: `package.json` declara Node `22.x`, enquanto a configuração do projeto Vercel informa `24.x`. Os builds consultados passaram, mas a configuração deve ser alinhada deliberadamente para evitar diferença entre desenvolvimento, CI e produção.
+
+### Supabase — estado observado
+
+- `get_project` retornou status `INACTIVE` para `turquia-lanches` (ref `sxpsewnfgpkppqivzvcc`), PostgreSQL 17.12.
+- `list_tables` falhou por banco inacessível; `list_migrations` terminou em timeout; os checks de segurança, performance e health ficaram indisponíveis porque o projeto não está ativo.
+- Portanto, neste momento não é possível confirmar catálogo, preços, pedidos, grants, RLS, policies, RPC ou histórico remoto de migrations.
+- Não restaurar/reativar o projeto automaticamente nesta auditoria. Primeiro confirmar com o responsável se a inatividade é intencional e obter autorização para a operação, que pode ter implicações de cobrança.
+
+### PRs e validação
+
+- PR #73 (este registro): aberta, branch `audit/registro-2026-12-04`, dois commits à frente da `main`; Quality run #198 concluiu com sucesso, incluindo `npm run check` e Playwright E2E no Chromium.
+- PR #66: continua aberta em draft, mas divergiu da `main` atual: 10 commits à frente e 22 atrás; `mergeable=false` na consulta. O Quality run #181 passou em `npm run check`, mas falhou no E2E: 42 testes passaram e dois falharam no seletor que esperava nove ocorrências de `R$ 29,90`, encontrando dez porque o aviso de preço de referência também contém esse texto. É necessário atualizar a branch sobre a main atual e corrigir/escopar a asserção antes de considerar o PR pronto.
+- O PR #66 contém uma correção candidata para o risco de seed em **ambos** os caminhos: `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`. A correção ainda não está na main.
+- O PR #66 também contém a proposta de bloquear o checkout enquanto `remoteConfirmed` não for verdadeiro. Na main, `CheckoutPage` não verifica diretamente o estado `provisional`/confirmação remota; a proteção atual depende de catálogo e zona válidos. Essa proteção deve ser mantida e validada antes de qualquer lançamento.
+- PR #69 e #71 continuam fechadas sem merge; PR #72 está integrada.
+
+### Riscos e inconsistências documentais adicionais
+
+1. O risco de sobrescrita de preço não está apenas na migration: o script remoto `supabase/scripts/apply_remote_full.sql` também contém `price_cents = EXCLUDED.price_cents` na main. Os dois arquivos precisam ser corrigidos em conjunto. O PR #66 já propõe essa alteração, ainda não integrada.
+2. `README.md` ainda descreve uma revisão de 22/11 e afirma que a vitrine não mostra o menu local quando a leitura Supabase falha. Isso diverge do `useCatalog.js` atual, que mantém uma vitrine local explicitamente provisória.
+3. `GUIA.md` ainda usa como base o commit `53bdc06` de 22/11 e descreve a troca para catálogo remoto como dependente de `image_url`; o código atual pode usar produtos remotos e completar imagens com os arquivos locais.
+4. `documentacao/PROXIMOS-PASSOS.md` afirma que `ADMIN_TOKEN` foi mantido inalterado, mas a descrição da variável na Vercel e o registro do PR #63 dizem que o token foi rotacionado em 29/11. Não divulgar nem tentar recuperar o valor; alinhar apenas o histórico documental.
+5. O estado de preços fictícios de R$ 14,12 para 18 produtos é somente o último valor documentado em 29/11. Como o Supabase está INACTIVE, não é confirmação do valor atualmente armazenado.
+
+### Prioridade operacional revisada
+
+1. Confirmar se o Supabase está intencionalmente inativo e obter autorização para restaurá-lo, se necessário.
+2. Quando estiver acessível, executar novamente a auditoria read-only de tabelas, dados, grants, RLS, policies, funções, índices, advisors e migrations.
+3. Atualizar a branch do PR #66 sobre a main atual; corrigir o E2E e revisar a migration/script de seed e o bloqueio do checkout.
+4. Só depois de revisão e staging, decidir sobre migrations de hardening. Não aplicar SQL, seed ou migration em produção com o banco indisponível ou com histórico divergente.
+5. Atualizar README/GUIA e corrigir a divergência documental do ADMIN_TOKEN e do Node runtime.
+6. Validar PATCH administrativo, idempotência e pedido ponta a ponta em ambiente controlado, sem criar pedido real sem autorização operacional.
+
+Nenhuma restauração do Supabase, alteração de variável Vercel, migration, alteração de preço, pedido de teste ou mudança de produção foi executada nesta atualização.
