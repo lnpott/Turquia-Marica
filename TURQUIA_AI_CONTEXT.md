@@ -275,3 +275,39 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+## Checkpoint Supabase GROK-03 — 05/12/2026 (BRT)
+
+**Decisão vigente:** prioridade funcional com custo adicional zero. Não criar branches Supabase pagas, projetos ou serviços faturáveis. GROK-02 (hardening global) está adiado. A decisão não elimina os findings de segurança conhecidos.
+
+Projeto Supabase existente: `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
+
+Migration aplicada no projeto:
+- versão `20261205203942`
+- nome `grok_03_order_option_snapshots`
+- arquivo `supabase/migrations/20261205203942_grok_03_order_option_snapshots.sql`
+- branch GitHub `feat/grok-03-supabase-order-options`
+- ainda sem merge.
+
+O que foi preparado:
+- Nova tabela `public.order_item_options` para snapshots de nome/preço/quantidade/total dos opcionais em cada item de pedido.
+- Índices para snapshots e FK de grupos/opções.
+- Constraint de limites válidos em `product_option_groups`.
+- RLS na nova tabela, sem SELECT para anon/authenticated e SELECT concedido a service_role.
+- RPC `create_order(jsonb)` agora valida quantidade inteira, IDs duplicados, disponibilidade/associação dos opcionais e limites min/max; recalcula preços e grava snapshots normalizados.
+- Campo legado `order_items.selected_options` continua armazenando IDs para compatibilidade.
+
+Testes transacionais sintéticos executados e revertidos: snapshot de adicional persistido dentro da transação, cálculo correto de subtotal/taxa/total e rejeição de grupo obrigatório sem seleção. Após rollback, banco manteve 5 categorias, 18 produtos, 0 grupos/opções, 3 zonas, 1 pedido, 1 item e 0 snapshots temporários. A sequence de pedidos avançou durante os testes com rollback; gaps de sequence são normais e nenhum pedido de teste foi persistido.
+
+Pendências imediatas de aplicação:
+- Atualizar `api/orders.js` para mapear erros `OPTION_SELECTION_LIMIT`, `DUPLICATE_OPTIONS`, `INVALID_ORDER_ITEM`, `INVALID_ORDER_PAYLOAD` como erros de negócio, não 500 genérico.
+- Atualizar `api/admin.js` para consultar `order_item_options` junto dos itens e exibir snapshots no painel.
+- Ajustar confirmação/WhatsApp para mostrar os nomes e preços dos opcionais.
+- Ainda não há opcionais comerciais cadastrados. Não inventar dados.
+- Os 18 preços de R$ 14,12 continuam sendo valores de teste, não preços oficiais.
+- Checkout seleciona manualmente uma zona; `delivery_radius_km` continua guardando o limite máximo da zona, não distância geográfica calculada.
+- A função continua SECURITY DEFINER com `search_path=public`; finding conhecido, GROK-02 adiado.
+- Divergência do histórico de migrations anteriores permanece pendente de reconciliação.
+
+Plano canônico: `documentacao/PLANO_GROK_IMPLEMENTACAO.md`, seção 11–12. Não fazer merge sem revisão. Não aplicar seeds nem alterar preços/pedidos reais.
