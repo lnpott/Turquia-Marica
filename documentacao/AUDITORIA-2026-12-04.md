@@ -165,3 +165,40 @@ Esta seção complementa a auditoria inicial com a leitura direta do estado atua
 6. Validar PATCH administrativo, idempotência e pedido ponta a ponta em ambiente controlado, sem criar pedido real sem autorização operacional.
 
 Nenhuma restauração do Supabase, alteração de variável Vercel, migration, alteração de preço, pedido de teste ou mudança de produção foi executada nesta atualização.
+
+
+## Atualização de verificação Vercel e CI — 04/12/2026, 22:05 BRT
+
+Esta atualização substitui qualquer interpretação anterior de que HTTP 200 em `/api/health` representa health check funcional.
+
+### Vercel — estado confirmado nesta nova consulta
+
+- Projeto `turquia-marica`, framework Vite, Node runtime configurado como `24.x`.
+- Deployment mais recente do projeto: `dpl_7rRtGt2TGhMA4Gs6f6kKtAp3gfU7`, branch `audit/registro-2026-12-04`, commit `10db41260a5305374954725297aae63b88642f15`, estado `READY`, sem target production.
+- Deployment de produção: `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, branch `main`, commit `b8704cb54c6e927d696db00cd2868cd29293a306`, estado `READY`, target `production`.
+- Homepage de produção e homepage do preview responderam HTTP 200 com HTML da aplicação. O bundle do preview é diferente do bundle de produção, confirmando que o preview contém o build da branch de auditoria.
+- Consulta Vercel de erros agregados na janela de sete dias: nenhum runtime error encontrado.
+- Variáveis principais presentes nos ambientes Production, Preview e Development: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variáveis Google Maps/Places verificadas em Production e Preview. Valores não foram descriptografados nem exibidos.
+
+### Achado novo — rota /api/health não existe
+
+- Foram consultados os caminhos `api/health.js` e `api/health/index.js` na `main`; ambos retornaram 404 no GitHub (arquivos inexistentes).
+- `vercel.json` contém rewrite genérico `/(.*) -> /`.
+- Requisições GET a `/api/health` em produção e no preview responderam HTTP 200, mas o corpo foi o HTML da SPA, não JSON de health check.
+- Logo, esse HTTP 200 é falso positivo de roteamento SPA. Não comprova inicialização das Functions, conectividade Supabase, disponibilidade da RPC ou integridade das APIs.
+- A documentação anterior que dizia apenas “/api/health HTTP 200” deve ser interpretada como resposta da SPA e não como health check funcional. Ainda não foi criada rota nova nesta auditoria.
+
+### CI da documentação
+
+- PR #73 segue aberta, não draft, mergeable=true, base `main`.
+- Head atual: `10db41260a5305374954725297aae63b88642f15`.
+- Quality run #199 (`47457375502`) concluído com sucesso; job `quality` terminou `success`.
+- Deployment Vercel de preview correspondente ao head atual está `READY`.
+
+### Runtime Node
+
+A divergência segue confirmada: `package.json` declara Node `22.x`; o projeto Vercel declara Node `24.x`. Não foi alterada a configuração. Definir uma versão única após validar dependências e CI.
+
+### Escopo desta atualização
+
+Foram feitas somente consultas de leitura ao GitHub e Vercel e alterações documentais na branch de auditoria. Nenhuma variável, secret, deployment de produção, rewrite, rota de API, dado Supabase ou pedido foi alterado.
