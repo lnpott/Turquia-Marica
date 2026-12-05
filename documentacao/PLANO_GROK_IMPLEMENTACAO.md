@@ -96,21 +96,39 @@ Tarefas:
 
 **Gate:** se o projeto não estiver estável ou as evidências forem insuficientes, parar. Não avançar para DDL.
 
+### GROK-01 — Reconciliação prévia e preparação de banco (read-only)
+
+**Objetivo:** eliminar incertezas sobre o estado remoto e local antes de redigir ou aplicar qualquer mudança.
+
+Tarefas:
+1. Revalidar em modo read-only o histórico remoto, migrations locais, funções, triggers, policies, owners, grants, default ACLs, sequences e advisors.
+2. Comparar cada migration local com a remota por conteúdo e efeito, não apenas timestamp/nome.
+3. Inventariar todas as policies existentes por tabela, comando, role, expressão USING e WITH CHECK. Policies permissivas podem combinar por OR; criar uma policy restritiva sem remover as antigas não garante restrição.
+4. Identificar todos os roles criadores de objetos e seus default privileges.
+5. Revisar a migration proposta de hardening contra o inventário real, incluindo policies antigas, assinaturas/owners das funções e privilégios herdados.
+6. Produzir matriz antes/depois por role e objeto, plano de staging, validação, rollback e critérios de parada.
+7. Não executar DDL, DML, GRANT, REVOKE, seed, db push, migration repair ou scripts de aplicação nesta fase.
+
+**Aceite:** drift documentado; inventário completo de policies e ACLs; migration revisada contra o estado real; plano de staging/rollback aprovado.
+
+**Gate:** sem inventário completo e sem staging/estratégia isolada aprovada, GROK-02 não pode começar.
+
 ### GROK-02 — Hardening Supabase: grants, RLS e funções (crítico)
 
 **Objetivo:** remover privilégios públicos excessivos e limitar cada papel ao mínimo necessário.
 
 Tarefas:
-1. Mapear privilégios efetivos de `anon`, `authenticated`, `service_role` e owners em tabelas, sequences, functions e schema.
-2. Preparar migration revisada que revogue privilégios indevidos, especialmente `TRUNCATE`, além de INSERT/UPDATE/DELETE/REFERENCES/TRIGGER que não sejam necessários.
-3. Revisar default privileges de todos os roles que efetivamente criam objetos, incluindo `postgres` e `supabase_admin`, sem presumir que ambos tenham o mesmo papel operacional.
-4. Revogar acesso público indevido à sequence de pedidos.
-5. Definir policies explícitas para leitura somente de categorias, produtos, grupos/opções e zonas publicados/ativos.
-6. Manter `orders` e `order_items` privados; escrita de pedido deve ocorrer pelo backend/RPC autorizada, nunca por INSERT público irrestrito.
-7. Corrigir `handle_updated_at()` com `SET search_path` fixo e revogar EXECUTE público se não for necessário.
-8. Preservar `create_order` acessível somente à identidade server-side prevista.
-9. Validar ownership, triggers, RPCs e grants após a migration.
-10. Incluir consultas pós-migration reproduzíveis para demonstrar privilégios efetivos.
+1. Aplicar em staging a migration revisada e aprovada em GROK-01.
+2. Mapear e validar privilégios efetivos de `anon`, `authenticated`, `service_role` e owners em tabelas, sequences, functions e schema.
+3. Revogar privilégios indevidos, especialmente `TRUNCATE`, além de INSERT/UPDATE/DELETE/REFERENCES/TRIGGER que não sejam necessários.
+4. Revisar default privileges de todos os roles que efetivamente criam objetos, incluindo `postgres` e `supabase_admin`, sem presumir que ambos tenham o mesmo papel operacional.
+5. Revogar acesso público indevido à sequence de pedidos.
+6. Definir policies explícitas para leitura somente de categorias, produtos, grupos/opções e zonas publicados/ativos.
+7. Manter `orders` e `order_items` privados; escrita de pedido deve ocorrer pelo backend/RPC autorizada, nunca por INSERT público irrestrito.
+8. Corrigir `handle_updated_at()` com `SET search_path` fixo e revogar EXECUTE público se não for necessário.
+9. Preservar `create_order` acessível somente à identidade server-side prevista.
+10. Validar ownership, triggers, RPCs e grants após a migration.
+11. Incluir consultas pós-migration reproduzíveis para demonstrar privilégios efetivos.
 
 **Testes obrigatórios em staging:**
 - `anon` e `authenticated` não conseguem TRUNCATE nenhuma tabela.
@@ -123,7 +141,7 @@ Tarefas:
 
 **Aceite:** matriz de permissões aprovada, RLS testado por papel, advisors revisados e evidências arquivadas.
 
-**Gate crítico:** não liberar frontend/checkout para operação pública antes da aprovação deste lote.
+**Gate crítico:** não liberar frontend/checkout para operação pública antes da aprovação deste lote. A migration `20261205120000_harden_public_privileges.sql` permanece apenas como proposta: não foi aplicada e exige revisão contra o inventário integral de policies/ACLs e autorização explícita.
 
 ### GROK-03 — Reconciliação de migrations e scripts
 
