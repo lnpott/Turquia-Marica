@@ -275,3 +275,16 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+## Checkpoint GROK-02 — 05/12/2026 (BRT)
+
+- Branch atual: `fix/grok-02-hardening-staging`.
+- GROK-00/GROK-01 revalidados em modo read-only; a auditoria confirmou novamente TRUNCATE e outros privilégios excessivos nas sete tabelas, policies de catálogo permissivas, grants públicos na sequence, default ACLs amplas para postgres/supabase_admin e search_path inseguro nas funções.
+- Migration candidata revisada: `supabase/migrations/20261205120000_harden_public_privileges.sql`. Inclui REVOKE amplo nas sete tabelas, grants SELECT só para catálogo/zonas, substituição de policies, revogação da sequence e correção de search_path vazio em create_order/handle_updated_at. Preserva grants explícitos de service_role.
+- Script read-only de pós-validação: `supabase/scripts/verify_grok_02_hardening.sql`.
+- Plano canônico atualizado em `documentacao/PLANO_GROK_IMPLEMENTACAO.md`, seção 11.
+- Staging Supabase ainda não criado. Custo consultado: US$ 0,01344/hora (~US$ 9,81/30 dias contínuos); aguarda confirmação explícita antes de criar a branch.
+- A listagem Supabase reportou main como MIGRATIONS_FAILED e preview ACTIVE_HEALTHY. Validar bootstrap antes de aplicar SQL; não executar reset, repair ou db push para contornar.
+- Nenhuma escrita foi feita no Supabase principal. Produção, preços, pedidos, secrets e Vercel não foram alterados.
+- GROK-02 está em preparação, não concluído. Testes em staging, advisors, RPC transacional com rollback e rollback ensaiado continuam pendentes.
