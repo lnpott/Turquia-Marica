@@ -1,6 +1,6 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> **Atualização vigente: 05/12/2026 (BRT)** — pós PR #76/#77 e smoke Fase A.
+> **Atualização vigente: 05/12/2026 (BRT)** — GROK-00/GROK-01 read-only concluídos; ver auditoria 05/12.
 > Fontes: `documentacao/REGISTRO-OPERACIONAL.md`, `documentacao/AUDITORIA-2026-12-04.md`, `documentacao/PLANO_GROK_IMPLEMENTACAO.md`.
 
 ## Status atual
@@ -14,7 +14,7 @@
 | `/api/orders` validação | **Validado** 400 em payload inválido |
 | `/api/admin` sem token | **Validado** 401 |
 | Migration grants no remoto | **Não aplicada** |
-| Fase B Supabase read-only | **Bloqueada** neste ambiente (sem conector Supabase) |
+| Fase B / GROK-00/01 Supabase read-only | **Concluída**; grants críticos continuam abertos |
 | Preços comerciais | Pendente loja |
 
 ## Plano imediato
@@ -23,9 +23,9 @@
 
 **Concluída** (HTTP). Falta opcional: smoke visual de checkout no browser com falha de catálogo.
 
-### Fase B — Supabase read-only (próxima ação bloqueante)
+### Fase B — Supabase read-only (concluída em 05/12/2026)
 
-Requer acesso ao projeto `sxpsewnfgpkppqivzvcc` (dashboard SQL ou conector):
+Acesso read-only via conector confirmado. Evidências completas em `documentacao/AUDITORIA-2026-12-05.md`:
 
 1. Status `ACTIVE_HEALTHY`.
 2. Grants efetivos de `anon`/`authenticated` (TRUNCATE nas 7 tabelas?).
@@ -63,3 +63,8 @@ Preços reais, fotos, checklist.
 - Não criar pedido real sem autorização operacional.
 - Não expor segredos.
 - Registrar em `REGISTRO-OPERACIONAL.md`.
+
+
+## Revalidação GROK-00/GROK-01 — 05/12/2026
+
+GROK-00 e GROK-01 concluídos somente em leitura. O Supabase continua ACTIVE_HEALTHY, mas os privilégios de anon/authenticated continuam críticos: TRUNCATE e privilégios amplos nas sete tabelas. Não liberar operação pública. Próxima ação é preparar e aprovar staging para GROK-02; não executar a migration candidata em produção.
