@@ -245,9 +245,9 @@ Somente SELECTs e inspeções read-only foram executados. Nenhum GRANT/REVOKE, D
 
 - Plano operacional criado em `documentacao/PLANO_GROK_IMPLEMENTACAO.md` (05/12/2026).
 - GROK organiza a implementação em dez checkpoints: baseline, hardening Supabase, reconciliação de migrations, governança de preços, catálogo/checkout, integridade de pedidos, health/runtime/integrações, integridade/índices/opcionais, QA integrado e pré-lançamento.
-- O plano não significa que qualquer lote foi implementado. Status inicial de todos os lotes: não iniciado.
-- Antes de qualquer DDL, migration, seed ou escrita, iniciar pelo GROK-00 com nova auditoria read-only e reconciliação do estado real. A auditoria de 04/12 é um snapshot histórico e precisa ser revalidada.
-- `ROADMAP.md` continua sendo a fonte de escopo e critérios de aceite; `AGENTS.md`, `GUIA.md` e `documentacao/AUDITORIA-2026-12-04.md` permanecem leituras obrigatórias.
+- O plano não significa que os lotes funcionais foram implementados. Status atual: GROK-00 e GROK-01 concluídos em 05/12/2026, somente em leitura; GROK-02 bloqueado por staging, revisão e autorização; demais lotes não iniciados.
+- A auditoria de 04/12 foi revalidada em 05/12. O relatório atual é `documentacao/AUDITORIA-2026-12-05.md`; não repetir GROK-00/01 sem motivo ou mudança de estado.
+- `ROADMAP.md` continua sendo a fonte de escopo e critérios de aceite; `AGENTS.md`, `GUIA.md` e `documentacao/AUDITORIA-2026-12-05.md` permanecem leituras obrigatórias.
 - Não liberar operação pública enquanto o hardening de privilégios, especialmente TRUNCATE e default ACLs, não estiver aplicado e comprovado em ambiente de validação.
 - O plano não autoriza alterar preços, pedidos, secrets, variáveis Vercel ou executar SQL destrutivo.
 
