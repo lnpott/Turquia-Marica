@@ -405,3 +405,69 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+---
+
+## 11. Preparação GROK-02 e revalidação de segurança — 05/12/2026 (BRT)
+
+### 11.1 Estado Git
+- Branch de trabalho: `fix/grok-02-hardening-staging`, criada a partir de `main`.
+- PR #83 já está integrada; a referência auditada de main no checkpoint GROK-00/01 é `026040bf6966d9268755c150a6454bbc2499b6d3`.
+- A branch contém uma revisão da migration de hardening e um script SQL de verificação read-only.
+- Migration revisada: `supabase/migrations/20261205120000_harden_public_privileges.sql`.
+- Verificação adicionada: `supabase/scripts/verify_grok_02_hardening.sql`.
+
+### 11.2 Revalidação read-only do banco
+Consultas SELECT foram executadas no projeto principal `sxpsewnfgpkppqivzvcc`. Nenhuma escrita foi feita.
+
+Findings atuais confirmados:
+- `anon` e `authenticated` têm privilégios de INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER e MAINTAIN nas sete tabelas públicas.
+- As cinco policies atuais são SELECT. Quatro permitem `USING (true)`; a policy de zonas limita por `active = true`.
+- `orders` e `order_items` não têm policies e devem continuar sem acesso direto das roles públicas.
+- `orders_order_number_seq` concede USAGE, SELECT e UPDATE a `anon` e `authenticated`.
+- `create_order(jsonb)` é SECURITY DEFINER, owner `postgres`, com `search_path=public`; ACL observada mantém EXECUTE para `postgres` e `service_role`.
+- `handle_updated_at()` está com `proconfig=NULL` e EXECUTE concedido a `anon` e `authenticated`.
+- Default ACLs no schema `public` concedem privilégios amplos para objetos criados por `postgres` e `supabase_admin`, incluindo tabelas, sequences e functions.
+- Os grants explícitos de `service_role` nas tabelas e sequence foram observados e a migration foi estruturada para não revogá-los.
+
+### 11.3 Revisão aplicada à migration candidata
+A migration foi revisada para:
+1. Revogar todos os privilégios de `anon`, `authenticated` e `PUBLIC` nas sete tabelas, removendo também TRUNCATE/MAINTAIN.
+2. Conceder somente SELECT nas cinco tabelas de catálogo e zonas.
+3. Substituir as cinco policies permissivas por predicados de status ativo e zona ativa.
+4. Manter `orders` e `order_items` sem grants/policies para clientes públicos.
+5. Revogar privilégios públicos da sequence de pedidos.
+6. Restringir EXECUTE de `create_order(jsonb)` a `service_role`.
+7. Revogar EXECUTE público de `handle_updated_at()`.
+8. Definir `search_path = ''` em `create_order(jsonb)` e `handle_updated_at()`; os objetos da função de pedido já são referenciados com schema `public` explícito e os built-ins pertencem a `pg_catalog`.
+9. Revogar default privileges de tabelas, sequences e functions para `anon`, `authenticated` e `PUBLIC`, nos dois roles criadores observados: `postgres` e `supabase_admin`.
+
+### 11.4 Verificação preparada
+O arquivo `supabase/scripts/verify_grok_02_hardening.sql` contém somente SELECTs para conferir:
+- privilégios efetivos de mutação/administração nas sete tabelas;
+- leitura apenas nas cinco tabelas permitidas;
+- sequence de pedidos;
+- EXECUTE e search_path das duas funções;
+- policies existentes;
+- default ACLs dos roles criadores.
+
+Critérios de aceite: nenhum privilégio público de mutação nas sete tabelas; SELECT somente nas cinco tabelas de catálogo/zonas; sequence negada às roles públicas e preservada para service_role; RPC executável somente por service_role; search_path vazio nas funções; nenhuma policy em orders/order_items; nenhum default grant público indevido.
+
+### 11.5 Estado de staging, custo e bloqueio
+- A listagem de branches Supabase retornou somente `main`, com status `MIGRATIONS_FAILED`; o preview associado aparece `ACTIVE_HEALTHY`. Essa divergência precisa ser esclarecida durante o bootstrap isolado.
+- Custo retornado para uma branch Supabase: **US$ 0,01344/hora**, aproximadamente **US$ 9,81 por 30 dias** em execução contínua.
+- A branch Supabase ainda não foi criada. A criação depende da confirmação explícita do custo informado.
+- Não foi aplicada migration, DDL, GRANT, REVOKE, seed, DML, reset ou migration repair no projeto principal.
+- Não houve alteração de preços, pedidos, secrets, variáveis Vercel ou deployment.
+
+### 11.6 Status real do GROK-02
+- Preparação documental e revisão estática da migration: concluídas nesta branch.
+- Execução SQL em staging: pendente.
+- Testes por roles `anon`, `authenticated` e `service_role`: pendentes.
+- Teste funcional da RPC em transação isolada com rollback: pendente.
+- Advisors pós-migration: pendentes.
+- Rollback ensaiado: pendente.
+- Aprovação para produção: não concedida e fora do escopo desta execução.
+
+**Próxima ação:** após confirmação do custo da branch Supabase, criar staging isolado, verificar se o bootstrap das migrations é consistente, aplicar a migration revisada somente nesse ambiente e executar o script de verificação. Se o bootstrap falhar ou exigir reconciliação destrutiva, interromper e registrar o bloqueio; não usar reset/repair para forçar a criação.
