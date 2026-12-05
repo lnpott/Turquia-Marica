@@ -28,14 +28,14 @@
 Acesso read-only via conector confirmado. Evidências completas em `documentacao/AUDITORIA-2026-12-05.md`:
 
 1. Status `ACTIVE_HEALTHY`.
-2. Grants efetivos de `anon`/`authenticated` (TRUNCATE nas 7 tabelas?).
-3. Policies, sequences, `handle_updated_at` search_path.
-4. Histórico de migrations remoto × local.
-5. **Zero** DDL/DML/seed até staging + autorização.
+2. `TRUNCATE` efetivo para anon/authenticated nas sete tabelas.
+3. Policies permissivas, default ACLs, sequence e search_path inventariados.
+4. Histórico remoto/local divergente; diff textual remoto indisponível.
+5. Nenhuma escrita executada.
 
-### Fase C — Staging hardening
+### Próxima etapa — GROK-02 (bloqueada)
 
-Aplicar `supabase/migrations/20261205120000_harden_public_privileges.sql` só em staging; testar TRUNCATE negado e leitura restrita.
+Preparar staging isolado, revisar a migration candidata contra o inventário atual, substituir as policies antigas e revisar search_path de create_order. Não aplicar até autorização explícita.
 
 ### Fase D — Ops controlada
 
