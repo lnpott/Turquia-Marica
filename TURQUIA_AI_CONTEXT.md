@@ -159,7 +159,7 @@ Antes de responder que conhece o projeto ou começar uma implementação, confir
 **Regra central: contexto persistente orienta a investigação; evidência atual determina a decisão.**
 
 
-## 10. Atualização de contexto pós-merge — 04/12/2026 (BRT)
+## 10. Estado intermediário pós-merge antes de ACTIVE_HEALTHY — 04/12/2026 (BRT)
 
 Este bloco substitui qualquer estado anterior que conflite com a verificação pós-merge.
 
@@ -185,8 +185,8 @@ Este bloco substitui qualquer estado anterior que conflite com a verificação p
 - Não há handler `api/health.js` nem `api/health/index.js`; rewrite genérico da SPA pode devolver HTML em `/api/health`. Não há health check JSON funcional validado.
 
 ### Próxima sequência segura
-1. Aguardar Supabase atingir `ACTIVE_HEALTHY` ou confirmar com o responsável se a inicialização/inatividade é intencional.
-2. Quando ativo, fazer auditoria read-only de migrations, tabelas, dados, grants, RLS, policies, RPCs, índices e advisors. Não usar `list_migrations=[]` durante `COMING_UP` como baseline.
+1. O projeto voltou a `ACTIVE_HEALTHY`; auditoria read-only realizada e registrada nas seções 11 e 12.
+2. Reconciliar os findings de segurança e migration drift antes de qualquer escrita. Não usar `list_migrations=[]` durante `COMING_UP` como baseline.
 3. Atualizar/reconciliar PR #66 com a main atual, rever a correção de seed e o bloqueio de checkout, corrigir E2E e testar em staging.
 4. Implementar health check JSON real e teste de content-type/body para impedir rewrite SPA.
 5. Alinhar configuração Node 24.x do projeto Vercel com Node 22.x efetivo ou alterar ambos de forma deliberada e validada.
