@@ -2,11 +2,11 @@
 
 **Identificador:** GROK  
 **Projeto:** Turquia Lanches  
-**Status:** Plano revisado em 05/12/2026; execução ainda não iniciada e sujeita aos gates por lote  
+**Status:** GROK-00/GROK-01 concluídos em 05/12/2026 no escopo read-only; GROK-02 bloqueado por staging/autorização  
 **Data de elaboração:** 05/12/2026  
-**Branch de registro:** `docs/GROK-plan-supabase-revalidation`
+**Branch de registro anterior:** `docs/GROK-plan-supabase-revalidation`; revalidação atual em `audit/grok-01-readonly-revalidation-2026-12-05`
 
-> GROK é o nome deste plano de execução. Não representa uma mudança de modelo, fornecedor ou arquitetura. Este documento organiza a implementação integral do escopo já aprovado no `ROADMAP.md`, usando os findings confirmados na auditoria Supabase de 04/12/2026.
+> GROK é o nome deste plano de execução. Não representa uma mudança de modelo, fornecedor ou arquitetura. Este documento organiza a implementação integral do escopo já aprovado no `ROADMAP.md`, usando os findings confirmados nas auditorias Supabase de 04/12 e 05/12/2026.
 
 ---
 
@@ -380,3 +380,28 @@ A checagem específica confirmou `anon_truncate = true` e `auth_truncate = true`
 4. A reconciliação efetiva das migrations/scripts (GROK-03) não pode reaplicar RPCs, grants, fixes ou seeds já existentes no remoto.
 5. Seeds não podem atualizar `price_cents` em conflito nem substituir preços administrados.
 6. O plano não autoriza qualquer alteração no Supabase de produção, preço, pedido, segredo ou variável Vercel.
+
+
+## Revalidação GROK-00/GROK-01 — 05/12/2026 (BRT)
+
+A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md](documentacao/AUDITORIA-2026-12-05.md).
+
+- Supabase voltou a ser confirmado como ACTIVE_HEALTHY, PostgreSQL 17.12 em sa-east-1.
+- Estrutura: sete tabelas públicas com RLS; contagens: 5 categorias, 18 produtos, 0 grupos/opções, 3 zonas, 1 pedido e 1 item. Nenhum dado pessoal do pedido foi consultado.
+- Todos os 18 produtos estão ativos e com price_cents=1412 (R$ 14,12), valor de teste, não comercial.
+- Policies: cinco policies permissivas de SELECT para public; quatro com USING(true), uma de zonas com active=true. Nenhuma policy em orders/order_items.
+- anon e authenticated mantêm SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER efetivos nas sete tabelas. RLS não bloqueia TRUNCATE.
+- Sequence orders_order_number_seq mantém USAGE/SELECT/UPDATE para anon/authenticated.
+- Default ACLs amplas persistem para objetos criados por postgres e supabase_admin.
+- create_order(jsonb) segue SECURITY DEFINER, search_path=public, EXECUTE apenas para service_role entre os papéis consultados.
+- handle_updated_at() continua com proconfig NULL e EXECUTE público; três triggers a chamam. O advisor de segurança continua apontando search_path mutável.
+- Histórico remoto: init_schema, delivery_zones_and_triggers, create_order_rpc (timestamp remoto diferente do local), fix_handle_updated_at_search_path e create_order_grants (timestamp remoto diferente do local). A migration local align_products_menu_seed não consta no histórico remoto.
+- Advisors também apontam duas FKs sem índice de cobertura e seis índices unused; não remover índices só por esse sinal.
+- GitHub main auditada em 026040bf6966d9268755c150a6454bbc2499b6d3, PRs #79 e #80 merged, nenhuma PR aberta. Vercel production READY no mesmo commit; check Vercel success.
+
+### Resultado dos lotes
+- GROK-00: concluído.
+- GROK-01: concluído no escopo read-only. Diff textual integral das migrations remotas não foi possível porque o conector retorna histórico e schema efetivo, não os arquivos SQL remotos.
+- GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
+
+Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.

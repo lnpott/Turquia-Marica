@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
- > Última consolidação: 04/12/2026 (BRT, pós-merge da PR #73).
+ > Última consolidação: 05/12/2026 (BRT, revalidação GROK-00/GROK-01).
 > Este documento é um índice operacional e um checkpoint de contexto, não substitui a inspeção do código, dos serviços ou dos documentos especializados.
 
 ## 1. Objetivo do produto
@@ -245,8 +245,33 @@ Somente SELECTs e inspeções read-only foram executados. Nenhum GRANT/REVOKE, D
 
 - Plano operacional criado em `documentacao/PLANO_GROK_IMPLEMENTACAO.md` (05/12/2026).
 - GROK organiza a implementação em dez checkpoints: baseline, hardening Supabase, reconciliação de migrations, governança de preços, catálogo/checkout, integridade de pedidos, health/runtime/integrações, integridade/índices/opcionais, QA integrado e pré-lançamento.
-- O plano não significa que qualquer lote foi implementado. Status inicial de todos os lotes: não iniciado.
-- Antes de qualquer DDL, migration, seed ou escrita, iniciar pelo GROK-00 com nova auditoria read-only e reconciliação do estado real. A auditoria de 04/12 é um snapshot histórico e precisa ser revalidada.
-- `ROADMAP.md` continua sendo a fonte de escopo e critérios de aceite; `AGENTS.md`, `GUIA.md` e `documentacao/AUDITORIA-2026-12-04.md` permanecem leituras obrigatórias.
+- O plano não significa que os lotes funcionais foram implementados. Status atual: GROK-00 e GROK-01 concluídos em 05/12/2026, somente em leitura; GROK-02 bloqueado por staging, revisão e autorização; demais lotes não iniciados.
+- A auditoria de 04/12 foi revalidada em 05/12. O relatório atual é `documentacao/AUDITORIA-2026-12-05.md`; não repetir GROK-00/01 sem motivo ou mudança de estado.
+- `ROADMAP.md` continua sendo a fonte de escopo e critérios de aceite; `AGENTS.md`, `GUIA.md` e `documentacao/AUDITORIA-2026-12-05.md` permanecem leituras obrigatórias.
 - Não liberar operação pública enquanto o hardening de privilégios, especialmente TRUNCATE e default ACLs, não estiver aplicado e comprovado em ambiente de validação.
 - O plano não autoriza alterar preços, pedidos, secrets, variáveis Vercel ou executar SQL destrutivo.
+
+
+## Revalidação GROK-00/GROK-01 — 05/12/2026 (BRT)
+
+A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md](documentacao/AUDITORIA-2026-12-05.md).
+
+- Supabase voltou a ser confirmado como ACTIVE_HEALTHY, PostgreSQL 17.12 em sa-east-1.
+- Estrutura: sete tabelas públicas com RLS; contagens: 5 categorias, 18 produtos, 0 grupos/opções, 3 zonas, 1 pedido e 1 item. Nenhum dado pessoal do pedido foi consultado.
+- Todos os 18 produtos estão ativos e com price_cents=1412 (R$ 14,12), valor de teste, não comercial.
+- Policies: cinco policies permissivas de SELECT para public; quatro com USING(true), uma de zonas com active=true. Nenhuma policy em orders/order_items.
+- anon e authenticated mantêm SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER efetivos nas sete tabelas. RLS não bloqueia TRUNCATE.
+- Sequence orders_order_number_seq mantém USAGE/SELECT/UPDATE para anon/authenticated.
+- Default ACLs amplas persistem para objetos criados por postgres e supabase_admin.
+- create_order(jsonb) segue SECURITY DEFINER, search_path=public, EXECUTE apenas para service_role entre os papéis consultados.
+- handle_updated_at() continua com proconfig NULL e EXECUTE público; três triggers a chamam. O advisor de segurança continua apontando search_path mutável.
+- Histórico remoto: init_schema, delivery_zones_and_triggers, create_order_rpc (timestamp remoto diferente do local), fix_handle_updated_at_search_path e create_order_grants (timestamp remoto diferente do local). A migration local align_products_menu_seed não consta no histórico remoto.
+- Advisors também apontam duas FKs sem índice de cobertura e seis índices unused; não remover índices só por esse sinal.
+- GitHub main auditada em 026040bf6966d9268755c150a6454bbc2499b6d3, PRs #79 e #80 merged, nenhuma PR aberta. Vercel production READY no mesmo commit; check Vercel success.
+
+### Resultado dos lotes
+- GROK-00: concluído.
+- GROK-01: concluído no escopo read-only. Diff textual integral das migrations remotas não foi possível porque o conector retorna histórico e schema efetivo, não os arquivos SQL remotos.
+- GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
+
+Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
