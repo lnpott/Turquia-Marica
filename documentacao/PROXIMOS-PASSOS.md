@@ -1,7 +1,7 @@
 # Próximos passos operacionais — Turquia Lanches
 
 > **Atualização vigente: 05/12/2026 (BRT)** — GROK-00/GROK-01 read-only concluídos; ver auditoria 05/12.
-> Fontes: `documentacao/REGISTRO-OPERACIONAL.md`, `documentacao/AUDITORIA-2026-12-04.md`, `documentacao/PLANO_GROK_IMPLEMENTACAO.md`.
+> Fontes: `documentacao/REGISTRO-OPERACIONAL.md`, `documentacao/AUDITORIA-2026-12-05.md`, `documentacao/PLANO_GROK_IMPLEMENTACAO.md`.
 
 ## Status atual
 
