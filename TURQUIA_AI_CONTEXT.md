@@ -180,7 +180,7 @@ Este bloco substitui qualquer estado anterior que conflite com a verificação p
 ### Código e bloqueios ainda presentes na main
 - Seed risk persiste em `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`: `price_cents = EXCLUDED.price_cents` pode sobrescrever preços existentes.
 - `src/hooks/useCatalog.js` usa catálogo local provisório a R$ 29,90 quando o catálogo remoto falha, expira ou não retorna produtos.
-- `pages/CheckoutPage.jsx` não verifica diretamente `provisional`; usa `status === 'ready'` e validação de itens/zona. Não liberar checkout com preço provisório.
+- `src/pages/CheckoutPage.jsx` não verifica diretamente `provisional`; usa `status === 'ready'` e validação de itens/zona. Não liberar checkout com preço provisório.
 - A PR #66 continua aberta em draft, `mergeable=false`; suas correções propostas não estão integradas.
 - Não há handler `api/health.js` nem `api/health/index.js`; rewrite genérico da SPA pode devolver HTML em `/api/health`. Não há health check JSON funcional validado.
 
@@ -193,3 +193,37 @@ Este bloco substitui qualquer estado anterior que conflite com a verificação p
 6. Confirmar que as chaves Google Maps/Places são de produção, com restrições e billing adequados.
 
 Nenhuma restauração, SQL, migration, seed, alteração de preço/pedido, alteração de segredo ou variável Vercel foi executada nesta verificação.
+
+
+## 11. Auditoria read-only do Supabase após ACTIVE_HEALTHY — 04/12/2026 (BRT)
+
+### Dados e estrutura confirmados
+- Supabase `turquia-lanches`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
+- Sete tabelas públicas, todas com RLS habilitado: categories, products, product_option_groups, product_options, delivery_zones, orders e order_items.
+- Contagens: 5 categorias; 18 produtos ativos; 0 grupos de opcionais; 0 opções; 3 zonas ativas; 1 pedido pendente e 1 item de pedido. Não foram consultados campos pessoais do pedido.
+- Os 18 produtos têm `price_cents=1412` (R$ 14,12), valor de teste, não preço comercial.
+
+### Segurança: prioridade crítica
+- `anon` e `authenticated` têm SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER nas sete tabelas públicas.
+- `TRUNCATE` não é limitado por RLS. O grant público permite truncar tabelas mesmo com RLS habilitado. Tratar como bloqueio crítico de segurança e remover via migration revisada, não por tentativa manual.
+- Default privileges para objetos criados por `postgres` e `supabase_admin` também concedem grants amplos a anon/authenticated. A sequence `orders_order_number_seq` concede USAGE/SELECT/UPDATE aos papéis públicos.
+- Policies: cinco SELECT; categorias, produtos, grupos e opções usam predicado `true`; zonas filtram `active=true`. orders/order_items não têm policies.
+- `create_order(jsonb)`: SECURITY DEFINER, owner postgres, search_path=public, EXECUTE negado a anon/authenticated e permitido a service_role.
+- `handle_updated_at()`: `proconfig=null`, search_path mutável, EXECUTE permitido a anon/authenticated; advisor sinaliza warning.
+
+### Migrations e advisors
+- Remoto: `20261121205545 init_schema`, `20261121211412 delivery_zones_and_triggers`, `20261122220703 create_order_rpc`, `20261122220715 fix_handle_updated_at_search_path`, `20261128055419 create_order_grants`.
+- Local: `20261121205545_init_schema.sql`, `20261121211412_delivery_zones_and_triggers.sql`, `20261122214600_create_order_rpc.sql`, `20261123024500_create_order_grants.sql`, `20261128120000_align_products_menu_seed.sql`.
+- Histórico remoto/local diverge: timestamps diferentes em create_order_rpc e grants; fix de search_path remoto não existe localmente; align_products_menu_seed local não aparece no remoto.
+- Advisors: 1 warning de search_path mutável; 2 info de RLS sem policy em orders/order_items; 2 FKs sem índice de cobertura; 6 índices sem uso observado.
+- O script remoto e a migration local de seed continuam com `price_cents = EXCLUDED.price_cents`; podem sobrescrever preços.
+- PR #66 contém uma proposta de hardening, mas está aberta em draft e `mergeable=false`. Ela revoga grants e corrige policies, porém precisa ser atualizada e revisada; o tratamento de default privileges nela cobre postgres e precisa considerar também supabase_admin conforme ACLs remotas.
+
+### Restrições e ordem segura
+1. Não liberar operação pública enquanto grants TRUNCATE e default privileges não forem corrigidos e verificados.
+2. Atualizar/reconciliar PR #66 e o histórico de migrations antes de qualquer DDL.
+3. Corrigir search_path e EXECUTE da trigger function.
+4. Corrigir seed e checkout provisório.
+5. Testar em staging antes de aplicar hardening em produção.
+
+Somente SELECTs e inspeções read-only foram executados. Nenhum GRANT/REVOKE, DDL, migration, seed, preço, pedido ou dado foi alterado.
