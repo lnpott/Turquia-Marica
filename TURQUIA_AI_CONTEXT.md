@@ -275,3 +275,20 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+---
+
+## Consolidação dos PRs GROK — 05/12/2026
+
+Leia `documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md` antes de retomar os PRs #84/#85.
+
+- #84: draft, não merged; hardening GROK-02 adiado por decisão de custo adicional zero. Migration candidata e verificador permanecem sem aplicação. Findings de grants/TRUNCATE/search_path/default ACLs continuam conhecidos.
+- #85: draft, não merged; migration `20261205203942_grok_03_order_option_snapshots` já aplicada no Supabase principal e versionada na branch. Main ainda não contém a migration.
+- CI quality passou nos dois; Vercel Preview reportado Ready; Supabase Preview skipped. Não interpretar como QA integrado.
+- API em main ainda descarta `option_snapshots` e não mapeia todos os novos erros; painel admin, confirmação e WhatsApp precisam ser adaptados.
+- GROK-03 é parcial: banco preparado/testado, aplicação não integrada, histórico local/remoto anterior ainda não reconciliado.
+- Não fazer merge, hardening, seed, alteração de preços/pedidos ou criar recursos pagos sem autorização específica.
+- Preços atuais de R$ 14,12 são de teste; não são preços comerciais. Não há grupos/opções comerciais cadastrados.
+
+Próxima ação: implementar integração funcional dos snapshots em branch separada, testar no ambiente local/preview existente e registrar evidências. Manter GROK-02 adiado e custo adicional zero.
