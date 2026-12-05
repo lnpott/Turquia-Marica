@@ -220,7 +220,7 @@ Foram feitas somente consultas de leitura ao GitHub e Vercel e alterações docu
 - Comentário da variável `ADMIN_TOKEN` registra rotação em 29/11/2026. Documentos que afirmam que permaneceu inalterado devem ser tratados como históricos/desatualizados. Valor não foi lido.
 
 ### Supabase
-- Estado anterior `INACTIVE` mudou para `COMING_UP`; projeto ainda não está `ACTIVE_HEALTHY`.
+- Durante a inicialização, o estado transitou de `INACTIVE` para `COMING_UP`; uma consulta posterior retornou `ACTIVE_HEALTHY`, permitindo a auditoria read-only registrada adiante.
 - `list_tables` falhou por banco inacessível. `get_issues` marcou segurança, performance e health como `unavailable` devido ao status `COMING_UP`.
 - `list_migrations` retornou array vazio durante `COMING_UP`; isso não prova ausência de migrations. Histórico remoto e schema seguem não confirmados.
 - Não foi possível confirmar tabelas, dados, preços, pedidos, grants, RLS, policies, RPCs, índices ou advisors.
@@ -238,7 +238,7 @@ Foram feitas somente consultas de leitura ao GitHub e Vercel e alterações docu
 - Nenhuma alteração funcional, SQL, migration, seed, restauração, preço, pedido, segredo, variável Vercel ou configuração de produção.
 
 ### Limitações e próximo passo
-A auditoria do banco permanece inconclusiva até o projeto ficar `ACTIVE_HEALTHY`. Não aplicar correções de banco nem liberar operação real com base em inventário histórico. A próxima ação técnica prioritária é reconciliar o Supabase em leitura, atualizar PR #66 sobre a main atual e corrigir/testar o bloqueio do checkout e a preservação de preços antes de qualquer deploy funcional.
+Naquele momento a auditoria permanecia inconclusiva, pois o projeto ainda não estava `ACTIVE_HEALTHY`. A consulta posterior permitiu a auditoria completa abaixo. Não aplicar correções de banco nem liberar operação real sem resolver os findings. A próxima ação técnica prioritária é reconciliar o Supabase em leitura, atualizar PR #66 sobre a main atual e corrigir/testar o bloqueio do checkout e a preservação de preços antes de qualquer deploy funcional.
 
 
 ## Auditoria read-only completa do Supabase — 04/12/2026 (BRT)
