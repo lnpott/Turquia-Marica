@@ -1,0 +1,320 @@
+# PLANO GROK — Implementação integral e preparação para lançamento
+
+**Identificador:** GROK  
+**Projeto:** Turquia Lanches  
+**Status:** Planejamento proposto, aguardando revisão/aprovação  
+**Data de elaboração:** 05/12/2026  
+**Branch:** `planning/GROK-implementation-plan`
+
+> GROK é o nome deste plano de execução. Não representa uma mudança de modelo, fornecedor ou arquitetura. Este documento organiza a implementação integral do escopo já aprovado no `ROADMAP.md`, usando os findings confirmados na auditoria Supabase de 04/12/2026.
+
+---
+
+## 1. Objetivo
+
+Levar o Turquia Lanches de seu estado atual para uma operação comercial tecnicamente segura e verificável, garantindo:
+
+1. Banco Supabase protegido contra operações públicas indevidas.
+2. Histórico de migrations reconciliado sem perda de dados.
+3. Preços controlados exclusivamente pelo painel administrativo autorizado.
+4. Catálogo público consistente e sem preço fictício apresentado como comercial.
+5. Checkout bloqueado quando preço/disponibilidade não forem confirmados.
+6. Pedidos calculados e persistidos no servidor, de forma atômica e idempotente.
+7. Pedidos e snapshots históricos privados e imutáveis.
+8. Health check real, observabilidade mínima e configuração de produção coerente.
+9. Testes automatizados, E2E e validação visual antes do lançamento.
+
+**Regra central:** Supabase é a fonte persistente oficial de catálogo, preço, disponibilidade, zonas e pedidos. O navegador nunca é autoridade para preço ou total.
+
+## 2. Fontes de verdade e precedência
+
+Antes de cada lote, o agente deve ler:
+- `AGENTS.md`: regras obrigatórias para agentes.
+- `GUIA.md`: arquitetura e estado técnico verificado.
+- `ROADMAP.md`: escopo, lotes e critérios de aceite aprovados.
+- `documentacao/AUDITORIA-2026-12-04.md`: evidências e findings de segurança.
+- Este documento: sequência de execução e checkpoints GROK.
+
+Em caso de divergência:
+1. O estado observado no código, GitHub, Vercel e Supabase prevalece sobre descrições antigas.
+2. `ROADMAP.md` define escopo e critérios funcionais aprovados.
+3. `GUIA.md` registra arquitetura e estado técnico atual.
+4. A auditoria registra evidências do snapshot de 04/12/2026; findings devem ser revalidados antes de qualquer alteração.
+5. Este plano organiza a execução, mas não substitui aprovação de mudanças nem autoriza operação destrutiva.
+
+Não assumir que o estado atual do banco permaneceu igual desde a auditoria. Revalidar grants, ownership, default ACLs, policies, migrations e advisors em modo read-only imediatamente antes de preparar migrations.
+
+## 3. Situação inicial conhecida
+
+Findings confirmados na auditoria de 04/12/2026:
+- Sete tabelas públicas com RLS habilitado.
+- `anon` e `authenticated` tinham privilégios excessivos, incluindo `TRUNCATE`, nas sete tabelas. RLS não protege contra `TRUNCATE`.
+- Default privileges amplos associados a objetos criados por `postgres` e `supabase_admin`.
+- A sequence `orders_order_number_seq` concedia privilégios a papéis públicos.
+- Policies de leitura de categorias/produtos/opções não filtravam status ativo; `orders` e `order_items` não tinham policies.
+- `handle_updated_at()` tinha `search_path` mutável e EXECUTE público.
+- Histórico de migrations remoto/local divergente.
+- Seed continha `price_cents = EXCLUDED.price_cents`, com risco de sobrescrever preço administrado.
+- Fallback local do catálogo podia expor preço provisório; checkout não verificava explicitamente o marcador `provisional`.
+- `/api/health` não tinha handler JSON comprovado e podia cair no rewrite da SPA.
+- Configuração Vercel/Node apresentava divergência entre setting 24.x e `engines.node=22.x`; build anterior usou Node 22.x.
+- Chaves Google Maps/Places tinham comentários indicando valores de demonstração, exigindo validação.
+
+Dados comerciais vistos no snapshot: preços de R$ 14,12 eram fictícios/de teste. Não são preços oficiais e não devem ser publicados como comerciais.
+
+## 4. Regras inegociáveis
+
+- Não executar `TRUNCATE`, `DROP`, `DELETE` em massa, reset de banco ou operação destrutiva para “testar” segurança.
+- Não executar `supabase db push`, `migration repair`, seed ou `apply_remote_full.sql` antes de reconciliação formal e revisão.
+- Não sobrescrever preços existentes com seed, migration ou deploy.
+- Não inventar preços, produtos, disponibilidade, taxas, endereço, telefone, WhatsApp ou regras comerciais.
+- Não expor `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN` ou qualquer segredo no frontend, logs, commits ou artefatos.
+- Não permitir acesso público direto a pedidos e itens de outros clientes.
+- Não confiar em preço, subtotal, taxa ou total enviados pelo navegador.
+- Não criar pedido real durante teste sem autorização operacional explícita.
+- Não alterar `ADMIN_TOKEN` nem segredos/variáveis Vercel sem autorização específica.
+- Cada lote deve ser uma PR pequena, com testes, evidências e revisão independente.
+- Não fazer merge automático só porque CI está verde; validar o diff e os critérios de aceite.
+
+## 5. Plano de execução por lotes
+
+### GROK-00 — Reconhecimento e baseline (pré-requisito)
+
+**Objetivo:** confirmar o estado real antes de tocar no sistema.
+
+Tarefas:
+1. Ler as fontes de verdade listadas na seção 2.
+2. Confirmar branch, commit de `main`, PRs abertas, status CI e deployments Vercel.
+3. Consultar Supabase em modo read-only: status, tabelas, owners, grants efetivos, default ACLs, sequences, functions, policies, triggers, migrations e advisors.
+4. Exportar/registrar evidências não sensíveis e comparar com a auditoria de 04/12.
+5. Identificar mudanças posteriores, migrações aplicadas manualmente e divergências ainda abertas.
+6. Definir ambiente de staging isolado ou estratégia equivalente aprovada.
+
+**Aceite:** baseline versionado, findings classificados como confirmado/resolvido/novo/não verificável; nenhuma escrita no banco.
+
+**Gate:** se o projeto não estiver estável ou as evidências forem insuficientes, parar. Não avançar para DDL.
+
+### GROK-01 — Hardening Supabase: grants, RLS e funções (crítico)
+
+**Objetivo:** remover privilégios públicos excessivos e limitar cada papel ao mínimo necessário.
+
+Tarefas:
+1. Mapear privilégios efetivos de `anon`, `authenticated`, `service_role` e owners em tabelas, sequences, functions e schema.
+2. Preparar migration revisada que revogue privilégios indevidos, especialmente `TRUNCATE`, além de INSERT/UPDATE/DELETE/REFERENCES/TRIGGER que não sejam necessários.
+3. Revisar default privileges de todos os roles que efetivamente criam objetos, incluindo `postgres` e `supabase_admin`, sem presumir que ambos tenham o mesmo papel operacional.
+4. Revogar acesso público indevido à sequence de pedidos.
+5. Definir policies explícitas para leitura somente de categorias, produtos, grupos/opções e zonas publicados/ativos.
+6. Manter `orders` e `order_items` privados; escrita de pedido deve ocorrer pelo backend/RPC autorizada, nunca por INSERT público irrestrito.
+7. Corrigir `handle_updated_at()` com `SET search_path` fixo e revogar EXECUTE público se não for necessário.
+8. Preservar `create_order` acessível somente à identidade server-side prevista.
+9. Validar ownership, triggers, RPCs e grants após a migration.
+10. Incluir consultas pós-migration reproduzíveis para demonstrar privilégios efetivos.
+
+**Testes obrigatórios em staging:**
+- `anon` e `authenticated` não conseguem TRUNCATE nenhuma tabela.
+- Papéis públicos não conseguem alterar catálogo, preços, zonas ou pedidos.
+- Leitura pública retorna somente registros permitidos.
+- Pedidos/itens não podem ser lidos diretamente por clientes.
+- Service role/RPC autorizada continua funcionando.
+- Nenhum objeto futuro recebe grants públicos excessivos.
+- Advisors deixam de apontar findings corrigidos.
+
+**Aceite:** matriz de permissões aprovada, RLS testado por papel, advisors revisados e evidências arquivadas.
+
+**Gate crítico:** não liberar frontend/checkout para operação pública antes da aprovação deste lote.
+
+### GROK-02 — Reconciliação de migrations e scripts
+
+**Objetivo:** tornar o histórico local e remoto coerente sem reaplicar alterações existentes.
+
+Tarefas:
+1. Comparar conteúdo e efeito das migrations remotas e locais, não apenas timestamps.
+2. Reconciliar `create_order_rpc`, `create_order_grants`, fix de `handle_updated_at` e migration de seed.
+3. Definir migrations de reconciliação sem reexecutar operações já aplicadas.
+4. Corrigir `supabase/scripts/apply_remote_full.sql` para não reintroduzir search_path mutável nem grants permissivos.
+5. Corrigir scripts de seed e documentação de execução.
+6. Registrar sequência de aplicação, pré-condições, backup e plano de rollback.
+7. Validar em banco descartável/staging a instalação a partir do zero e a atualização a partir do snapshot existente.
+
+**Aceite:** histórico reconciliado e reproduzível; nenhum preço ou pedido existente é alterado; scripts não reintroduzem vulnerabilidades.
+
+**Gate:** sem reconciliação aprovada, não executar `db push`, repair ou script remoto em produção.
+
+### GROK-03 — Governança de preço pelo painel administrativo
+
+**Objetivo:** garantir que somente o fluxo administrativo autorizado altere preço.
+
+Tarefas:
+1. Mapear todos os pontos de escrita de `products.price_cents`: painel, endpoints, RPCs, migrations, seeds e scripts.
+2. Manter validação de autorização no servidor, não somente na UI.
+3. Restringir escrita de preço ao backend administrativo autorizado.
+4. Impedir que endpoints públicos de catálogo e pedidos alterem preço.
+5. Criar trilha mínima de auditoria de alteração de preço se o schema atual permitir sem ampliar desnecessariamente o escopo.
+6. Garantir que a service role seja usada somente no servidor e com operações limitadas.
+7. Validar que deploy, seed e sincronização cadastral preservem preços administrados.
+
+**Testes:**
+- Admin autorizado altera preço e persiste no Supabase.
+- Cliente anon/authenticated não altera preço.
+- Payload adulterado não altera preço.
+- Seed e deploy não modificam preço existente.
+
+**Aceite:** painel atual é a única via autorizada de alteração de preço, com validação server-side.
+
+### GROK-04 — Catálogo, fallback e checkout
+
+**Objetivo:** impedir venda com preço ou disponibilidade provisórios.
+
+Tarefas:
+1. Revisar `src/hooks/useCatalog.js`, `src/services/catalog.js`, `src/lib/quoteCart.js` e `src/pages/CheckoutPage.jsx`.
+2. Identificar o fallback local de catálogo e seus estados (`provisional`, `ready`, erro, vazio, stale).
+3. Preservar fallback visual apenas se necessário para contingência, rotulando-o claramente como indisponível para compra.
+4. Bloquear finalização se o catálogo não estiver confirmado pelo Supabase.
+5. Revalidar IDs, status, disponibilidade e preços antes de enviar o pedido.
+6. Se o preço mudar durante a sessão, atualizar o resumo e exigir confirmação do cliente antes de prosseguir.
+7. Não usar valores hardcoded como preço comercial.
+
+**Testes:**
+- Supabase indisponível: checkout bloqueado.
+- Catálogo vazio, stale ou provisional: checkout bloqueado.
+- Produto inativo/inexistente: não pode ser comprado.
+- Preço alterado durante a sessão: cliente vê o novo total e confirma novamente.
+- Catálogo válido: preços exibidos vêm da fonte remota.
+
+**Aceite:** nenhuma compra pode ser concluída com preço provisório ou não confirmado.
+
+### GROK-05 — Pedidos, cálculo server-side, atomicidade e idempotência
+
+**Objetivo:** proteger a integridade do pedido desde o navegador até a persistência.
+
+Tarefas:
+1. Revisar `POST /api/orders` e RPC `create_order`.
+2. Cliente envia somente IDs, quantidades, seleção de opcionais e dados estritamente necessários; valores monetários enviados pelo navegador não são confiáveis.
+3. Backend busca preços e disponibilidade atuais no Supabase e recalcula subtotal, taxas e total.
+4. Validar quantidades, limites, opções permitidas, zona, modalidade de entrega/retirada e payload.
+5. Persistir cabeçalho, itens e snapshots de forma transacional/atômica.
+6. Implementar ou confirmar chave de idempotência para impedir duplicidade em retry/double-click.
+7. Preservar snapshots de nome, preço e opções no momento da compra.
+8. Garantir que erros parciais não deixem pedido incompleto.
+9. Limitar payload, frequência e superfícies de abuso sem inventar regras comerciais.
+
+**Testes:**
+- preço/total adulterado no browser;
+- produto inativo ou inexistente;
+- opção inválida;
+- zona inválida;
+- retry com mesma chave;
+- timeout durante persistência;
+- concorrência/double-click;
+- pedido histórico após alteração de preço.
+
+**Aceite:** pedido é recalculado no servidor, gravado atomicamente, sem duplicidade e com snapshot imutável.
+
+### GROK-06 — API health, runtime, chaves externas e observabilidade
+
+**Objetivo:** tornar deploy e integrações verificáveis.
+
+Tarefas:
+1. Implementar handler real `/api/health` com JSON, status HTTP apropriado e sem revelar segredos/estrutura interna.
+2. Ajustar rewrites para que endpoint não caia na SPA.
+3. Criar teste de integração verificando status, content-type e schema/body.
+4. Alinhar runtime Node entre `package.json`, CI e Vercel, após verificar compatibilidade das dependências; escolher uma versão deliberadamente.
+5. Auditar nomes/presença/escopo das variáveis Vercel sem revelar valores.
+6. Confirmar chaves Google Maps/Places reais, restritas por domínio/API, quota e billing. Substituir chaves demonstrativas somente com autorização.
+7. Implementar logs estruturados sem PII, tokens ou payloads sensíveis.
+8. Definir sinais mínimos para falhas Supabase, RPC, catálogo e pedidos.
+
+**Aceite:** health JSON real e testado; runtime consistente; integrações externas com credenciais válidas e restritas; logs sem segredos/PII.
+
+### GROK-07 — Integridade, índices e regras de opcionais
+
+**Objetivo:** fechar pontos de integridade sem otimizações especulativas.
+
+Tarefas:
+1. Avaliar índices de cobertura para FKs de grupos/opções com plano de consulta.
+2. Verificar duplicidade e contrato de unicidade de `orders.order_number` antes de adicionar constraint.
+3. Avaliar índices unused considerando baixo volume e retenção de histórico; não remover somente por advisor.
+4. Implementar regras min/max de opcionais antes de ativar grupos.
+5. Verificar consistência entre produto, grupo, opção, preço adicional e disponibilidade.
+6. Só implementar distância/geocodificação de entrega se a regra comercial e fonte de dados estiverem definidas.
+
+**Aceite:** constraints e índices justificados por integridade/consulta; opcionais obedecem limites; nenhuma regra comercial inventada.
+
+### GROK-08 — QA integrado, segurança e validação visual
+
+**Objetivo:** comprovar que os fluxos funcionam juntos.
+
+Tarefas:
+1. Executar instalação limpa e `npm run check`.
+2. Executar testes unitários/integrados existentes e ampliar cobertura dos casos críticos.
+3. Executar `npm run test:e2e` com Chromium.
+4. Testar fluxos admin, catálogo, sacola, checkout, criação de pedido e contingência.
+5. Testar permissões por papel no Supabase.
+6. Validar desktop e mobile, incluindo larguras 390 px e 1280 px quando aplicáveis.
+7. Revisar teclado, acessibilidade, console, overflow e screenshots em resolução integral.
+8. Repetir todos os testes após qualquer correção.
+9. Criar pedido de teste somente em ambiente isolado ou após autorização explícita.
+10. Registrar evidências, resultados e limitações.
+
+**Aceite:** todos os critérios críticos passam; falhas não são ocultadas nem testes enfraquecidos para obter verde.
+
+### GROK-09 — Pré-lançamento e operação controlada
+
+**Objetivo:** liberar somente após evidências e decisões comerciais.
+
+Checklist:
+- [ ] Hardening Supabase aprovado e verificado.
+- [ ] Migrations reconciliadas e rollback documentado.
+- [ ] Preços comerciais reais fornecidos/aprovados pelo responsável.
+- [ ] Categorias, produtos, imagens, disponibilidade e opcionais revisados.
+- [ ] Zonas, taxas e regras de entrega/retirada confirmadas.
+- [ ] Checkout bloqueia qualquer preço não confirmado.
+- [ ] Pedidos recalculados e persistidos atomicamente.
+- [ ] Privacidade, retenção e acesso a dados pessoais definidos.
+- [ ] Health check, runtime, secrets e chaves externas validados.
+- [ ] CI, E2E, QA visual e smoke test aprovados.
+- [ ] Vercel Preview revisada antes do deploy Production.
+- [ ] Plano de rollback e responsável operacional definidos.
+- [ ] Aprovação explícita para ativar operação comercial.
+
+**Aceite:** lançamento autorizado por responsável humano, com evidências e rollback disponíveis.
+
+## 6. Dependências e ordem
+
+Ordem padrão:
+`GROK-00 → GROK-01 → GROK-02 → GROK-03 → GROK-04 → GROK-05 → GROK-06 → GROK-07 → GROK-08 → GROK-09`
+
+A ordem só pode mudar com justificativa técnica documentada. GROK-01 é bloqueador de segurança. GROK-02 é bloqueador de mudanças de banco. GROK-03/04/05 são dependentes da segurança e do modelo de dados reconciliado.
+
+## 7. Estratégia Git e entregas
+
+- Um lote por branch/PR; não concentrar todo o programa em uma PR gigante.
+- Criar branches a partir da `main` atualizada.
+- PR deve listar lote, risco, arquivos, migrations, plano de rollback, testes e evidências.
+- Exigir revisão do diff e CI.
+- Merge somente após aceite do lote e autorização conforme governança do repositório.
+- Atualizar `GUIA.md` quando arquitetura/estado técnico mudar.
+- Atualizar `ROADMAP.md` somente quando houver evidência de implementação e validação.
+- Atualizar `TURQUIA_AI_CONTEXT.md` com resumo e links para o plano e auditorias.
+- Registrar cada checkpoint: concluído, implementado aguardando auditoria, bloqueado ou não iniciado.
+
+## 8. Modelo de checkpoint obrigatório
+
+Para cada lote, registrar:
+- ID e objetivo;
+- branch, PR e commit;
+- diagnóstico confirmado;
+- arquivos alterados;
+- migration/SQL envolvido;
+- testes executados e resultados;
+- evidências de staging/produção;
+- riscos residuais;
+- rollback;
+- status do aceite;
+- próxima ação permitida.
+
+## 9. Estado deste plano
+
+Este documento é um **plano de implementação**, não evidência de execução. Nenhum lote GROK foi implementado ou aprovado por este documento. Nenhum SQL, migration, seed, preço, pedido, segredo, variável Vercel ou configuração de produção foi alterado ao criar o plano.
+
+**Próximo passo:** revisar/aprovar o plano GROK e iniciar somente GROK-00. Não iniciar correções de banco ou mudanças funcionais antes do baseline atualizado e da autorização correspondente.
