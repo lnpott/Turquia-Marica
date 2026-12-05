@@ -4,9 +4,9 @@
 **Projeto:** Turquia Lanches  
 **Status:** GROK-00/GROK-01 concluídos em 05/12/2026 no escopo read-only; GROK-02 bloqueado por staging/autorização  
 **Data de elaboração:** 05/12/2026  
-**Branch de registro:** `docs/GROK-plan-supabase-revalidation`
+**Branch de registro anterior:** `docs/GROK-plan-supabase-revalidation`; revalidação atual em `audit/grok-01-readonly-revalidation-2026-12-05`
 
-> GROK é o nome deste plano de execução. Não representa uma mudança de modelo, fornecedor ou arquitetura. Este documento organiza a implementação integral do escopo já aprovado no `ROADMAP.md`, usando os findings confirmados na auditoria Supabase de 04/12/2026.
+> GROK é o nome deste plano de execução. Não representa uma mudança de modelo, fornecedor ou arquitetura. Este documento organiza a implementação integral do escopo já aprovado no `ROADMAP.md`, usando os findings confirmados nas auditorias Supabase de 04/12 e 05/12/2026.
 
 ---
 
