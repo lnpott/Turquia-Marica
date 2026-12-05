@@ -4,7 +4,7 @@
 > Base da revisão: `main` em `53bdc06` (22/11/2026, pós #47–#50).
 > Não marcar fase do roadmap como concluída só porque a rota existe.
 
-> **Atualização operacional de 04/12/2026 (BRT):** o baseline acima é histórico. A main atual está no merge da PR #73 (`58ccada38fa01996cd1dd94dba80c7dbcd23c51b`), Quality #203 passou e a Vercel publicou deployment READY. O Supabase está em `COMING_UP`, ainda sem consultas remotas confiáveis. A migration e o script de seed continuam com risco de sobrescrever preços; o checkout não bloqueia explicitamente o catálogo provisório; `/api/health` não possui handler JSON. Consulte `TURQUIA_AI_CONTEXT.md` e a atualização mais recente em `documentacao/AUDITORIA-2026-12-04.md`.
+> **Atualização operacional de 04/12/2026 (BRT):** o baseline acima é histórico. A main atual está no merge da PR #73 (`58ccada38fa01996cd1dd94dba80c7dbcd23c51b`), Quality #203 passou e a Vercel publicou deployment READY. A consulta intermediária retornou `COMING_UP`; a consulta seguinte voltou a `ACTIVE_HEALTHY` e permitiu auditoria read-only (seção 8). A migration e o script de seed continuam com risco de sobrescrever preços; o checkout não bloqueia explicitamente o catálogo provisório; `/api/health` não possui handler JSON. Consulte `TURQUIA_AI_CONTEXT.md` e a atualização mais recente em `documentacao/AUDITORIA-2026-12-04.md`.
 
 ## 1. Produto e objetivo
 
