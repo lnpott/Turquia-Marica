@@ -492,3 +492,18 @@ Alterações aditivas:
 - Nenhum preço, pedido histórico, item histórico, segredo, variável Vercel ou deployment foi alterado.
 
 **Próximo passo:** alinhar a API e o painel ao novo snapshot de opcionais, testar os fluxos de pedido e só depois avançar para a governança de preços e catálogo.
+
+
+---
+
+## 13. Consolidação dos PRs #84 e #85 — 05/12/2026
+
+Auditoria técnica: [CONSOLIDACAO_PRS_GROK_2026-12-05.md](CONSOLIDACAO_PRS_GROK_2026-12-05.md). Registro de consultas read-only no Supabase: [Notebook GROK]( https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01def04a-0eae-4495-8775-803de1cf979c ).
+
+- PR #85 foi integrado à `main` por squash após confirmação de que a migration `20261205203942_grok_03_order_option_snapshots` já estava aplicada no projeto Supabase principal. O merge sincroniza o repositório com o schema remoto; não reaplica DDL nem modifica dados existentes.
+- PR #84 continua separado e adiado. Nenhuma migration de hardening foi aplicada.
+- A migration GROK-03 está aplicada e versionada em `main`; integração da aplicação segue pendente: API de pedidos, painel admin, confirmação e WhatsApp precisam consumir snapshots e mapear erros de validação.
+- CI anterior: quality passou; Supabase Preview skipped. Exigir QA funcional antes de considerar o lote de aplicação concluído.
+- Custo adicional zero. Não criar branches/projetos pagos, não cadastrar opcionais fictícios, não alterar preços ou pedidos históricos.
+
+Próximo passo: branch funcional para integrar os consumidores da nova estrutura e testar em ambiente existente. Não mesclar #84.
