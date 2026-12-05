@@ -202,3 +202,40 @@ A divergência segue confirmada: `package.json` declara Node `22.x`; o projeto V
 ### Escopo desta atualização
 
 Foram feitas somente consultas de leitura ao GitHub e Vercel e alterações documentais na branch de auditoria. Nenhuma variável, secret, deployment de produção, rewrite, rota de API, dado Supabase ou pedido foi alterado.
+
+
+## Atualização pós-merge e reconciliação documental — 04/12/2026 (BRT)
+
+### GitHub
+- PR #73 foi integrada à main. Merge commit: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- Quality run #203 (`47460655983`) concluiu com sucesso: `npm ci`, `npm run check`, instalação do Chromium e `npm run test:e2e`.
+- PR #66 permanece aberta em draft, `mergeable=false`, com base/head divergentes. Correções candidatas de seed/checkout não estão integradas.
+
+### Vercel
+- Deployment de produção: `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, `READY`, branch `main`, commit do merge #73; alias `turquia-marica.vercel.app`.
+- Build log confirma clone do commit do merge, `npm run build` e deployment concluído.
+- Vercel project setting Node 24.x é sobreposto por `engines.node=22.x` em `package.json`; build efetivo usa Node 22.x. Há warning de chunk size do Vite.
+- Runtime logs de produção na janela de 50 minutos consultada não retornaram erros/fatais. Não generalizar esse resultado para períodos maiores.
+- Variáveis principais presentes em Production, Preview e Development: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Google Maps/Places em Production e Preview. Valores não foram descriptografados. Comentários de `GOOGLE_MAPS_API_KEY` e `GOOGLE_MAPS_EMBED_KEY` indicam chaves de demonstração; validar antes do lançamento.
+- Comentário da variável `ADMIN_TOKEN` registra rotação em 29/11/2026. Documentos que afirmam que permaneceu inalterado devem ser tratados como históricos/desatualizados. Valor não foi lido.
+
+### Supabase
+- Estado anterior `INACTIVE` mudou para `COMING_UP`; projeto ainda não está `ACTIVE_HEALTHY`.
+- `list_tables` falhou por banco inacessível. `get_issues` marcou segurança, performance e health como `unavailable` devido ao status `COMING_UP`.
+- `list_migrations` retornou array vazio durante `COMING_UP`; isso não prova ausência de migrations. Histórico remoto e schema seguem não confirmados.
+- Não foi possível confirmar tabelas, dados, preços, pedidos, grants, RLS, policies, RPCs, índices ou advisors.
+
+### Revisão do código atual
+- O risco de sobrescrita permanece em `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`, ambos com `price_cents = EXCLUDED.price_cents` no upsert.
+- `src/hooks/useCatalog.js` usa fallback local provisório com `priceProvisional=true` e R$ 29,90 quando o catálogo remoto falha, expira ou não retorna produtos.
+- `pages/CheckoutPage.jsx` não consome/verifica diretamente `provisional`; `canSubmit` considera `status === 'ready'`, itens e zona. O estado de fallback também pode estar `ready`, portanto falta bloqueio explícito por confirmação do catálogo/preço remoto.
+- Não há `api/health.js` nem `api/health/index.js`. O rewrite genérico de `vercel.json` pode devolver a SPA em `/api/health`; não existe health check JSON validado.
+- README e GUIA tinham descrições antigas de fallback, estado do banco e baseline. Foram reconciliados nesta atualização documental.
+
+### Ações realizadas nesta atualização
+- Leitura dos documentos Markdown do projeto, documentação operacional, AGENTS, contexto canônico, README, GUIA, ROADMAP, checklist, plano de implantação, decisões comerciais, operação admin, arquivos de API, hook de catálogo, checkout, migration de seed e script remoto.
+- Atualização documental do contexto canônico, README, GUIA, próximos passos e auditoria para refletir o estado pós-merge e preservar os itens não verificados.
+- Nenhuma alteração funcional, SQL, migration, seed, restauração, preço, pedido, segredo, variável Vercel ou configuração de produção.
+
+### Limitações e próximo passo
+A auditoria do banco permanece inconclusiva até o projeto ficar `ACTIVE_HEALTHY`. Não aplicar correções de banco nem liberar operação real com base em inventário histórico. A próxima ação técnica prioritária é reconciliar o Supabase em leitura, atualizar PR #66 sobre a main atual e corrigir/testar o bloqueio do checkout e a preservação de preços antes de qualquer deploy funcional.
