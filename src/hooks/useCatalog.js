@@ -94,7 +94,8 @@ let catalogState = {
   refreshing: false,
   error: null,
   provisional: true,
-  status: 'ready',
+  status: 'provisional',
+  remoteConfirmed: false,
 }
 const listeners = new Set()
 let loadPromise = null
@@ -123,6 +124,7 @@ async function fetchRemoteCatalog() {
       deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
       error: failure,
       provisional: true,
+      remoteConfirmed: false,
     }
   }
 
@@ -137,6 +139,7 @@ async function fetchRemoteCatalog() {
       deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
       error: null,
       provisional: true,
+      remoteConfirmed: false,
     }
   }
 
@@ -146,6 +149,7 @@ async function fetchRemoteCatalog() {
     deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
     error: null,
     provisional: false,
+    remoteConfirmed: true,
   }
 }
 
@@ -163,8 +167,9 @@ function ensureCatalogLoaded() {
         loading: false,
         refreshing: false,
         provisional: true,
+        remoteConfirmed: false,
         error: new Error('Timeout ao consultar o catálogo remoto'),
-        status: 'ready',
+        status: 'provisional',
       })
       // Continua a promessa em background sem travar de novo a UI.
       fetchRemoteCatalog()
@@ -173,11 +178,17 @@ function ensureCatalogLoaded() {
             ...remote,
             loading: false,
             refreshing: false,
-            status: remote.products.length === 0 ? 'empty' : 'ready',
+            status: remote.remoteConfirmed ? 'ready' : 'provisional',
           })
         })
         .catch(() => {
-          setCatalogState({ loading: false, refreshing: false, status: 'ready' })
+          setCatalogState({
+            loading: false,
+            refreshing: false,
+            remoteConfirmed: false,
+            provisional: true,
+            status: 'provisional',
+          })
         })
       return catalogState
     }
@@ -191,7 +202,8 @@ function ensureCatalogLoaded() {
         refreshing: false,
         error: result.error,
         provisional: true,
-        status: 'ready',
+        remoteConfirmed: false,
+        status: 'provisional',
       })
       return catalogState
     }
@@ -201,7 +213,7 @@ function ensureCatalogLoaded() {
       ...remote,
       loading: false,
       refreshing: false,
-      status: remote.products.length === 0 ? 'empty' : 'ready',
+      status: remote.remoteConfirmed ? 'ready' : 'provisional',
     })
     return catalogState
   })()
@@ -222,6 +234,7 @@ function getSnapshot() {
  * Prefere o catálogo do Supabase quando há produtos ativos.
  * Preço e lista vêm do banco; foto local preenche quando image_url está vazio.
  * Cache compartilhado evita refetch ao abrir a sacola.
+ * Checkout deve exigir remoteConfirmed === true.
  */
 export function useCatalog() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)

@@ -12,7 +12,7 @@ import UnavailableNotice from '../components/ui/UnavailableNotice'
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const { items, clearCart } = useCart()
-  const { products, deliveryZones, status } = useCatalog()
+  const { products, deliveryZones, status, remoteConfirmed } = useCatalog()
   const quote = quoteCart(items, products)
   const zones = sortDeliveryZones(deliveryZones)
   const idempotencyRef = useRef({ hash: '', key: '' })
@@ -38,7 +38,13 @@ export default function CheckoutPage() {
 
   const deliveryFeeCents = matchedZone ? matchedZone.feeCents : null
   const totalCents = deliveryFeeCents == null ? null : quote.subtotalCents + deliveryFeeCents
-  const canSubmit = status === 'ready' && quote.issues.length === 0 && quote.lines.length > 0 && matchedZone && !submitting
+  const canSubmit =
+    remoteConfirmed === true &&
+    status === 'ready' &&
+    quote.issues.length === 0 &&
+    quote.lines.length > 0 &&
+    matchedZone &&
+    !submitting
 
   if (items.length === 0) {
     return (
@@ -136,13 +142,13 @@ export default function CheckoutPage() {
         A janela de horário em que a loja aceita pedido ainda não foi configurada. O horário publicado no site não bloqueia este envio.
       </p>
 
-      {status !== 'ready' && (
+      {remoteConfirmed !== true || status !== 'ready' ? (
         <UnavailableNotice
           className="mt-6"
-          title="Catálogo indisponível"
-          description="Sem o catálogo não há preço nem taxa. O pedido não será enviado."
+          title="Preços ainda não confirmados"
+          description="A vitrine pode mostrar imagens e informações de contingência, mas o preço oficial precisa ser confirmado no Supabase. Finalização bloqueada."
         />
-      )}
+      ) : null}
 
       {quote.issues.length > 0 && (
         <UnavailableNotice
