@@ -441,7 +441,7 @@ As tabelas existentes já cobriam categorias, produtos, grupos/opções, zonas, 
 - Versão remota: `20261205203942`.
 - Nome: `grok_03_order_option_snapshots`.
 - Arquivo versionado nesta branch: `supabase/migrations/20261205203942_grok_03_order_option_snapshots.sql`.
-- Branch GitHub: `feat/grok-03-supabase-order-options`.
+- Branch GitHub: `feat/grok-03-supabase-order-options`; PR draft #85: https://github.com/lnpott/Turquia-Marica/pull/85. Não houve merge para main.
 - Migration aplicada com sucesso no projeto Supabase existente, sem custo adicional de infraestrutura.
 
 Alterações aditivas:
