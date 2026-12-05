@@ -227,3 +227,15 @@ Nenhuma restauração, SQL, migration, seed, alteração de preço/pedido, alter
 5. Testar em staging antes de aplicar hardening em produção.
 
 Somente SELECTs e inspeções read-only foram executados. Nenhum GRANT/REVOKE, DDL, migration, seed, preço, pedido ou dado foi alterado.
+
+
+## 12. Confirmação adicional de segurança do banco — 04/12/2026 (BRT)
+
+- `has_schema_privilege`: anon/authenticated têm USAGE em public e não têm CREATE.
+- `has_table_privilege` confirmou TRUNCATE efetivo para anon e authenticated nas sete tabelas públicas. Não foi feito teste destrutivo. RLS não filtra TRUNCATE.
+- Todas as sete tabelas atuais pertencem a postgres. Default ACLs amplas também existem para objetos criados por postgres e supabase_admin; a migration candidata da PR #66 só revoga defaults de postgres, então revisar o papel supabase_admin se ele criar objetos.
+- A sequence `orders_order_number_seq` concede USAGE/SELECT/UPDATE a anon/authenticated.
+- 4 categorias active e 1 construction; 18 produtos ativos, 9 com image_url e 9 sem. O frontend preenche imagens faltantes com assets locais.
+- `supabase/scripts/apply_remote_full.sql` redefine `handle_updated_at()` sem fixar search_path e pode reintroduzir o finding após correção. Não executar o script atual.
+
+**Bloqueio:** não liberar operação pública até remover grants TRUNCATE e defaults indevidos, validar policies e reexecutar auditoria de privilégios.
