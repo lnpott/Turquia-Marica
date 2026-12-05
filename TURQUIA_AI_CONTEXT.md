@@ -239,3 +239,14 @@ Somente SELECTs e inspeções read-only foram executados. Nenhum GRANT/REVOKE, D
 - `supabase/scripts/apply_remote_full.sql` redefine `handle_updated_at()` sem fixar search_path e pode reintroduzir o finding após correção. Não executar o script atual.
 
 **Bloqueio:** não liberar operação pública até remover grants TRUNCATE e defaults indevidos, validar policies e reexecutar auditoria de privilégios.
+
+
+## 13. Plano GROK — implementação integral
+
+- Plano operacional criado em `documentacao/PLANO_GROK_IMPLEMENTACAO.md` (05/12/2026).
+- GROK organiza a implementação em dez checkpoints: baseline, hardening Supabase, reconciliação de migrations, governança de preços, catálogo/checkout, integridade de pedidos, health/runtime/integrações, integridade/índices/opcionais, QA integrado e pré-lançamento.
+- O plano não significa que qualquer lote foi implementado. Status inicial de todos os lotes: não iniciado.
+- Antes de qualquer DDL, migration, seed ou escrita, iniciar pelo GROK-00 com nova auditoria read-only e reconciliação do estado real. A auditoria de 04/12 é um snapshot histórico e precisa ser revalidada.
+- `ROADMAP.md` continua sendo a fonte de escopo e critérios de aceite; `AGENTS.md`, `GUIA.md` e `documentacao/AUDITORIA-2026-12-04.md` permanecem leituras obrigatórias.
+- Não liberar operação pública enquanto o hardening de privilégios, especialmente TRUNCATE e default ACLs, não estiver aplicado e comprovado em ambiente de validação.
+- O plano não autoriza alterar preços, pedidos, secrets, variáveis Vercel ou executar SQL destrutivo.
