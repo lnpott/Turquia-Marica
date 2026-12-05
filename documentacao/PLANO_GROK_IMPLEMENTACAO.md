@@ -405,3 +405,90 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+---
+
+## 11. Decisão vigente: custo adicional zero e prioridade funcional — 05/12/2026 (BRT)
+
+Decisão explícita do responsável: preparar a base de dados do produto final e priorizar funcionalidade, sem custo incremental.
+
+- Não criar branch Supabase paga, projeto adicional, serviço, assinatura ou recurso faturável.
+- GROK-02 (hardening global) permanece **adiado**. A migration candidata `20261205120000_harden_public_privileges.sql` não foi aplicada.
+- A prioridade funcional não declara o banco seguro. Permanecem findings de privilégios públicos nas tabelas existentes e search_path da RPC.
+- Usar o projeto Supabase atual, sem apagar/recriar estruturas ou dados existentes.
+- Testes de escrita devem usar transações com rollback e dados sintéticos; não criar pedidos reais nem alterar preços comerciais.
+- Se uma operação puder gerar custo incremental, parar antes e informar o valor.
+- Esta seção atualiza instruções anteriores deste plano que proibiam toda e qualquer escrita: alterações aditivas, não destrutivas e diretamente relacionadas ao produto final podem ser executadas mediante autorização explícita do responsável.
+
+## 12. Checkpoint GROK-03 — preparação funcional do schema — 05/12/2026 (BRT)
+
+### 12.1 Baseline remoto antes da alteração
+
+Projeto `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, PostgreSQL 17.12, região `sa-east-1`, status `ACTIVE_HEALTHY`.
+
+Contagens confirmadas por SQL read-only antes da migration:
+- 5 categorias;
+- 18 produtos;
+- 0 grupos de opcionais e 0 opções;
+- 3 zonas de entrega;
+- 1 pedido e 1 item histórico.
+
+As tabelas existentes já cobriam categorias, produtos, grupos/opções, zonas, pedidos e itens. Não havia necessidade de recriar o schema.
+
+### 12.2 Migration aplicada
+
+- Versão remota: `20261205203942`.
+- Nome: `grok_03_order_option_snapshots`.
+- Arquivo versionado nesta branch: `supabase/migrations/20261205203942_grok_03_order_option_snapshots.sql`.
+- Branch GitHub: `feat/grok-03-supabase-order-options`.
+- Migration aplicada com sucesso no projeto Supabase existente, sem custo adicional de infraestrutura.
+
+Alterações aditivas:
+1. Criada `public.order_item_options` para snapshots históricos de adicionais: ID original opcional, nome, preço unitário, quantidade e total.
+2. Criados índices para consulta dos snapshots e para a FK `product_options.group_id`.
+3. Adicionada constraint em `product_option_groups`: mínimo não negativo, máximo ao menos 1 e mínimo menor/igual ao máximo.
+4. RLS habilitado na nova tabela; acesso de cliente público revogado e acesso operacional concedido a `service_role`.
+5. RPC `create_order(jsonb)` atualizada para:
+   - exigir quantidade inteira entre 1 e 20;
+   - validar tipo de array e IDs de opcionais;
+   - rejeitar IDs duplicados;
+   - validar se os opcionais estão ativos e pertencem ao produto;
+   - respeitar `min_selection` e `max_selection` de cada grupo;
+   - recalcular adicionais e totais no banco;
+   - persistir snapshots de nome/preço dos opcionais em `order_item_options`;
+   - manter `order_items.selected_options` como array legado de IDs;
+   - devolver os snapshots na resposta e no replay idempotente.
+6. Mantidos os dados existentes, preços, pedidos, itens históricos, zonas e categorias.
+
+### 12.3 Testes e verificação pós-migration
+
+- `list_migrations` confirmou a versão remota `20261205203942 grok_03_order_option_snapshots`.
+- `list_tables` confirmou a nova tabela, FK para `order_items`, colunas e RLS habilitado.
+- Verificação de privilégios confirmou: anon sem SELECT, authenticated sem SELECT e service_role com SELECT na nova tabela.
+- Teste transacional com produto existente, grupo/opção sintéticos e cliente fictício confirmou gravação do snapshot do adicional e cálculo de subtotal de 3.324 centavos, taxa da zona de 500 centavos e total de 3.824 centavos.
+- Segundo cenário confirmou rejeição quando um grupo exige seleção mínima e o cliente envia lista vazia.
+- Os testes foram executados dentro de transação e revertidos. Contagens finais: 5 categorias, 18 produtos, 0 grupos, 0 opções, 3 zonas, 1 pedido, 1 item e 0 snapshots persistentes de teste.
+- A sequence `orders_order_number_seq` avançou durante os testes com rollback (comportamento normal de sequences PostgreSQL, que não são revertidas). O próximo número terá lacunas; nenhum pedido foi persistido.
+
+### 12.4 Limites e pendências funcionais
+
+- A aplicação em `main` ainda não foi adaptada para exibir os snapshots normalizados no painel administrativo e na confirmação/WhatsApp. Próxima etapa: atualizar `api/admin.js`, `api/orders.js` e os componentes consumidores.
+- O mapeamento de erros de negócio da API precisa incluir `OPTION_SELECTION_LIMIT`, `DUPLICATE_OPTIONS`, `INVALID_ORDER_ITEM` e `INVALID_ORDER_PAYLOAD`, evitando respostas genéricas 500.
+- Não há grupos/opções comerciais cadastrados; não inventar adicionais. A nova estrutura está pronta para receber dados confirmados.
+- Os 18 preços atuais continuam em R$ 14,12 (valor de teste), não preços comerciais. Não publicar como catálogo oficial.
+- O checkout solicita que o cliente escolha uma zona. `create_order` continua registrando o limite máximo da zona em `delivery_radius_km`, não uma distância geográfica calculada para o endereço. Não declarar cálculo geográfico automático.
+- Taxas e zonas existentes não foram alteradas.
+- A função `create_order` permanece SECURITY DEFINER com `search_path=public`; finding conhecido, fora do escopo desta migration funcional. GROK-02 continua adiado.
+- Histórico local/remoto das migrations anteriores continua divergente e requer reconciliação documental; esta nova versão foi adicionada ao histórico remoto.
+
+### 12.5 Estado após este checkpoint
+
+- GROK-00/GROK-01: concluídos no escopo documentado.
+- GROK-02: adiado por decisão de custo zero.
+- GROK-03: fundação de snapshots e validação de opcionais aplicada e testada; reconciliação integral do histórico anterior ainda pendente.
+- GROK-04 a GROK-10: não concluídos.
+- Nenhum merge foi feito. A migration está versionada em branch separada e deve passar por revisão/PR antes de integrar à `main`.
+- Nenhum preço, pedido histórico, item histórico, segredo, variável Vercel ou deployment foi alterado.
+
+**Próximo passo:** alinhar a API e o painel ao novo snapshot de opcionais, testar os fluxos de pedido e só depois avançar para a governança de preços e catálogo.
