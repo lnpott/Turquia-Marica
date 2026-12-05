@@ -405,3 +405,19 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+---
+
+## 13. Consolidação dos PRs #84 e #85 — 05/12/2026
+
+A auditoria técnica dos PRs foi registrada em [documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md](CONSOLIDACAO_PRS_GROK_2026-12-05.md).
+
+- PR #84 permanece draft, não merged e GROK-02 adiado. Migration de hardening e verificador não foram aplicados. Finding de privilégios públicos continua aberto.
+- PR #85 permanece draft, não merged. A migration `20261205203942_grok_03_order_option_snapshots` já está aplicada no Supabase principal e a branch contém o arquivo versionado; a `main` ainda não está sincronizada.
+- CI `quality` passou nos dois PRs; Vercel Preview foi reportado Ready; check Supabase Preview foi skipped. Isso não equivale a teste integrado ou validação de banco.
+- A integração da aplicação ao snapshot está pendente: `api/orders.js` não mapeia todos os novos erros nem devolve snapshots; `api/admin.js`, confirmação e WhatsApp ainda precisam consumir `order_item_options`.
+- GROK-03 fica parcialmente concluído: schema aplicado/testado; integração da aplicação e reconciliação histórica anterior pendentes.
+- Nenhum merge foi realizado nesta consolidação. Custo adicional zero, sem alteração de preços/pedidos e sem hardening global.
+
+Próximo passo: integrar API, painel e confirmação/WhatsApp ao contrato de snapshots em branch funcional separada, testar local/preview e atualizar este plano com evidências. Não fazer merge sem autorização explícita.
