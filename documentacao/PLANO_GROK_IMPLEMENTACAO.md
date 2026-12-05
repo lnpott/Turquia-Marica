@@ -471,3 +471,54 @@ Critérios de aceite: nenhum privilégio público de mutação nas sete tabelas;
 - Aprovação para produção: não concedida e fora do escopo desta execução.
 
 **Próxima ação:** após confirmação do custo da branch Supabase, criar staging isolado, verificar se o bootstrap das migrations é consistente, aplicar a migration revisada somente nesse ambiente e executar o script de verificação. Se o bootstrap falhar ou exigir reconciliação destrutiva, interromper e registrar o bloqueio; não usar reset/repair para forçar a criação.
+
+
+---
+
+## 12. Decisão operacional: custo adicional zero e prioridade funcional — 05/12/2026 (BRT)
+
+**Decisão explícita do responsável pelo projeto:** não contratar staging, não criar branch Supabase paga e não assumir qualquer custo adicional de infraestrutura. A prioridade imediata passa a ser a funcionalidade do Turquia Lanches, utilizando somente os recursos e ambientes já existentes.
+
+Esta decisão altera a ordem operacional do plano, mas não apaga os findings de segurança nem transforma o banco atual em ambiente seguro.
+
+### 12.1 Restrições financeiras e de ambiente
+- Custo adicional aprovado: **R$ 0 / US$ 0**.
+- Não criar branches Supabase pagas, projetos adicionais, serviços, assinaturas ou recursos com cobrança incremental.
+- Manter o projeto Supabase existente, Vercel e GitHub nos planos/recursos já contratados.
+- Antes de qualquer ação que possa gerar cobrança, interromper e solicitar aprovação.
+- Não fazer reset, migration repair, seed global ou operação destrutiva para contornar o estado atual do histórico.
+
+### 12.2 Estado do GROK-02
+- GROK-02 fica **adiado**, não cancelado e não concluído.
+- A migration candidata `supabase/migrations/20261205120000_harden_public_privileges.sql` e o verificador `supabase/scripts/verify_grok_02_hardening.sql` permanecem no branch/PR como artefatos de preparação, sem aplicação.
+- Não executar esses scripts no Supabase existente como consequência desta decisão.
+- O finding de privilégios excessivos, inclusive TRUNCATE para `anon`/`authenticated`, permanece conhecido e documentado.
+- A decisão de priorizar funcionalidade não equivale a aceitar que o sistema esteja seguro para exposição pública. Evitar novas operações públicas privilegiadas e não declarar segurança aprovada.
+
+### 12.3 Nova ordem de trabalho
+A sequência operacional passa a ser:
+
+1. **GROK-03 — Reconciliação de migrations:** primeiro mapear e comparar o histórico local/remoto; priorizar correções de repositório e scripts sem escrita no banco. Qualquer DDL/DML no banco existente exige análise de impacto, backup/rollback viável e autorização específica.
+2. **GROK-04 — Administração e preços:** garantir que o fluxo administrativo existente grave e leia os preços corretamente. Não inventar nem substituir preços comerciais; preservar os dados atuais.
+3. **GROK-05 — Catálogo e checkout:** garantir carregamento confiável do Supabase, estados de erro/vazio e impedir checkout com preços provisórios ou não confirmados.
+4. **GROK-06 — Pedidos:** validar cálculo server-side, persistência, integridade e fluxo de confirmação. Testes não devem gerar pedidos reais; usar mocks, testes unitários, fixtures locais ou transações com rollback apenas quando comprovadamente suportadas.
+5. **GROK-07 — Health, runtime e integrações:** corrigir endpoints e configurações usando recursos existentes, sem contratar serviços.
+6. **GROK-08 — Integridade e regras de negócio:** revisar opcionais, relações e consistência sem introduzir custos ou regras comerciais inventadas.
+7. **GROK-09 — QA integrado:** executar checks, testes automatizados, E2E e validação visual em ambiente local/preview existente, evitando dados reais.
+8. **GROK-10 — Preparação operacional:** registrar limitações, critérios pendentes e riscos. Não declarar lançamento seguro enquanto GROK-02 permanecer adiado.
+
+GROK-00 e GROK-01 permanecem concluídos no escopo já documentado. GROK-02 fica adiado por decisão financeira. GROK-03 a GROK-10 tornam-se a trilha prioritária de funcionalidade, cada lote com branch/PR/commit e evidências.
+
+### 12.4 Regras de execução funcional
+- Priorizar testes locais, mocks, fixtures e previews existentes.
+- Usar o Supabase atual somente para inspeções read-only até que uma alteração concreta seja analisada e autorizada.
+- Não criar pedidos, alterar preços, modificar dados comerciais ou executar migrations no banco de produção sem autorização específica para aquela operação.
+- Não enfraquecer validações de preço, checkout ou pedidos para contornar falhas.
+- Não adicionar novos serviços externos ou dependências pagas.
+- Registrar separadamente: funcionalidade implementada, testes executados, testes bloqueados e riscos residuais.
+- Toda IA/agente deve ler esta seção antes de executar tarefas GROK.
+
+### 12.5 Gate financeiro obrigatório
+Se qualquer ferramenta, branch, deploy, teste ou integração indicar custo incremental, interromper antes da criação/execução e apresentar o valor. Nenhum custo adicional está autorizado por esta decisão.
+
+**Próxima ação:** iniciar GROK-03 pela reconciliação documental e estática das migrations e scripts, sem aplicar alterações no banco até apresentar o diff e o impacto esperado.
