@@ -1,0 +1,239 @@
+# PLANO GROK-03 — Integração da aplicação (API, admin, confirmação, WhatsApp)
+
+**Data:** 05/12/2026 (BRT)  
+**Repositório:** `lnpott/Turquia-Marica`  
+**Base:** `main` pós-merge do PR #87 (migration GROK-03 versionada)  
+**Status:** plano canônico para a próxima branch funcional  
+**Custo autorizado:** R$ 0 / US$ 0
+
+> Este documento refina e operacionaliza o próximo passo declarado na seção 13 de `PLANO_GROK_IMPLEMENTACAO.md` e na consolidação `CONSOLIDACAO_PRS_GROK_2026-12-05.md`.  
+> **Não é autorização para merge automático, seed, alteração de preço ou pedido histórico.**
+
+---
+
+## 1. Objetivo
+
+Completar a camada de aplicação que consome a estrutura GROK-03 já existente no banco:
+
+- RPC `create_order(jsonb)` valida limites de seleção, rejeita duplicatas e grava snapshots em `order_item_options`.
+- A aplicação em `main` ainda descarta `option_snapshots`, não mapeia os erros novos e não exibe adicionais na confirmação, no WhatsApp nem no painel admin.
+
+Resultado esperado: pedido criado, reexibido e comunicado com **nome + preço + quantidade dos opcionais no momento da compra**, sem depender do catálogo atual.
+
+---
+
+## 2. Estado confirmado (não reabrir discussão)
+
+| Item | Estado |
+|---|---|
+| Migration `20261205203942_grok_03_order_option_snapshots` | Aplicada no Supabase e versionada em `main` |
+| Tabela `order_item_options` | Existe, RLS on, só `service_role` |
+| RPC `create_order` | Devolve `option_snapshots` na criação e no replay |
+| Grupos/opções comerciais | **0** — não inventar |
+| Preços dos 18 produtos | R$ 14,12 de teste — não publicar como comercial |
+| GROK-02 (hardening) | **Adiado** — fora de escopo desta entrega |
+| PR #84 | Continua separado e não mergeado |
+
+Notebook de auditoria read-only:  
+https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01def04a-0eae-4495-8775-803de1cf979c
+
+---
+
+## 3. Escopo fechado
+
+**Dentro:**
+1. `api/orders.js` — mapeamento de erros novos + preservação de `option_snapshots` na resposta.
+2. `api/admin.js` — incluir snapshots ao listar pedidos.
+3. `src/pages/OrderConfirmedPage.jsx` — exibir adicionais por item.
+4. `src/services/whatsappOrder.js` — incluir adicionais na mensagem `wa.me`.
+5. Ajustes mínimos no checkout para mensagens de erro legíveis.
+6. Testes unitários/integrados mínimos dos pontos acima.
+7. Atualização de contexto/plano com evidências.
+
+**Fora de escopo (proibido nesta entrega):**
+- Qualquer migration, GRANT/REVOKE, hardening (GROK-02).
+- Seed ou cadastro de grupo/opção.
+- Alteração de preço, zona, pedido ou item histórico.
+- UI de seleção de opcionais no cardápio (não há dados).
+- Mudança de variáveis Vercel, secrets ou deploy production sem revisão.
+- Custo adicional de infraestrutura.
+
+---
+
+## 4. Contrato de dados (fonte: RPC)
+
+### 4.1 Erros de negócio que a API deve mapear (HTTP 400)
+
+| Código RPC | Significado |
+|---|---|
+| `OPTION_SELECTION_LIMIT` | Seleção fora de min/max do grupo |
+| `DUPLICATE_OPTIONS` | Mesmo optionId repetido no item |
+| `INVALID_ORDER_ITEM` | Item do payload malformado |
+| `INVALID_ORDER_PAYLOAD` | Payload raiz inválido |
+
+Os demais códigos já mapeados (`PRODUCT_UNAVAILABLE`, `OPTION_UNAVAILABLE`, `INVALID_OPTIONS`, etc.) permanecem.
+
+### 4.2 Forma recomendada da resposta de sucesso (`api/orders.js`)
+
+Cada item deve preservar o snapshot:
+
+```json
+{
+  "productId": "...",
+  "name": "X-Bacon",
+  "quantity": 2,
+  "unitPriceCents": 1412,
+  "lineCents": 3224,
+  "selectedOptions": ["opt_1"],
+  "optionSnapshots": [
+    {
+      "optionId": "opt_1",
+      "optionName": "Bacon extra",
+      "unitPriceCents": 200,
+      "quantity": 2,
+      "totalPriceCents": 400
+    }
+  ]
+}
+```
+
+- Aceitar tanto snake_case da RPC quanto camelCase na borda HTTP; **padronizar a saída em camelCase**.
+- Replay (`replay: true`, HTTP 200) deve devolver a **mesma forma**, incluindo snapshots.
+- Pedidos antigos sem linhas em `order_item_options` → `optionSnapshots: []`.
+
+### 4.3 Admin (`api/admin.js`)
+
+No `GET`, os pedidos devem trazer itens com snapshots. Preferência:
+
+```js
+.from('orders')
+.select(`
+  *,
+  order_items (
+    *,
+    order_item_options (*)
+  )
+`)
+.order('created_at', { ascending: false })
+.limit(50)
+```
+
+Normalizar para o frontend (camelCase ou snake_case consistente com o que o `AdminPage` já consome). Não alterar o contrato de PATCH nesta entrega.
+
+---
+
+## 5. Plano por fases
+
+### Fase 0 — Branch e baseline
+- Branch: `feat/grok-03-app-integration` a partir da `main` atual.
+- Confirmar que a migration GROK-03 está no tree e no histórico remoto.
+- Não aplicar DDL.
+
+### Fase 1 — `api/orders.js` (prioridade máxima)
+1. Incluir os 4 códigos novos em `ERRORS` / `mapRpcError` → 400 + mensagem clara.
+2. Mapear `items` preservando `option_snapshots` → `optionSnapshots`.
+3. Garantir parity criação × replay.
+4. Manter log só com `reason` + `pgCode` (sem payload/chave).
+
+**Aceite:** resposta 201/200 carrega snapshots; limite/duplicata retornam 400 legível.
+
+### Fase 2 — Confirmação + WhatsApp
+Arquivos:
+- `src/pages/OrderConfirmedPage.jsx`
+- `src/services/whatsappOrder.js`
+
+1. Em cada item, listar adicionais abaixo do nome do produto (nome + qtd + valor do snapshot).
+2. Fallback seguro quando `optionSnapshots` estiver vazio/ausente (pedido legado).
+3. Mensagem WhatsApp no formato:
+
+```
+• 2x X-Bacon
+  + 1x Bacon extra
+  + 1x Cheddar
+```
+
+Usar **sempre** o snapshot (não o catálogo atual). Manter retorno `null` se faltar `orderNumber` ou totais do servidor.
+
+**Aceite:** tela e `wa.me` mostram adicionais quando existirem.
+
+### Fase 3 — `api/admin.js` + `AdminPage` (se necessário)
+1. Nested select de `order_item_options`.
+2. Exibir no card do pedido a lista de itens com adicionais (texto compacto basta).
+3. Não expandir UI de status/preço além do necessário para leitura.
+
+**Aceite:** painel lista pedidos com snapshots visíveis.
+
+### Fase 4 — Checkout (mínimo)
+- Payload já envia `optionIds` — manter.
+- Propagar mensagens 400 dos novos códigos para a UI (`data.message`).
+- Não construir seletor de opcional sem grupos cadastrados.
+
+### Fase 5 — Testes mínimos obrigatórios
+1. Unit: normalização de item com e sem `option_snapshots`.
+2. Unit: `mapRpcError` para os 4 códigos novos.
+3. Unit: `buildOrderWhatsAppUrl` com itens que têm snapshots (snapshot da string).
+4. (Recomendado) integração local com mock da RPC ou chamada em transação revertida — **sem pedido real em produção**.
+
+### Fase 6 — Documentação e PR
+1. Atualizar `TURQUIA_AI_CONTEXT.md` e este plano com evidências (commit, arquivos, testes).
+2. PR de título sugerido:
+   `feat(grok-03): integrar snapshots de opcionais na API, admin, confirmação e WhatsApp`
+3. Body da PR deve citar este arquivo, o notebook Supabase e a lista de aceite das fases.
+4. Merge só com autorização explícita após preview + revisão humana.
+
+---
+
+## 6. Ordem de execução recomendada
+
+```
+1. api/orders.js          (erros + snapshots)
+2. whatsappOrder.js       (mensagem)
+3. OrderConfirmedPage     (UI)
+4. api/admin.js (+ UI)    (leitura operacional)
+5. Checkout messages      (UX de erro)
+6. Testes + docs + PR
+```
+
+Motivo: a API é o contrato; confirmação/WhatsApp dependem dela; admin é leitura; testes fecham o ciclo.
+
+---
+
+## 7. Critérios de aceite do lote
+
+- [ ] `POST /api/orders` devolve `optionSnapshots` na criação e no replay.
+- [ ] Erros `OPTION_SELECTION_LIMIT`, `DUPLICATE_OPTIONS`, `INVALID_ORDER_ITEM`, `INVALID_ORDER_PAYLOAD` → HTTP 400 com mensagem de negócio.
+- [ ] `GET /api/admin` inclui snapshots nos itens do pedido.
+- [ ] Página de confirmação lista adicionais por item quando existirem.
+- [ ] Link WhatsApp inclui adicionais com nome do snapshot.
+- [ ] Pedido legado (sem snapshot) continua renderizando sem quebrar.
+- [ ] Nenhum seed, preço comercial, pedido real ou hardening aplicado.
+- [ ] CI quality verde; evidências registradas neste doc / contexto.
+
+---
+
+## 8. Riscos e mitigação
+
+| Risco | Mitigação |
+|---|---|
+| RPC devolve snake_case e UI espera camelCase | Normalizar na borda da API |
+| Pedido histórico sem `order_item_options` | `optionSnapshots: []` e UI tolerante |
+| Teste acidental cria pedido real | Só mock ou transação com rollback; proibir produção |
+| Tentação de cadastrar opcional fictício | Escopo proíbe; zero grupos comerciais |
+| Misturar hardening (#84) nesta PR | Escopo proíbe; GROK-02 permanece adiado |
+
+---
+
+## 9. Fora desta entrega (próximos lotes)
+
+- GROK-02 hardening (quando houver decisão de custo/staging).
+- Cadastro real de grupos/opções e UI de seleção no cardápio.
+- Governança de preço (GROK-04).
+- Reconciliação integral do histórico antigo de migrations.
+
+---
+
+## 10. Registro
+
+- Plano redigido em 05/12/2026 após leitura de: PR #87, consolidação, migration GROK-03, `api/orders.js`, `api/admin.js`, `OrderConfirmedPage.jsx`, `whatsappOrder.js`, `CheckoutPage.jsx`.
+- Nenhuma alteração de runtime foi feita neste commit de documentação.
+- Próximo passo operacional: abrir `feat/grok-03-app-integration` e executar Fase 1.
