@@ -2,9 +2,9 @@
 
 **Identificador:** GROK  
 **Projeto:** Turquia Lanches  
-**Status:** Planejamento proposto, aguardando revisão/aprovação  
+**Status:** Plano revisado em 05/12/2026; execução ainda não iniciada e sujeita aos gates por lote  
 **Data de elaboração:** 05/12/2026  
-**Branch:** `planning/GROK-implementation-plan`
+**Branch de registro:** `docs/GROK-plan-supabase-revalidation`
 
 > GROK é o nome deste plano de execução. Não representa uma mudança de modelo, fornecedor ou arquitetura. Este documento organiza a implementação integral do escopo já aprovado no `ROADMAP.md`, usando os findings confirmados na auditoria Supabase de 04/12/2026.
 
@@ -45,6 +45,8 @@ Em caso de divergência:
 Não assumir que o estado atual do banco permaneceu igual desde a auditoria. Revalidar grants, ownership, default ACLs, policies, migrations e advisors em modo read-only imediatamente antes de preparar migrations.
 
 ## 3. Situação inicial conhecida
+
+### 3.1 Findings da auditoria de 04/12/2026
 
 Findings confirmados na auditoria de 04/12/2026:
 - Sete tabelas públicas com RLS habilitado.
@@ -94,21 +96,39 @@ Tarefas:
 
 **Gate:** se o projeto não estiver estável ou as evidências forem insuficientes, parar. Não avançar para DDL.
 
-### GROK-01 — Hardening Supabase: grants, RLS e funções (crítico)
+### GROK-01 — Reconciliação prévia e preparação de banco (read-only)
+
+**Objetivo:** eliminar incertezas sobre o estado remoto e local antes de redigir ou aplicar qualquer mudança.
+
+Tarefas:
+1. Revalidar em modo read-only o histórico remoto, migrations locais, funções, triggers, policies, owners, grants, default ACLs, sequences e advisors.
+2. Comparar cada migration local com a remota por conteúdo e efeito, não apenas timestamp/nome.
+3. Inventariar todas as policies existentes por tabela, comando, role, expressão USING e WITH CHECK. Policies permissivas podem combinar por OR; criar uma policy restritiva sem remover as antigas não garante restrição.
+4. Identificar todos os roles criadores de objetos e seus default privileges.
+5. Revisar a migration proposta de hardening contra o inventário real, incluindo policies antigas, assinaturas/owners das funções e privilégios herdados.
+6. Produzir matriz antes/depois por role e objeto, plano de staging, validação, rollback e critérios de parada.
+7. Não executar DDL, DML, GRANT, REVOKE, seed, db push, migration repair ou scripts de aplicação nesta fase.
+
+**Aceite:** drift documentado; inventário completo de policies e ACLs; migration revisada contra o estado real; plano de staging/rollback aprovado.
+
+**Gate:** sem inventário completo e sem staging/estratégia isolada aprovada, GROK-02 não pode começar.
+
+### GROK-02 — Hardening Supabase: grants, RLS e funções (crítico)
 
 **Objetivo:** remover privilégios públicos excessivos e limitar cada papel ao mínimo necessário.
 
 Tarefas:
-1. Mapear privilégios efetivos de `anon`, `authenticated`, `service_role` e owners em tabelas, sequences, functions e schema.
-2. Preparar migration revisada que revogue privilégios indevidos, especialmente `TRUNCATE`, além de INSERT/UPDATE/DELETE/REFERENCES/TRIGGER que não sejam necessários.
-3. Revisar default privileges de todos os roles que efetivamente criam objetos, incluindo `postgres` e `supabase_admin`, sem presumir que ambos tenham o mesmo papel operacional.
-4. Revogar acesso público indevido à sequence de pedidos.
-5. Definir policies explícitas para leitura somente de categorias, produtos, grupos/opções e zonas publicados/ativos.
-6. Manter `orders` e `order_items` privados; escrita de pedido deve ocorrer pelo backend/RPC autorizada, nunca por INSERT público irrestrito.
-7. Corrigir `handle_updated_at()` com `SET search_path` fixo e revogar EXECUTE público se não for necessário.
-8. Preservar `create_order` acessível somente à identidade server-side prevista.
-9. Validar ownership, triggers, RPCs e grants após a migration.
-10. Incluir consultas pós-migration reproduzíveis para demonstrar privilégios efetivos.
+1. Aplicar em staging a migration revisada e aprovada em GROK-01.
+2. Mapear e validar privilégios efetivos de `anon`, `authenticated`, `service_role` e owners em tabelas, sequences, functions e schema.
+3. Revogar privilégios indevidos, especialmente `TRUNCATE`, além de INSERT/UPDATE/DELETE/REFERENCES/TRIGGER que não sejam necessários.
+4. Revisar default privileges de todos os roles que efetivamente criam objetos, incluindo `postgres` e `supabase_admin`, sem presumir que ambos tenham o mesmo papel operacional.
+5. Revogar acesso público indevido à sequence de pedidos.
+6. Definir policies explícitas para leitura somente de categorias, produtos, grupos/opções e zonas publicados/ativos.
+7. Manter `orders` e `order_items` privados; escrita de pedido deve ocorrer pelo backend/RPC autorizada, nunca por INSERT público irrestrito.
+8. Corrigir `handle_updated_at()` com `SET search_path` fixo e revogar EXECUTE público se não for necessário.
+9. Preservar `create_order` acessível somente à identidade server-side prevista.
+10. Validar ownership, triggers, RPCs e grants após a migration.
+11. Incluir consultas pós-migration reproduzíveis para demonstrar privilégios efetivos.
 
 **Testes obrigatórios em staging:**
 - `anon` e `authenticated` não conseguem TRUNCATE nenhuma tabela.
@@ -121,9 +141,9 @@ Tarefas:
 
 **Aceite:** matriz de permissões aprovada, RLS testado por papel, advisors revisados e evidências arquivadas.
 
-**Gate crítico:** não liberar frontend/checkout para operação pública antes da aprovação deste lote.
+**Gate crítico:** não liberar frontend/checkout para operação pública antes da aprovação deste lote. A migration `20261205120000_harden_public_privileges.sql` permanece apenas como proposta: não foi aplicada e exige revisão contra o inventário integral de policies/ACLs e autorização explícita.
 
-### GROK-02 — Reconciliação de migrations e scripts
+### GROK-03 — Reconciliação de migrations e scripts
 
 **Objetivo:** tornar o histórico local e remoto coerente sem reaplicar alterações existentes.
 
@@ -140,7 +160,7 @@ Tarefas:
 
 **Gate:** sem reconciliação aprovada, não executar `db push`, repair ou script remoto em produção.
 
-### GROK-03 — Governança de preço pelo painel administrativo
+### GROK-04 — Governança de preço pelo painel administrativo
 
 **Objetivo:** garantir que somente o fluxo administrativo autorizado altere preço.
 
@@ -161,7 +181,7 @@ Tarefas:
 
 **Aceite:** painel atual é a única via autorizada de alteração de preço, com validação server-side.
 
-### GROK-04 — Catálogo, fallback e checkout
+### GROK-05 — Catálogo, fallback e checkout
 
 **Objetivo:** impedir venda com preço ou disponibilidade provisórios.
 
@@ -183,7 +203,7 @@ Tarefas:
 
 **Aceite:** nenhuma compra pode ser concluída com preço provisório ou não confirmado.
 
-### GROK-05 — Pedidos, cálculo server-side, atomicidade e idempotência
+### GROK-06 — Pedidos, cálculo server-side, atomicidade e idempotência
 
 **Objetivo:** proteger a integridade do pedido desde o navegador até a persistência.
 
@@ -210,7 +230,7 @@ Tarefas:
 
 **Aceite:** pedido é recalculado no servidor, gravado atomicamente, sem duplicidade e com snapshot imutável.
 
-### GROK-06 — API health, runtime, chaves externas e observabilidade
+### GROK-07 — API health, runtime, chaves externas e observabilidade
 
 **Objetivo:** tornar deploy e integrações verificáveis.
 
@@ -226,7 +246,7 @@ Tarefas:
 
 **Aceite:** health JSON real e testado; runtime consistente; integrações externas com credenciais válidas e restritas; logs sem segredos/PII.
 
-### GROK-07 — Integridade, índices e regras de opcionais
+### GROK-08 — Integridade, índices e regras de opcionais
 
 **Objetivo:** fechar pontos de integridade sem otimizações especulativas.
 
@@ -240,7 +260,7 @@ Tarefas:
 
 **Aceite:** constraints e índices justificados por integridade/consulta; opcionais obedecem limites; nenhuma regra comercial inventada.
 
-### GROK-08 — QA integrado, segurança e validação visual
+### GROK-09 — QA integrado, segurança e validação visual
 
 **Objetivo:** comprovar que os fluxos funcionam juntos.
 
@@ -258,7 +278,7 @@ Tarefas:
 
 **Aceite:** todos os critérios críticos passam; falhas não são ocultadas nem testes enfraquecidos para obter verde.
 
-### GROK-09 — Pré-lançamento e operação controlada
+### GROK-10 — Pré-lançamento e operação controlada
 
 **Objetivo:** liberar somente após evidências e decisões comerciais.
 
@@ -282,7 +302,7 @@ Checklist:
 ## 6. Dependências e ordem
 
 Ordem padrão:
-`GROK-00 → GROK-01 → GROK-02 → GROK-03 → GROK-04 → GROK-05 → GROK-06 → GROK-07 → GROK-08 → GROK-09`
+`GROK-00 → GROK-01 → GROK-02 → GROK-03 → GROK-04 → GROK-05 → GROK-06 → GROK-07 → GROK-08 → GROK-09 → GROK-10`
 
 A ordem só pode mudar com justificativa técnica documentada. GROK-01 é bloqueador de segurança. GROK-02 é bloqueador de mudanças de banco. GROK-03/04/05 são dependentes da segurança e do modelo de dados reconciliado.
 
@@ -317,4 +337,46 @@ Para cada lote, registrar:
 
 Este documento é um **plano de implementação**, não evidência de execução. Nenhum lote GROK foi implementado ou aprovado por este documento. Nenhum SQL, migration, seed, preço, pedido, segredo, variável Vercel ou configuração de produção foi alterado ao criar o plano.
 
-**Próximo passo:** revisar/aprovar o plano GROK e iniciar somente GROK-00. Não iniciar correções de banco ou mudanças funcionais antes do baseline atualizado e da autorização correspondente.
+**Próximo passo:** executar somente GROK-00 e GROK-01, ambos sem escrita no banco. GROK-02 exige migration revisada, inventário integral de policies, staging e autorização operacional explícita. Nenhum lote funcional ou alteração de produção está autorizado por este documento.
+
+
+---
+
+## 10. Revalidação read-only — 05/12/2026 (BRT)
+
+Esta seção registra a consulta posterior à auditoria de 04/12. O objetivo foi confirmar o estado do projeto e verificar grants efetivos, sem alterar dados ou configuração.
+
+### 10.1 Estado do projeto e migrations remotas
+
+- Projeto Supabase `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`: status retornado `ACTIVE_HEALTHY`.
+- Histórico remoto observado (cinco versões):
+  - `20261121205545 init_schema`
+  - `20261121211412 delivery_zones_and_triggers`
+  - `20261122220703 create_order_rpc`
+  - `20261122220715 fix_handle_updated_at_search_path`
+  - `20261128055419 create_order_grants`
+- O drift com o inventário local continua exigindo reconciliação por conteúdo e efeito. Não inferir equivalência apenas pelo nome ou timestamp.
+
+### 10.2 Privilégios efetivos confirmados
+
+A consulta read-only às sete tabelas públicas confirmou que `anon`, `authenticated` e `service_role` aparecem com SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER em:
+`categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`, `orders` e `order_items`.
+
+A checagem específica confirmou `anon_truncate = true` e `auth_truncate = true` para as sete tabelas. Também foram retornados privilégios de leitura/escrita de `anon` nas tabelas. Nenhuma linha de privilégio para o pseudo-role `PUBLIC` apareceu no resultado dessa consulta; isso **não** substitui a análise de privilégios herdados, schema, funções, sequences ou default ACLs.
+
+### 10.3 Limites desta revalidação
+
+- O lote inicial do script de auditoria não preservou todos os result sets no retorno; as queries 4, 5 e 8 foram executadas individualmente para recuperar os resultados solicitados.
+- Portanto, esta confirmação não declara que todas as consultas do script foram inspecionadas novamente em 05/12.
+- Não foram executados DDL, DML, GRANT, REVOKE, seed, migration, reset, `db push` ou `migration repair`.
+- A migration `supabase/migrations/20261205120000_harden_public_privileges.sql` **não foi aplicada**. Continua proibido tratá-la como pronta para produção sem revisão do inventário integral de policies e ACLs e autorização específica.
+- O fato de RLS estar habilitado não mitiga o risco de `TRUNCATE`; este privilégio precisa ser removido e comprovadamente negado aos papéis públicos antes de qualquer lançamento.
+
+### 10.4 Decisões de sequência e critérios adicionais
+
+1. A reconciliação prévia (GROK-01) passa a preceder a aplicação do hardening (GROK-02).
+2. O inventário de policies deve incluir policies antigas e permissivas; adicionar policies novas sem remover as conflitantes não garante restrição.
+3. A migration de hardening deve tratar default privileges para todos os roles criadores relevantes, incluindo `postgres` e `supabase_admin`, conforme evidência atual.
+4. A reconciliação efetiva das migrations/scripts (GROK-03) não pode reaplicar RPCs, grants, fixes ou seeds já existentes no remoto.
+5. Seeds não podem atualizar `price_cents` em conflito nem substituir preços administrados.
+6. O plano não autoriza qualquer alteração no Supabase de produção, preço, pedido, segredo ou variável Vercel.
