@@ -4,6 +4,8 @@
 > Base da revisão: `main` em `53bdc06` (22/11/2026, pós #47–#50).
 > Não marcar fase do roadmap como concluída só porque a rota existe.
 
+> **Atualização operacional de 04/12/2026 (BRT):** o baseline acima é histórico. A main atual está no merge da PR #73 (`58ccada38fa01996cd1dd94dba80c7dbcd23c51b`), Quality #203 passou e a Vercel publicou deployment READY. O Supabase está em `COMING_UP`, ainda sem consultas remotas confiáveis. A migration e o script de seed continuam com risco de sobrescrever preços; o checkout não bloqueia explicitamente o catálogo provisório; `/api/health` não possui handler JSON. Consulte `TURQUIA_AI_CONTEXT.md` e a atualização mais recente em `documentacao/AUDITORIA-2026-12-04.md`.
+
 ## 1. Produto e objetivo
 
 A Turquia Lanches possui um site institucional e uma vitrine de cardápio. A direção aprovada é evoluir esse produto para uma plataforma própria que reúna:
@@ -26,7 +28,7 @@ A Turquia Lanches possui um site institucional e uma vitrine de cardápio. A dir
 - Vite 8.
 - Tailwind CSS 3.
 - Node.js `22.x` em `package.json` (`engines`) e `.nvmrc`.
-- Supabase PostgreSQL (projeto dedicado `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, região `sa-east-1`).
+- Supabase PostgreSQL (projeto dedicado `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, região `sa-east-1`). Estado mais recente consultado em 04/12/2026: `COMING_UP`; não está `ACTIVE_HEALTHY`, portanto o schema remoto não foi reconfirmado.
 - Vercel para hospedagem, funções server-side e variáveis de ambiente (projeto `turquia-marica`).
 - Vitest para testes unitários.
 - Playwright para testes E2E.
@@ -49,14 +51,9 @@ npm run audit:demo-leak
 
 ### Banco de dados e infraestrutura Supabase
 
-- Projeto hospedado: `turquia-lanches` (ref `sxpsewnfgpkppqivzvcc`) ativo na organização `lnpott's Org`.
-- Migrations versionadas: `20261121205545_init_schema.sql`, `20261121211412_delivery_zones_and_triggers.sql`, `20261122214600_create_order_rpc.sql` (RPC `create_order`) e `20261123024500_create_order_grants.sql` (GRANT service_role).
-- Tabelas criadas com Row Level Security (RLS) habilitado:
-  - `categories` (com carga inicial dos 5 grupos da vitrine);
-  - `products` (com carga inicial dos 9 itens do catálogo atual, preços em centavos);
-  - `product_option_groups` e `product_options` (modelagem expansível para adicionais);
-  - `delivery_zones` (suporte a regras de taxa por raio em km);
-  - `orders` e `order_items` (estrutura para pedidos com snapshot de itens e dados de entrega).
+- Projeto Supabase dedicado: `turquia-lanches` (ref `sxpsewnfgpkppqivzvcc`), região `sa-east-1`, PostgreSQL 17.12. O status atual consultado é `COMING_UP`; não afirmar que está ativo nem que o schema remoto está disponível.
+- Migrations versionadas no repositório: `20261121205545_init_schema.sql`, `20261121211412_delivery_zones_and_triggers.sql`, `20261122214600_create_order_rpc.sql`, `20261123024500_create_order_grants.sql` e `20261128120000_align_products_menu_seed.sql`. Isso é inventário local, não prova de aplicação remota.
+- O estado remoto de tabelas, RLS, policies, grants, funções, dados e histórico de migrations permanece não verificado porque o projeto não está `ACTIVE_HEALTHY`.
 - Variáveis de ambiente configuradas no projeto Vercel (`turquia-marica`) nos ambientes Production, Preview e Development:
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_ANON_KEY`
@@ -79,10 +76,9 @@ Essas rotas existem. Isso não significa catálogo oficial nem pedido aceito pel
 
 ### Cardápio
 
-- `useCatalog` prefere o Supabase quando a resposta traz produtos **com** `image_url`.
-- Se a leitura falha, vem vazia **ou** nenhum produto remoto tem foto, a vitrine cai de volta em `src/data/menu.js` com `priceProvisional: true` e R$ 29,90 (#49). O aviso de preço provisório deve permanecer visível.
-- A carga seed no banco também é R$ 29,90 até a loja publicar preços reais via `/admin` ou Dashboard.
-- Imagens do seed remoto só entram se `image_url` estiver preenchido; caso contrário o fallback local com foto ilustrativa é usado.
+- `useCatalog` consulta categorias, produtos e zonas no Supabase; produtos remotos podem usar imagem local pelo mesmo ID quando `image_url` estiver vazio.
+- Se a consulta falha, expira ou retorna zero produtos, a vitrine usa `src/data/menu.js` como contingência com `priceProvisional: true` e preço provisório de R$ 29,90. Esse preço não é comercial nem deve autorizar checkout.
+- A migration e o script de aplicação remota ainda contêm upsert que atualiza `price_cents` com `EXCLUDED.price_cents`; não reaplicar seed antes de corrigir e testar a preservação de preços administrativos.
 
 ### Sacola e checkout (código presente, aceite aberto)
 
@@ -214,3 +210,17 @@ Depois da confirmação de persistência:
 8. Executar `npm run check` e `npm run test:e2e` nas mudanças aplicáveis.
 9. Registrar decisões comerciais e evidências no repositório.
 10. Não confundir abrir WhatsApp com mensagem enviada ou pedido aceito.
+
+
+## 7. Atualização de verificação pós-merge — 04/12/2026 (BRT)
+
+- PR #73 integrada; merge commit `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- GitHub Quality #203: sucesso em `npm ci`, `npm run check`, instalação Chromium e `npm run test:e2e`.
+- Vercel produção: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, estado `READY`, associado à main no merge commit. Build concluiu; Vercel avisou que `engines.node=22.x` em package.json prevalece sobre a configuração de projeto 24.x. Node efetivo do build: 22.x.
+- Vercel runtime logs: nenhum erro/fatal encontrado na janela consultada de 50 minutos. Variáveis principais presentes nos três ambientes, sem descriptografar valores. Chaves Google Maps/Places têm comentários que as identificam como demonstração; validar antes do lançamento.
+- Supabase: status `COMING_UP`; listagem de tabelas falhou e checks de segurança/performance/health estão indisponíveis. `list_migrations=[]` foi retornado enquanto o projeto não estava ativo e não pode ser interpretado como histórico vazio.
+- `api/health.js` e `api/health/index.js` não existem. O rewrite genérico de `vercel.json` pode devolver a SPA em `/api/health`; não há health check JSON validado.
+- O checkout usa `status === 'ready'` e não verifica diretamente o indicador `provisional` do catálogo. Bloquear pedidos quando o preço remoto não estiver confirmado.
+- A PR #66 permanece aberta em draft e `mergeable=false`; suas correções de seed/checkout não estão na main.
+
+O deployment READY e o CI verde validam build/testes de código, não integração remota com Supabase, catálogo, admin ou criação de pedidos. Nenhuma alteração de banco, preço, pedido, segredo ou variável foi executada nesta verificação.
