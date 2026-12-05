@@ -1,0 +1,159 @@
+# TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
+
+> **Leitura obrigatória antes de qualquer trabalho neste repositório.**
+> Última consolidação: 04/12/2026.
+> Este documento é um índice operacional e um checkpoint de contexto, não substitui a inspeção do código, dos serviços ou dos documentos especializados.
+
+## 1. Objetivo do produto
+
+Turquia Lanches é um site institucional e catálogo digital da loja em Parque Nanci, Maricá/RJ. O objetivo de produto é evoluir para uma plataforma própria de catálogo, preços e pedidos:
+
+- Portfólio institucional completo.
+- Catálogo ativo administrado e persistido no Supabase.
+- Preços oficiais e opcionais controlados no banco.
+- Sacola e checkout.
+- Persistência de cada pedido no Supabase.
+- Recalcular preço, taxa e total no servidor/banco. O navegador nunca é autoridade financeira.
+- Depois de persistir o pedido, oferecer abertura do WhatsApp com resumo estruturado.
+- WhatsApp é canal de comunicação, não banco de dados nem prova de recebimento.
+- Não afirmar pagamento, aceitação da loja ou conclusão de pedido sem evidência real.
+
+Produção pública: https://turquia-marica.vercel.app/
+
+## 2. Regra de leitura obrigatória
+
+Todo agente, modelo ou ferramenta de IA deve seguir esta sequência antes de alterar qualquer coisa:
+
+1. Ler `AGENTS.md` integralmente.
+2. Ler este `TURQUIA_AI_CONTEXT.md`.
+3. Ler `GUIA.md` para estado documentado do código/infraestrutura e conferir se suas afirmações ainda correspondem ao código e aos serviços.
+4. Ler `ROADMAP.md` para identificar fase, escopo e autorização atual.
+5. Ler `documentacao/PROXIMOS-PASSOS.md` e a auditoria mais recente em `documentacao/AUDITORIA-AAAA-MM-DD.md`.
+6. Ler documentos especializados pertinentes à tarefa, como plano de implantação, decisões pendentes, operação admin e checklist de lançamento.
+7. Inspecionar arquivos, scripts, testes, configuração, Git e serviços envolvidos. Não executar uma ação com base apenas em documentação.
+
+Se não conseguir ler um documento, declarar isso. Não fingir que o leu.
+
+## 3. Hierarquia e precedência das fontes
+
+Quando houver divergência, aplicar esta ordem:
+
+1. **Instrução explícita e recente do usuário**, dentro dos limites de segurança e autorização.
+2. **Estado observado diretamente** no código, GitHub, Vercel, Supabase e testes, com data e evidência.
+3. **Este contexto e a auditoria operacional mais recente**, para orientar a investigação e expor bloqueios conhecidos.
+4. **AGENTS.md**, para regras globais de trabalho e segurança.
+5. **GUIA.md**, para estado documentado do projeto.
+6. **ROADMAP.md**, para escopo futuro aprovado e critérios de aceite.
+7. **Documentos de planejamento e operação** específicos.
+8. **Histórico, conversas, commits antigos e suposições**: apenas contexto histórico, nunca prova do estado atual.
+
+O código não prova que um serviço remoto está operacional. Um documento não prova que o código ainda corresponde ao documento. Sempre reconciliar.
+
+## 4. Estado técnico conhecido na auditoria de 04/12/2026
+
+Este é um checkpoint histórico recente. Antes de tomar decisões, revalidar os itens que podem ter mudado.
+
+### GitHub
+
+- Repositório: `lnpott/Turquia-Marica`.
+- Branch de produção: `main`.
+- Baseline auditado: commit `b8704cb54c6e927d696db00cd2868cd29293a306`, após PR #72.
+- PR #73 contém atualização documental da auditoria de 04/12/2026. No momento deste registro, está aberta, não integrada, com branch `audit/registro-2026-12-04`.
+- PR #66 está aberta em draft, divergente da main (10 commits ahead / 22 behind no momento da auditoria). `npm run check` passou naquele estado, mas E2E apresentou duas falhas de contagem de preço: esperava 9 ocorrências de `R$ 29,90`, encontrou 10; 42 testes passaram e 2 falharam.
+- PRs #69 e #71 foram fechadas sem merge. Não tratar suas alterações como integradas.
+- PR #72 foi integrada.
+- Revalidar status, base/head, checks e diffs antes de atualizar ou integrar qualquer PR.
+
+### Supabase
+
+- Projeto: `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`.
+- Estado reportado pela plataforma na auditoria: **INACTIVE**.
+- Consultas read-only de tabelas, migrations e advisors falharam/timeout.
+- Não foi possível confirmar estado remoto atual de schema, catálogo, preços, pedidos, RLS, policies, grants, RPCs, índices ou histórico de migrations.
+- Inventários anteriores, inclusive os de 29/11, são históricos e não certificam o estado atual.
+- Não restaurar/reativar, executar SQL, migration, seed, `db push`, `migration repair`, alterar dados ou criar pedidos reais sem autorização explícita e reconciliação prévia do estado remoto.
+- Confirmar se a inatividade é intencional antes de qualquer tentativa de recuperação.
+
+### Integridade de preços e checkout
+
+- Risco identificado na migration `supabase/migrations/20261128120000_align_products_menu_seed.sql` e no script `supabase/scripts/apply_remote_full.sql`: upsert com `price_cents = EXCLUDED.price_cents` pode sobrescrever preços já existentes.
+- PR #66 contém correção candidata nos dois caminhos, ainda não integrada no checkpoint auditado.
+- O checkout em `main` não verifica diretamente `remoteConfirmed`; PR #66 propõe bloquear checkout enquanto catálogo remoto não estiver confirmado.
+- Não assumir que a correção candidata está validada ou integrada. Reinspecionar arquivos e testes na branch atual.
+- Não aplicar seed nem alterar preços comerciais sem autorização e validação do banco.
+
+### Vercel
+
+- Projeto: `turquia-marica`, ID `prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`, team `lnpotts-projects`.
+- Produção auditada: deployment `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, branch `main`, commit `b8704cb54c6e927d696db00cd2868cd29293a306`, estado `READY`.
+- Homepage de produção e previews consultados responderam HTTP 200. Isso não certifica catálogo, admin, pedidos ou dependências.
+- **Falso positivo de health check:** `/api/health` respondeu HTTP 200 com HTML da SPA. Não existia handler `api/health.js` nem `api/health/index.js` na main auditada; o rewrite genérico de `vercel.json` capturava a rota. Portanto, health check JSON real não estava implementado/validado.
+- Erros agregados de runtime na Vercel: nenhum encontrado na janela de sete dias consultada.
+- Variáveis principais estavam cadastradas em Production, Preview e Development: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. A presença foi verificada sem descriptografar valores. Variáveis Google Maps/Places também foram vistas em Production e Preview.
+- Não ler, imprimir, copiar ou documentar valores secretos.
+- Divergência de runtime: Vercel informava Node 24.x e `package.json` declarava 22.x. Alinhar somente após validar dependências e CI.
+
+## 5. Bloqueios e prioridades técnicas
+
+Ordem recomendada, sujeita a revalidação e autorização:
+
+1. Confirmar com o responsável se o Supabase INACTIVE é intencional. Não tentar restaurar por conta própria.
+2. Quando autorizado e acessível, executar auditoria read-only completa e reconciliar migrations remotas antes de qualquer escrita.
+3. Corrigir e testar o seed para preservar preço existente em conflito, em todos os caminhos de aplicação.
+4. Atualizar/reconciliar PR #66 com a main atual, resolver divergência e corrigir as falhas E2E sem enfraquecer os testes.
+5. Garantir que checkout seja bloqueado se catálogo/preço remoto não estiver confirmado.
+6. Implementar health check JSON real e teste que valide status, content-type e body, impedindo rewrite para HTML da SPA. Separar liveness de readiness; readiness só deve verificar dependências realmente consultadas.
+7. Alinhar versão Node entre Vercel, `package.json` e CI, após teste de compatibilidade.
+8. Atualizar GUIA/README/roadmap e reconciliar históricos contraditórios de `ADMIN_TOKEN`.
+9. Validar admin, preços, idempotência, pedidos e operação WhatsApp em ambiente controlado antes de lançamento.
+10. Só liberar operação real após critérios de lançamento e confirmação humana dos dados comerciais.
+
+Não executar a sequência automaticamente. Cada item depende do escopo autorizado, da disponibilidade dos serviços e dos critérios de aceite.
+
+## 6. Segurança e limites de autorização
+
+Sem autorização específica, o agente pode inspecionar, pesquisar, propor e preparar documentação. Não pode presumir autorização para:
+
+- restaurar ou reativar Supabase;
+- aplicar migrations, SQL, seeds ou alterar dados;
+- modificar preços, catálogo comercial ou pedidos reais;
+- alterar, rotacionar ou revelar segredos e tokens;
+- mudar configuração de produção ou variáveis da Vercel;
+- promover deployment ou publicar alteração funcional em produção;
+- executar operações destrutivas, reset, force push ou merge;
+- inventar dados comerciais, telefones, horários, endereços, preços ou políticas de entrega.
+
+Autorização para documentar/commitar/push de documentação não equivale a autorização para executar operações funcionais ou remotas de alto impacto.
+
+## 7. Padrão de trabalho para qualquer IA
+
+- Começar por inspeção; não presumir que este checkpoint continua atual.
+- Distinguir claramente: **confirmado**, **inferido**, **não verificado**, **histórico** e **bloqueado**.
+- Informar data, branch, commit e ambiente quando registrar evidência.
+- Preferir documentação oficial para fatos externos e registrar a versão/data consultada.
+- Fazer mudanças mínimas e rastreáveis, sem refatoração oportunista.
+- Não desabilitar testes, lint, TypeScript, RLS ou validações para obter resultado verde.
+- Nunca declarar sucesso com base apenas em HTTP 200, build verde ou código aparentemente correto.
+- Não afirmar que executou comandos, testes, deploys, commits ou operações sem evidência.
+- Não repetir investigação já comprovada sem motivo; usar checkpoints existentes e atualizar apenas o que mudou.
+- Ao concluir uma tarefa, registrar arquivos, decisões, testes executados e não executados, riscos, pendências, branch, commit, push e PR.
+- Parar ao concluir o escopo solicitado. Não iniciar a próxima fase automaticamente.
+
+## 8. Documentos de referência
+
+| Documento | Papel |
+|---|---|
+| `AGENTS.md` | Regras globais e segurança para agentes |
+| `TURQUIA_AI_CONTEXT.md` | Este checkpoint canônico de contexto e handoff |
+| `GUIA.md` | Estado documentado do código e infraestrutura |
+| `ROADMAP.md` | Fases, escopo aprovado e critérios de aceite |
+| `documentacao/PROXIMOS-PASSOS.md` | Sequência operacional e pendências |
+| `documentacao/AUDITORIA-2026-12-04.md` | Evidências da auditoria técnica de 04/12/2026 |
+| `documentacao/PLANO-IMPLANTACAO-CATALOGO-PEDIDOS.md` | Arquitetura funcional e técnica do produto |
+| `documentacao/DECISOES-PENDENTES.md` | Decisões comerciais/operacionais humanas |
+
+## 9. Instrução para agentes seguintes
+
+Antes de responder que conhece o projeto ou começar uma implementação, confirme que leu `AGENTS.md` e este arquivo. Depois valide o estado atual diretamente. Se uma informação estiver desatualizada, corrija o documento correspondente com evidência e data, preservando o histórico quando necessário.
+
+**Regra central: contexto persistente orienta a investigação; evidência atual determina a decisão.**

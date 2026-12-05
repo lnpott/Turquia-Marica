@@ -1,0 +1,204 @@
+# Auditoria técnica — 04/12/2026
+
+## Escopo e método
+
+Auditoria somente leitura do repositório GitHub, estado das PRs, workflows recentes, código administrativo/pedidos, migration de seed e tentativa de consulta ao Supabase e Vercel. Nenhuma alteração foi aplicada ao banco, aos preços, aos pedidos, aos segredos ou à produção.
+
+**Limitação importante:** a consulta SQL ao projeto Supabase `sxpsewnfgpkppqivzvcc` falhou nesta execução com `Database is possibly not accessible at the moment`. Portanto, os dados de catálogo, grants, policies, funções e histórico de migrations anteriormente observados em 29/11 não foram reconfirmados em 04/12. Devem ser tratados como último baseline conhecido, não como estado atual certificado.
+
+## Estado do GitHub
+
+- Repositório: `lnpott/Turquia-Marica`
+- Branch: `main`
+- HEAD consultado: `b8704cb54c6e927d696db00cd2868cd29293a306`
+- Quality do commit: sucesso — workflow run [46317884789](https://github.com/lnpott/Turquia-Marica/actions/runs/46317884789)
+- Pages build/deployment: sucesso — workflow run [46317883942](https://github.com/lnpott/Turquia-Marica/actions/runs/46317883942)
+
+### Situação das PRs
+
+| PR | Estado GitHub | Merge real | Conclusão |
+|---|---|---|---|
+| #66 | Aberta, draft | Não | Hardening de RLS/checkout/seed ainda não integrado |
+| #69 | Fechada | Não (`merged_at=null`) | Não presumir que correções de payload foram incorporadas |
+| #71 | Fechada | Não (`merged_at=null`) | Registro documental da PR não foi integrado por essa PR |
+| #72 | Fechada | Sim, 29/11 | Correção de IDs textuais integrada no commit atual |
+
+PR #69 foi fechada em 29/11 sem merge. PR #71 também foi fechada sem merge. Não tratar o campo `merge_commit_sha` isoladamente como prova de merge; o indicador conclusivo é `merged_at`.
+
+## Achados verificáveis no código da main
+
+### 1. Migration de seed sobrescreve preço — alta prioridade
+
+Arquivo: `supabase/migrations/20261128120000_align_products_menu_seed.sql`.
+
+O bloco `ON CONFLICT (id) DO UPDATE` inclui `price_cents = EXCLUDED.price_cents` e define valor de seed 2990. Se essa migration/seed for reaplicada em contexto que execute o upsert, pode sobrescrever preço editado pelo painel. Isso viola a regra operacional pretendida de que o painel autenticado seja o único caminho de edição de preço.
+
+**Ação:** corrigir o upsert para preservar `products.price_cents` em conflitos e criar teste que prove que uma reexecução de seed não altera preço já existente. Não executar migration ou seed em produção antes da correção e revisão.
+
+### 2. API administrativa
+
+Arquivo: `api/admin.js`.
+
+Confirmado no código:
+- exige `ADMIN_TOKEN` e responde 401 quando não confere;
+- utiliza `SUPABASE_SERVICE_ROLE_KEY` apenas no backend;
+- PATCH de produto permite somente um campo por requisição, `price_cents` ou `status`;
+- preço deve ser inteiro entre 0 e 1.000.000 centavos;
+- IDs de produto passam por `isValidProductId`, IDs de pedido por `isValidOrderId`;
+- a edição efetiva grava em `products` via Supabase.
+
+**Pendente:** teste de integração do GET/PATCH com mock confiável do Supabase, incluindo autorização ausente/inválida, ID inexistente, preço inválido, status inválido e confirmação de que nenhum outro campo pode ser alterado. Não testar token real nem documentar/alterar seu valor.
+
+### 3. API de pedidos
+
+Arquivo: `api/orders.js`.
+
+Confirmado no código:
+- valida payload antes de chamar RPC;
+- usa service role no backend;
+- chama `create_order`;
+- converte resposta RPC para formato de API;
+- retorna 200 para replay e 201 para pedido novo;
+- não registra payload, headers ou chaves nos logs.
+
+**Pendente:** revisão SQL da RPC e testes de integração para cardinalidade de opcionais, limites numéricos, duplicidade, concorrência de idempotência e equivalência do snapshot retornado em replay. A consulta SQL atual não foi possível, portanto nenhuma conclusão nova sobre a implementação remota da RPC é certificada nesta auditoria.
+
+### 4. Seed e fonte única de preços
+
+Os documentos de preço na main registram 18 produtos com valor fictício de R$ 14,12 em 29/11, mas a leitura atual do banco falhou. Assim, o valor continua sendo o último valor documentado, não uma confirmação remota em 04/12.
+
+A arquitetura documentada continua sendo:
+- Supabase `products.price_cents` como fonte única de leitura;
+- painel `/admin` como único caminho autorizado de escrita;
+- site, sacola e checkout somente leitores;
+- pedido mantém snapshot histórico;
+- `ADMIN_TOKEN` fora de escopo.
+
+## Supabase — estado e pendências
+
+A tentativa de executar SQL read-only falhou por indisponibilidade/acessibilidade do banco. Não foram executados UPDATE, DDL, migrations, repair ou alterações de permissões.
+
+Último baseline previamente registrado em 29/11 (não reconfirmado nesta rodada):
+- grants amplos para `anon` e `authenticated`;
+- policies permissivas em categorias/produtos/opcionais;
+- tabelas de pedidos sem policies próprias;
+- `handle_updated_at` com search_path não fixado;
+- duas FKs sem índices de cobertura;
+- migration de alinhamento de seed ainda precisava ser conciliada com histórico remoto.
+
+**Ação obrigatória ao recuperar conexão:** repetir consultas read-only de grants, RLS, policies, funções, índices, advisors e histórico de migrations antes de elaborar/aplicar qualquer migration corretiva.
+
+## Vercel
+
+- O cartão de deployments consultado foi aberto, mas a execução não retornou metadados textuais suficientes nesta rodada para registrar um novo SHA/status de produção com precisão.
+- A consulta de erros de runtime para a janela de sete dias retornou “No runtime errors found”.
+
+A ausência de erros agregados não substitui teste funcional de checkout, admin ou pedido.
+
+## Plano corretivo atualizado
+
+1. Recuperar acesso de leitura ao Supabase e reconfirmar baseline real.
+2. Corrigir migration/seed para nunca sobrescrever `price_cents` de produto existente.
+3. Testar que somente PATCH autenticado do painel altera preço.
+4. Reabrir/substituir PR de integridade de pedidos (a #69 foi fechada sem merge) e completar revisão SQL da RPC.
+5. Reconciliar PR #66, remover conflito, retirar draft após revisão, validar policies/grants em staging e CI.
+6. Adicionar índices das FKs somente após confirmar ausência e impacto.
+7. Executar testes integrados em staging e auditoria pós-deploy.
+
+## Restrições preservadas
+
+- Nenhuma alteração de preço, pedido ou dado pessoal.
+- Nenhuma migration aplicada.
+- Nenhuma alteração em `ADMIN_TOKEN` ou outros segredos.
+- Nenhum pedido de teste criado.
+- Nenhuma alteração de produção.
+
+## Resultado
+
+**Auditoria parcial concluída.** A main e seus workflows foram verificados; os riscos de seed e a situação real das PRs foram confirmados. A auditoria do estado remoto do banco permanece inconclusiva por indisponibilidade do conector Supabase. Não liberar correções de banco em produção com base em dados antigos.
+
+
+## Atualização complementar — infraestrutura, PRs e documentação (04/12/2026, 21:48 BRT)
+
+Esta seção complementa a auditoria inicial com a leitura direta do estado atual dos conectores GitHub, Vercel e Supabase. Ela não altera a conclusão de que a auditoria remota do banco está inconclusiva.
+
+### Vercel — evidências atuais
+
+- Projeto: `turquia-marica` (`prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`).
+- Deployment de produção consultado: `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, estado `READY`, target `production`, commit `b8704cb54c6e927d696db00cd2868cd29293a306` (merge do PR #72).
+- A URL pública `https://turquia-marica.vercel.app/` respondeu HTTP 200. Isso comprova entrega do shell da aplicação, não funcionamento integrado de catálogo, checkout ou administração.
+- O preview da branch `audit/registro-2026-12-04` estava `READY` no deployment `dpl_egXTUc9toVvcL1mdsci9AbgDW8m6`, sem target de produção.
+- Consulta agregada de runtime errors na janela de sete dias: nenhum erro encontrado. Isso não substitui testes funcionais.
+- Variáveis cadastradas, sem descriptografar valores: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` nos ambientes Production, Preview e Development. As variáveis Google Maps/Places consultadas estão em Production e Preview. A presença cadastrada não comprova que o serviço de destino esteja disponível.
+- Divergência de runtime: `package.json` declara Node `22.x`, enquanto a configuração do projeto Vercel informa `24.x`. Os builds consultados passaram, mas a configuração deve ser alinhada deliberadamente para evitar diferença entre desenvolvimento, CI e produção.
+
+### Supabase — estado observado
+
+- `get_project` retornou status `INACTIVE` para `turquia-lanches` (ref `sxpsewnfgpkppqivzvcc`), PostgreSQL 17.12.
+- `list_tables` falhou por banco inacessível; `list_migrations` terminou em timeout; os checks de segurança, performance e health ficaram indisponíveis porque o projeto não está ativo.
+- Portanto, neste momento não é possível confirmar catálogo, preços, pedidos, grants, RLS, policies, RPC ou histórico remoto de migrations.
+- Não restaurar/reativar o projeto automaticamente nesta auditoria. Primeiro confirmar com o responsável se a inatividade é intencional e obter autorização para a operação, que pode ter implicações de cobrança.
+
+### PRs e validação
+
+- PR #73 (este registro): aberta, branch `audit/registro-2026-12-04`, dois commits à frente da `main`; Quality run #198 concluiu com sucesso, incluindo `npm run check` e Playwright E2E no Chromium.
+- PR #66: continua aberta em draft, mas divergiu da `main` atual: 10 commits à frente e 22 atrás; `mergeable=false` na consulta. O Quality run #181 passou em `npm run check`, mas falhou no E2E: 42 testes passaram e dois falharam no seletor que esperava nove ocorrências de `R$ 29,90`, encontrando dez porque o aviso de preço de referência também contém esse texto. É necessário atualizar a branch sobre a main atual e corrigir/escopar a asserção antes de considerar o PR pronto.
+- O PR #66 contém uma correção candidata para o risco de seed em **ambos** os caminhos: `supabase/migrations/20261128120000_align_products_menu_seed.sql` e `supabase/scripts/apply_remote_full.sql`. A correção ainda não está na main.
+- O PR #66 também contém a proposta de bloquear o checkout enquanto `remoteConfirmed` não for verdadeiro. Na main, `CheckoutPage` não verifica diretamente o estado `provisional`/confirmação remota; a proteção atual depende de catálogo e zona válidos. Essa proteção deve ser mantida e validada antes de qualquer lançamento.
+- PR #69 e #71 continuam fechadas sem merge; PR #72 está integrada.
+
+### Riscos e inconsistências documentais adicionais
+
+1. O risco de sobrescrita de preço não está apenas na migration: o script remoto `supabase/scripts/apply_remote_full.sql` também contém `price_cents = EXCLUDED.price_cents` na main. Os dois arquivos precisam ser corrigidos em conjunto. O PR #66 já propõe essa alteração, ainda não integrada.
+2. `README.md` ainda descreve uma revisão de 22/11 e afirma que a vitrine não mostra o menu local quando a leitura Supabase falha. Isso diverge do `useCatalog.js` atual, que mantém uma vitrine local explicitamente provisória.
+3. `GUIA.md` ainda usa como base o commit `53bdc06` de 22/11 e descreve a troca para catálogo remoto como dependente de `image_url`; o código atual pode usar produtos remotos e completar imagens com os arquivos locais.
+4. `documentacao/PROXIMOS-PASSOS.md` afirma que `ADMIN_TOKEN` foi mantido inalterado, mas a descrição da variável na Vercel e o registro do PR #63 dizem que o token foi rotacionado em 29/11. Não divulgar nem tentar recuperar o valor; alinhar apenas o histórico documental.
+5. O estado de preços fictícios de R$ 14,12 para 18 produtos é somente o último valor documentado em 29/11. Como o Supabase está INACTIVE, não é confirmação do valor atualmente armazenado.
+
+### Prioridade operacional revisada
+
+1. Confirmar se o Supabase está intencionalmente inativo e obter autorização para restaurá-lo, se necessário.
+2. Quando estiver acessível, executar novamente a auditoria read-only de tabelas, dados, grants, RLS, policies, funções, índices, advisors e migrations.
+3. Atualizar a branch do PR #66 sobre a main atual; corrigir o E2E e revisar a migration/script de seed e o bloqueio do checkout.
+4. Só depois de revisão e staging, decidir sobre migrations de hardening. Não aplicar SQL, seed ou migration em produção com o banco indisponível ou com histórico divergente.
+5. Atualizar README/GUIA e corrigir a divergência documental do ADMIN_TOKEN e do Node runtime.
+6. Validar PATCH administrativo, idempotência e pedido ponta a ponta em ambiente controlado, sem criar pedido real sem autorização operacional.
+
+Nenhuma restauração do Supabase, alteração de variável Vercel, migration, alteração de preço, pedido de teste ou mudança de produção foi executada nesta atualização.
+
+
+## Atualização de verificação Vercel e CI — 04/12/2026, 22:05 BRT
+
+Esta atualização substitui qualquer interpretação anterior de que HTTP 200 em `/api/health` representa health check funcional.
+
+### Vercel — estado confirmado nesta nova consulta
+
+- Projeto `turquia-marica`, framework Vite, Node runtime configurado como `24.x`.
+- Deployment mais recente do projeto: `dpl_7rRtGt2TGhMA4Gs6f6kKtAp3gfU7`, branch `audit/registro-2026-12-04`, commit `10db41260a5305374954725297aae63b88642f15`, estado `READY`, sem target production.
+- Deployment de produção: `dpl_AJYom439VEMbMmpgfSyXooiYUq9g`, branch `main`, commit `b8704cb54c6e927d696db00cd2868cd29293a306`, estado `READY`, target `production`.
+- Homepage de produção e homepage do preview responderam HTTP 200 com HTML da aplicação. O bundle do preview é diferente do bundle de produção, confirmando que o preview contém o build da branch de auditoria.
+- Consulta Vercel de erros agregados na janela de sete dias: nenhum runtime error encontrado.
+- Variáveis principais presentes nos ambientes Production, Preview e Development: `ADMIN_TOKEN`, `SUPABASE_SERVICE_ROLE_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Variáveis Google Maps/Places verificadas em Production e Preview. Valores não foram descriptografados nem exibidos.
+
+### Achado novo — rota /api/health não existe
+
+- Foram consultados os caminhos `api/health.js` e `api/health/index.js` na `main`; ambos retornaram 404 no GitHub (arquivos inexistentes).
+- `vercel.json` contém rewrite genérico `/(.*) -> /`.
+- Requisições GET a `/api/health` em produção e no preview responderam HTTP 200, mas o corpo foi o HTML da SPA, não JSON de health check.
+- Logo, esse HTTP 200 é falso positivo de roteamento SPA. Não comprova inicialização das Functions, conectividade Supabase, disponibilidade da RPC ou integridade das APIs.
+- A documentação anterior que dizia apenas “/api/health HTTP 200” deve ser interpretada como resposta da SPA e não como health check funcional. Ainda não foi criada rota nova nesta auditoria.
+
+### CI da documentação
+
+- PR #73 segue aberta, não draft, mergeable=true, base `main`.
+- Head atual: `10db41260a5305374954725297aae63b88642f15`.
+- Quality run #199 (`47457375502`) concluído com sucesso; job `quality` terminou `success`.
+- Deployment Vercel de preview correspondente ao head atual está `READY`.
+
+### Runtime Node
+
+A divergência segue confirmada: `package.json` declara Node `22.x`; o projeto Vercel declara Node `24.x`. Não foi alterada a configuração. Definir uma versão única após validar dependências e CI.
+
+### Escopo desta atualização
+
+Foram feitas somente consultas de leitura ao GitHub e Vercel e alterações documentais na branch de auditoria. Nenhuma variável, secret, deployment de produção, rewrite, rota de API, dado Supabase ou pedido foi alterado.

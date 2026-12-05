@@ -11,6 +11,7 @@ Site institucional e catálogo digital da **Turquia Lanches**, em Parque Nanci, 
 | [GUIA.md](GUIA.md) | Estado confirmado do código e da infraestrutura atual |
 | [ROADMAP.md](ROADMAP.md) | Fases, dependências, bloqueios e critérios de aceite |
 | [AGENTS.md](AGENTS.md) | Regras globais para agentes de desenvolvimento |
+| [TURQUIA_AI_CONTEXT.md](TURQUIA_AI_CONTEXT.md) | Contexto canônico, estado conhecido, riscos, prioridades e handoff obrigatório para qualquer IA |
 | [documentacao/PLANO-IMPLANTACAO-CATALOGO-PEDIDOS.md](documentacao/PLANO-IMPLANTACAO-CATALOGO-PEDIDOS.md) | Arquitetura funcional e técnica da plataforma |
 | [documentacao/DECISOES-PENDENTES.md](documentacao/DECISOES-PENDENTES.md) | Informações comerciais e operacionais que dependem da loja |
 | [documentacao/AGENTS-TURQUIA-ADDENDUM.md](documentacao/AGENTS-TURQUIA-ADDENDUM.md) | Substituição proposta para as regras específicas Turquia no AGENTS existente |
