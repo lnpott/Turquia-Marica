@@ -275,3 +275,30 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+## Checkpoint GROK-02 — 05/12/2026 (BRT)
+
+- Branch atual: `fix/grok-02-hardening-staging`.
+- GROK-00/GROK-01 revalidados em modo read-only; a auditoria confirmou novamente TRUNCATE e outros privilégios excessivos nas sete tabelas, policies de catálogo permissivas, grants públicos na sequence, default ACLs amplas para postgres/supabase_admin e search_path inseguro nas funções.
+- Migration candidata revisada: `supabase/migrations/20261205120000_harden_public_privileges.sql`. Inclui REVOKE amplo nas sete tabelas, grants SELECT só para catálogo/zonas, substituição de policies, revogação da sequence e correção de search_path vazio em create_order/handle_updated_at. Preserva grants explícitos de service_role.
+- Script read-only de pós-validação: `supabase/scripts/verify_grok_02_hardening.sql`.
+- Plano canônico atualizado em `documentacao/PLANO_GROK_IMPLEMENTACAO.md`, seção 11.
+- Staging Supabase ainda não criado. Custo consultado: US$ 0,01344/hora (~US$ 9,81/30 dias contínuos); aguarda confirmação explícita antes de criar a branch.
+- A listagem Supabase reportou main como MIGRATIONS_FAILED e preview ACTIVE_HEALTHY. Validar bootstrap antes de aplicar SQL; não executar reset, repair ou db push para contornar.
+- Nenhuma escrita foi feita no Supabase principal. Produção, preços, pedidos, secrets e Vercel não foram alterados.
+- GROK-02 está em preparação, não concluído. Testes em staging, advisors, RPC transacional com rollback e rollback ensaiado continuam pendentes.
+
+
+## Decisão operacional vigente — custo adicional zero (05/12/2026)
+
+Decisão explícita do responsável: prioridade imediata é funcionalidade, com **custo adicional zero**. Não criar branch Supabase paga, projeto adicional, serviço, assinatura ou recurso com cobrança incremental. Se uma ação puder gerar custo, interromper e informar o valor antes.
+
+- GROK-02 (hardening Supabase) está **ADIADO**, não concluído. A migration candidata `supabase/migrations/20261205120000_harden_public_privileges.sql` e o verificador `supabase/scripts/verify_grok_02_hardening.sql` permanecem preparados no branch/PR, sem aplicação.
+- A vulnerabilidade de privilégios públicos, incluindo TRUNCATE nas sete tabelas, permanece conhecida. Prioridade funcional não significa aprovação de segurança nem autorização para declarar o sistema seguro para operação pública.
+- Não criar staging pago. Utilizar somente Supabase, Vercel, GitHub e previews/recursos já existentes.
+- Nova ordem: GROK-03 reconciliação documental/estática de migrations; GROK-04 administração/preços; GROK-05 catálogo/checkout; GROK-06 pedidos; GROK-07 health/runtime/integrações; GROK-08 integridade/opcionais; GROK-09 QA; GROK-10 preparação operacional.
+- Até nova autorização, Supabase existente deve ser usado somente para consultas read-only. DDL/DML, migrations, alteração de preços/pedidos e deploy com impacto real exigem análise e autorização específica.
+- Testes funcionais devem priorizar ambiente local, mocks, fixtures e preview existente; não criar pedidos reais nem usar preços comerciais fictícios.
+- Nenhum serviço ou dependência paga deve ser adicionada. O plano canônico é `documentacao/PLANO_GROK_IMPLEMENTACAO.md`, seção 12.
+- Próximo passo: GROK-03 pela reconciliação documental e estática, sem aplicação de SQL no banco.
