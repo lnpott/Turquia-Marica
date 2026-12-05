@@ -184,3 +184,35 @@ Esta seção prevalece sobre as atualizações anteriores desta página.
 6. Só depois, validar admin, idempotência e pedidos em ambiente controlado; pedido real exige autorização operacional.
 
 Nenhuma alteração em banco, preço, pedido, segredo, variável Vercel ou código funcional foi executada nesta atualização.
+
+
+## Atualização de auditoria do banco — 04/12/2026 (BRT)
+
+O Supabase voltou a `ACTIVE_HEALTHY`. Foram executadas consultas read-only; nenhuma escrita ou alteração de schema/dados ocorreu.
+
+### Dados atuais observados
+- 7 tabelas públicas, todas com RLS habilitado.
+- 5 categorias; 18 produtos ativos; todos com `price_cents=1412` (R$ 14,12, valor fictício); 0 grupos/opções; 3 zonas ativas; 1 pedido pendente e 1 item. Nenhum dado pessoal do pedido foi consultado.
+
+### Bloqueio crítico de segurança
+- anon e authenticated possuem SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER nas sete tabelas públicas. TRUNCATE ignora RLS e permite truncar tabelas. Não liberar operação pública até corrigir.
+- Default privileges para postgres e supabase_admin também estão amplos; sequence orders_order_number_seq concede USAGE/SELECT/UPDATE a anon/authenticated.
+- Policies SELECT: categories/products/product_option_groups/product_options com USING true; delivery_zones com active=true. orders/order_items sem policies.
+- create_order(jsonb) está SECURITY DEFINER, owner postgres, search_path=public, EXECUTE somente service_role. handle_updated_at() segue com search_path mutável e EXECUTE público.
+
+### Drift e advisors
+- Migrations remotas: 20261121205545, 20261121211412, 20261122220703, 20261122220715 e 20261128055419.
+- Migrations locais: 20261121205545, 20261121211412, 20261122214600, 20261123024500 e 20261128120000.
+- Há divergência de versões/nome, migration de fix search_path só no remoto e migration de seed só no local. Não executar db push/repair/seed até reconciliar.
+- Advisors: 1 warning search_path, 2 info RLS sem policy, 2 FKs sem índice e 6 índices unused.
+- PR #66 propõe hardening, mas continua draft, stale e mergeable=false. Revisar default privileges para incluir supabase_admin, além de postgres.
+
+### Próxima sequência
+1. Corrigir e validar grants públicos, em especial TRUNCATE, e default privileges para roles criadores efetivos.
+2. Corrigir policies para expor somente registros ativos e revisar a ausência de policies de pedidos.
+3. Fixar search_path de handle_updated_at e retirar EXECUTE público.
+4. Reconciliar migrations locais/remotas, sem reaplicar histórico.
+5. Corrigir seed para preservar preços e bloquear checkout com catálogo provisório.
+6. Testar tudo em staging antes de DDL em produção.
+
+Nenhuma escrita foi realizada nesta auditoria.
