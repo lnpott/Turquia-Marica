@@ -7,6 +7,12 @@
 
 ---
 
+## 0. Contexto canônico obrigatório do projeto
+
+Antes de qualquer tarefa neste repositório, leia `TURQUIA_AI_CONTEXT.md`. Ele consolida o objetivo do produto, a hierarquia das fontes de verdade, o último checkpoint técnico conhecido, os bloqueios e os limites de autorização. Revalide tudo que possa ter mudado diretamente no código, GitHub, Vercel, Supabase e testes. Em caso de divergência, aplique a hierarquia descrita no próprio contexto e registre a correção com evidência e data. Este arquivo não substitui este `AGENTS.md`, o `GUIA.md` ou o `ROADMAP.md`.
+
+---
+
 ## 1. Princípios obrigatórios
 
 1. **Inspecione antes de alterar.** Nunca presuma arquitetura, arquivos, dependências, estado do Git, implementação ou causa de um problema.
