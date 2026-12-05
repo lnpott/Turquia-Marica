@@ -162,7 +162,7 @@ Esta seção prevalece sobre as atualizações anteriores desta página.
 - Variáveis principais presentes em Production, Preview e Development sem leitura de valores. Google Maps/Places presentes em Production e Preview; comentários identificam chaves como demonstração. Verificar restrições, quota e billing antes do lançamento.
 
 ### Supabase: bloqueio atualizado
-- Projeto `turquia-lanches` (`sxpsewnfgpkppqivzvcc`), PostgreSQL 17.12, está em `COMING_UP`, não `ACTIVE_HEALTHY`.
+- A consulta intermediária retornou `COMING_UP`; a consulta seguinte voltou a `ACTIVE_HEALTHY` e permitiu a auditoria read-only registrada abaixo.
 - `list_tables` falhou. Checks de segurança, performance e health estão indisponíveis enquanto o projeto não está ativo.
 - `list_migrations` retornou vazio durante `COMING_UP`; não interpretar isso como histórico remoto vazio.
 - Schema, dados, preços, pedidos, RLS, policies, grants, RPC, índices e histórico de migrations continuam não verificados.
