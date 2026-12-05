@@ -2,6 +2,7 @@
 -- Turquia Lanches — aplicação única no Supabase REMOTO
 -- Idempotente: seguro reaplicar no SQL Editor
 -- Uso: Supabase Dashboard → SQL Editor → New query → Run
+-- NÃO sobrescreve price_cents administrado.
 -- ============================================================
 
 -- 1) Categorias
@@ -138,8 +139,7 @@ ON CONFLICT (id) DO UPDATE SET
   status = EXCLUDED.status,
   display_order = EXCLUDED.display_order;
 
--- 9) Seed produtos alinhados a src/data/menu.js (preço provisório R$ 29,90)
--- image_url NULL → frontend usa fallback local com foto até preencher Storage/CDN
+-- 9) Seed produtos — NÃO sobrescreve price_cents em conflito
 INSERT INTO public.products (id, category_id, name, description, price_cents, status, display_order, image_url, image_alt) VALUES
   ('baca', 'lanches', 'Baca Burger', 'Lanche ilustrativo da vitrine provisória.', 2990, 'active', 1, NULL, 'Baca Burger'),
   ('passa', 'lanches', 'Passa Burger', 'Lanche ilustrativo da vitrine provisória.', 2990, 'active', 2, NULL, 'Passa Burger'),
@@ -154,7 +154,7 @@ ON CONFLICT (id) DO UPDATE SET
   category_id = EXCLUDED.category_id,
   name = EXCLUDED.name,
   description = EXCLUDED.description,
-  price_cents = EXCLUDED.price_cents,
+  -- Preserva preços definidos pela administração.
   status = EXCLUDED.status,
   display_order = EXCLUDED.display_order,
   image_alt = EXCLUDED.image_alt;
@@ -166,14 +166,17 @@ INSERT INTO public.delivery_zones (id, max_radius_km, fee_cents, description, ac
   ('zone-3', 10.00, 1200, 'Raio de 6.01 km até 10 km (Maricá expandido)', true)
 ON CONFLICT (id) DO NOTHING;
 
--- 11) updated_at + índices
+-- 11) updated_at + índices (search_path fixo)
 CREATE OR REPLACE FUNCTION public.handle_updated_at()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $$
 BEGIN
   NEW.updated_at = timezone('utc'::text, now());
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$;
 
 DROP TRIGGER IF EXISTS trigger_categories_updated_at ON public.categories;
 CREATE TRIGGER trigger_categories_updated_at
@@ -197,7 +200,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_status ON public.orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_order_items_order_id ON public.order_items(order_id);
 
--- 12) RPC create_order
+-- 12) RPC create_order (corpo idêntico ao remoto validado; search_path fixo)
 CREATE OR REPLACE FUNCTION public.create_order(payload jsonb)
 RETURNS jsonb
 LANGUAGE plpgsql
