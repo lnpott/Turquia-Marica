@@ -1,6 +1,7 @@
 -- Migration: align product seed with src/data/menu.js IDs
 -- Preço provisório R$ 29,90. image_url permanece NULL até fotos oficiais.
 -- Idempotente.
+-- Regra: nunca sobrescrever price_cents administrado no painel.
 
 INSERT INTO public.categories (id, name, status, display_order) VALUES
   ('combos', 'Combos', 'active', 1),
@@ -27,7 +28,7 @@ ON CONFLICT (id) DO UPDATE SET
   category_id = EXCLUDED.category_id,
   name = EXCLUDED.name,
   description = EXCLUDED.description,
-  price_cents = EXCLUDED.price_cents,
+  -- Preserva price_cents administrado no banco (não usa EXCLUDED.price_cents).
   status = EXCLUDED.status,
   display_order = EXCLUDED.display_order,
   image_alt = EXCLUDED.image_alt;
