@@ -146,3 +146,41 @@ Nenhuma ação de restauração, alteração de segredo, escrita no banco ou ped
 3. Alinhar Node runtime entre Vercel, package.json e CI após validar dependências.
 
 A verificação HTTP 200 da SPA não deve ser usada como prova de funcionamento da API.
+
+
+## Atualização operacional pós-merge — 04/12/2026 (BRT)
+
+Esta seção prevalece sobre as atualizações anteriores desta página.
+
+### Estado confirmado
+- GitHub main no merge commit da PR #73: `58ccada38fa01996cd1dd94dba80c7dbcd23c51b`.
+- PR #73 integrada. Quality run #203 (`47460655983`) passou, incluindo `npm ci`, `npm run check`, Chromium e E2E.
+- PR #66 continua aberta em draft e `mergeable=false`; não integrada. As correções candidatas de seed e checkout ainda não estão na main.
+- Vercel produção: deployment `dpl_Bk78CbjzRag7stjnmw4FUybChdNM`, `READY`, branch `main`, commit do merge #73.
+- Build Vercel concluiu. `package.json` exige Node 22.x e o log confirma que essa versão prevalece sobre o setting 24.x do projeto. Há warning de chunk size.
+- Runtime logs de produção consultados nos últimos 50 minutos não retornaram erros/fatais. Isso não é auditoria histórica de sete dias.
+- Variáveis principais presentes em Production, Preview e Development sem leitura de valores. Google Maps/Places presentes em Production e Preview; comentários identificam chaves como demonstração. Verificar restrições, quota e billing antes do lançamento.
+
+### Supabase: bloqueio atualizado
+- Projeto `turquia-lanches` (`sxpsewnfgpkppqivzvcc`), PostgreSQL 17.12, está em `COMING_UP`, não `ACTIVE_HEALTHY`.
+- `list_tables` falhou. Checks de segurança, performance e health estão indisponíveis enquanto o projeto não está ativo.
+- `list_migrations` retornou vazio durante `COMING_UP`; não interpretar isso como histórico remoto vazio.
+- Schema, dados, preços, pedidos, RLS, policies, grants, RPC, índices e histórico de migrations continuam não verificados.
+- Não restaurar, aplicar SQL, migration, seed, `db push`, `migration repair` nem criar pedidos enquanto não houver acesso estável e reconciliação read-only.
+
+### Riscos de código confirmados
+1. `price_cents = EXCLUDED.price_cents` permanece na migration `20261128120000_align_products_menu_seed.sql` e no script `supabase/scripts/apply_remote_full.sql`. Não reaplicar seed: pode sobrescrever preço administrativo.
+2. `useCatalog.js` pode usar menu local provisório a R$ 29,90 quando o catálogo remoto falha, expira ou vem vazio.
+3. `CheckoutPage.jsx` não bloqueia explicitamente o indicador `provisional`; o estado local pode continuar `ready`. Checkout deve ser bloqueado até confirmação de catálogo/preços remotos.
+4. `/api/health` não tem handler JSON; `vercel.json` possui rewrite genérico para a SPA. HTTP 200 da SPA não é health check.
+5. Configuração Node Vercel 24.x é sobreposta por `engines.node=22.x`; build efetivo está usando 22.x.
+
+### Próximas ações, nesta ordem
+1. Aguardar/confirmar estado `ACTIVE_HEALTHY` do Supabase.
+2. Fazer auditoria read-only do banco e reconciliar histórico remoto antes de qualquer escrita.
+3. Atualizar PR #66 sobre a main atual, corrigir seed em todos os caminhos, bloquear checkout provisório e corrigir testes E2E sem enfraquecê-los.
+4. Implementar health check JSON real com teste automatizado.
+5. Validar configuração e chaves Google Maps/Places de produção.
+6. Só depois, validar admin, idempotência e pedidos em ambiente controlado; pedido real exige autorização operacional.
+
+Nenhuma alteração em banco, preço, pedido, segredo, variável Vercel ou código funcional foi executada nesta atualização.
