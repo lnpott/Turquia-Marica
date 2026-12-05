@@ -300,3 +300,12 @@ A PR #66 contém proposta de hardening que revoga grants públicos, recria polic
 8. Testar em staging, inclusive tentativa de TRUNCATE como anon/authenticated, antes de qualquer mudança de produção.
 
 Nenhum GRANT/REVOKE, DDL, migration, seed, alteração de preço, pedido, segredo ou variável Vercel foi executado. O único pedido existente foi contado sem acessar dados pessoais.
+
+
+### Confirmação adicional de privilégios efetivos — 04/12/2026 (BRT)
+- `has_schema_privilege`: anon e authenticated têm USAGE em public, sem CREATE.
+- `has_table_privilege` confirmou TRUNCATE=true para anon e authenticated em cada uma das sete tabelas. Não foi feita tentativa de TRUNCATE.
+- As sete tabelas atuais são de propriedade de postgres. Default ACLs consultadas também mostram privilégios amplos para objetos criados por postgres e supabase_admin; a migration candidata da PR #66 revoga defaults de postgres, mas não trata supabase_admin.
+- `orders_order_number_seq` concede USAGE, SELECT e UPDATE a anon/authenticated.
+- Categorias: 4 active e 1 construction. Products: 18 ativos, 9 com image_url e 9 sem image_url; o frontend usa imagens locais como fallback.
+- O script `supabase/scripts/apply_remote_full.sql` redefine `public.handle_updated_at()` sem fixar search_path. Se executado depois de uma correção, pode reintroduzir o finding. Não executar o script atual.
