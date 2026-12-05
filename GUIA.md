@@ -28,7 +28,7 @@ A Turquia Lanches possui um site institucional e uma vitrine de cardápio. A dir
 - Vite 8.
 - Tailwind CSS 3.
 - Node.js `22.x` em `package.json` (`engines`) e `.nvmrc`.
-- Supabase PostgreSQL (projeto dedicado `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, região `sa-east-1`). Estado mais recente consultado em 04/12/2026: `COMING_UP`; não está `ACTIVE_HEALTHY`, portanto o schema remoto não foi reconfirmado.
+- Supabase PostgreSQL (projeto dedicado `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, região `sa-east-1`). Estado mais recente consultado em 04/12/2026: `ACTIVE_HEALTHY`; a auditoria read-only reconfirmou schema e dados e encontrou grants públicos excessivos, inclusive `TRUNCATE`. Ver atualização pós-merge.
 - Vercel para hospedagem, funções server-side e variáveis de ambiente (projeto `turquia-marica`).
 - Vitest para testes unitários.
 - Playwright para testes E2E.
@@ -51,9 +51,9 @@ npm run audit:demo-leak
 
 ### Banco de dados e infraestrutura Supabase
 
-- Projeto Supabase dedicado: `turquia-lanches` (ref `sxpsewnfgpkppqivzvcc`), região `sa-east-1`, PostgreSQL 17.12. O status atual consultado é `COMING_UP`; não afirmar que está ativo nem que o schema remoto está disponível.
+- Projeto Supabase dedicado: `turquia-lanches` (ref `sxpsewnfgpkppqivzvcc`), região `sa-east-1`, PostgreSQL 17.12. O status atual consultado é `ACTIVE_HEALTHY`. A estrutura remota foi lida, mas apresenta findings críticos de grants/RLS e drift de migrations; ver atualização pós-merge.
 - Migrations versionadas no repositório: `20261121205545_init_schema.sql`, `20261121211412_delivery_zones_and_triggers.sql`, `20261122214600_create_order_rpc.sql`, `20261123024500_create_order_grants.sql` e `20261128120000_align_products_menu_seed.sql`. Isso é inventário local, não prova de aplicação remota.
-- O estado remoto de tabelas, RLS, policies, grants, funções, dados e histórico de migrations permanece não verificado porque o projeto não está `ACTIVE_HEALTHY`.
+- O estado remoto foi consultado em 04/12; RLS está habilitado nas sete tabelas, mas anon/authenticated têm grants excessivos, inclusive TRUNCATE. O histórico de migrations diverge dos arquivos locais.
 - Variáveis de ambiente configuradas no projeto Vercel (`turquia-marica`) nos ambientes Production, Preview e Development:
   - `VITE_SUPABASE_URL`
   - `VITE_SUPABASE_ANON_KEY`
@@ -224,3 +224,19 @@ Depois da confirmação de persistência:
 - A PR #66 permanece aberta em draft e `mergeable=false`; suas correções de seed/checkout não estão na main.
 
 O deployment READY e o CI verde validam build/testes de código, não integração remota com Supabase, catálogo, admin ou criação de pedidos. Nenhuma alteração de banco, preço, pedido, segredo ou variável foi executada nesta verificação.
+
+
+## 8. Auditoria read-only do Supabase — 04/12/2026 (BRT)
+
+- Supabase retornou a `ACTIVE_HEALTHY`; PostgreSQL 17.12.
+- Sete tabelas públicas com RLS habilitado: categories, products, product_option_groups, product_options, delivery_zones, orders e order_items.
+- Dados observados sem ler PII: 5 categorias, 18 produtos ativos, 0 grupos/opções, 3 zonas ativas, 1 pedido pendente e 1 item. Os 18 produtos estão em R$ 14,12 (1412 centavos), valor fictício de teste, não comercial.
+- **Achado crítico:** anon e authenticated possuem SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES e TRIGGER nas sete tabelas. TRUNCATE não é filtrado por RLS; portanto, os grants permitem truncar tabelas mesmo com RLS ativo. Não liberar acesso público/lançamento até remover e validar esses privilégios.
+- Default privileges também concedem privilégios amplos a anon/authenticated para objetos criados por postgres e supabase_admin. A sequence orders_order_number_seq concede USAGE/SELECT/UPDATE aos papéis públicos.
+- Policies atuais: cinco SELECT; categories/products/product_option_groups/product_options usam `true`, delivery_zones usa `active=true`; orders/order_items não têm policies.
+- create_order(jsonb): SECURITY DEFINER, owner postgres, search_path fixado em public, EXECUTE apenas para service_role. handle_updated_at(): search_path mutável (`proconfig=null`), EXECUTE público.
+- Drift de migrations: remoto registra create_order_rpc em 20261122220703, fix_handle_updated_at_search_path em 20261122220715 e create_order_grants em 20261128055419; main local usa timestamps diferentes para create_order_rpc/grants, não contém a migration de fix e contém align_products_menu_seed que não consta no histórico remoto.
+- Advisors: 1 warning search_path; 2 info RLS sem policy; 2 FKs sem índice; 6 índices unused (não remover apenas por esse sinal em banco com baixo tráfego).
+- A migration PR #66 propõe hardening, mas está draft, stale e mergeable=false; além disso, seu default privilege fix cobre postgres, enquanto o remoto também mostra ACLs de supabase_admin. Exige atualização/revisão antes de qualquer aplicação.
+
+Nenhuma escrita foi realizada. A auditoria completa está em `documentacao/AUDITORIA-2026-12-04.md`.
