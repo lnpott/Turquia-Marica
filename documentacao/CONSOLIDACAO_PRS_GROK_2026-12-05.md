@@ -157,3 +157,22 @@ Esta auditoria consultou metadados/diffs/commits/comentários/check-runs dos PRs
 
 ## Registro no Supabase
 Notebook persistente de auditoria e consultas somente leitura: https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01def04a-0eae-4495-8775-803de1cf979c
+
+
+## 9. Adendo de execução — 06/12/2026
+
+Este adendo atualiza as decisões históricas acima com a execução autorizada em 06/12/2026.
+
+- PR #88 (fix/grok-audit-remediation-2026-12-06) reúne a integração da aplicação GROK-03 e a remediação de segurança.
+- A migration de hardening foi aplicada no Supabase como versão 20261206192526 / grok_audit_hardening_20261206160000.
+- Privilégios públicos de escrita/TRUNCATE foram revogados nas oito tabelas; leitura pública limitada a catálogo ativo e zonas ativas; sequence pública revogada.
+- create_order agora fixa search_path vazio; handle_updated_at fixa search_path=pg_catalog; EXECUTE público removido.
+- Índice da FK product_option_groups.product_id criado.
+- Default ACLs do proprietário postgres corrigidos. O executor não tem membership em supabase_admin; os default ACLs desse proprietário permanecem como pendência administrativa e não foram alterados por elevação de privilégio.
+- CI #248 passou em npm run check e npm run test:e2e; preview Vercel READY e smoke tests /api/health 200 e /api/admin 401 sem token.
+- A aplicação preserva e exibe snapshots na API, admin, confirmação e WhatsApp. Pedidos antigos sem snapshots permanecem compatíveis.
+- Baseline de dados preservado: 5 categorias, 18 produtos, 3 zonas, 1 pedido, 1 item, 0 grupos/opções/snapshots.
+- A branch Supabase main continua MIGRATIONS_FAILED; produção permanece ACTIVE_HEALTHY. Nenhum reset/repair foi executado.
+- Nenhum preço, pedido histórico, seed, grupo/opção ou recurso pago foi criado/modificado.
+
+Status atualizado: hardening do schema aplicado e verificado; integração da aplicação em PR #88; merge/deploy de produção aguardando validação final da PR.
