@@ -48,9 +48,9 @@ export function buildOrderWhatsAppUrl({
         const price = Number.isFinite(Number(total)) ? ` (${formatCents(Number(total))})` : ''
         return `  + ${quantity}x ${optionName}${price}`
       }) : []
-      return [productLine, ...optionLines].join('\\n')
+      return [productLine, ...optionLines].join('\n')
     })
-    .join('\\n')
+    .join('\n')
 
   const message = [
     `*NOVO PEDIDO #${orderNumber} — TURQUIA LANCHES*`,
