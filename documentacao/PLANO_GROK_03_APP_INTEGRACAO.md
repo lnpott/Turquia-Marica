@@ -3,7 +3,7 @@
 **Data:** 06/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
 **Base:** `main` pós-merge do PR #87 (migration GROK-03 versionada)  
-**Status:** implementação concluída na PR #88; migration aplicada e verificada; merge/deploy pendentes  
+**Status:** PR #88 merged; migration aplicada e verificada; aplicação publicada e smoke test de produção aprovado  
 **Custo autorizado:** R$ 0 / US$ 0
 
 > Este documento refina e operacionaliza o próximo passo declarado na seção 13 de `PLANO_GROK_IMPLEMENTACAO.md` e na consolidação `CONSOLIDACAO_PRS_GROK_2026-12-05.md`.  
@@ -254,4 +254,11 @@ Motivo: a API é o contrato; confirmação/WhatsApp dependem dela; admin é leit
 - Performance: índice da FK criado; advisor não aponta FK sem índice. Índices unused permanecem como INFO e não foram removidos.
 - Dados: contagens preservadas (5 categorias, 18 produtos, 3 zonas, 1 pedido, 1 item, 0 grupos/opções/snapshots).
 - Vercel Preview: build READY; /api/health HTTP 200; /api/admin sem token HTTP 401 esperado.
-- Pendências: default ACL do role supabase_admin; branch Supabase main continua MIGRATIONS_FAILED apesar do projeto principal ACTIVE_HEALTHY; merge e deploy de produção.
+- Pendências: default ACL do role supabase_admin; branch Supabase main continua MIGRATIONS_FAILED apesar do projeto principal ACTIVE_HEALTHY.
+
+
+### Fechamento da entrega — 06/12/2026
+- PR #88 merged por squash em commit `fe6611dbc5613cd54637d7eac7ba8c8e6a563e0e`.
+- Vercel Production READY para esse commit.
+- `/api/health` HTTP 200; `/api/admin` sem token HTTP 401 esperado.
+- CI final #253 passou em `npm run check` e `npm run test:e2e`.
