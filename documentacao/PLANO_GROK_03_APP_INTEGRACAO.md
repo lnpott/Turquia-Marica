@@ -262,3 +262,14 @@ Motivo: a API é o contrato; confirmação/WhatsApp dependem dela; admin é leit
 - Vercel Production READY para esse commit.
 - `/api/health` HTTP 200; `/api/admin` sem token HTTP 401 esperado.
 - CI final #253 passou em `npm run check` e `npm run test:e2e`.
+
+
+## 12. Correção complementar pós-merge — PR #89 / PR #90 (06/12/2026)
+
+A revisão da PR #89 identificou que a RPC inclui `unit_price_cents`, mas não `total_price_cents` no JSON de snapshots da criação inicial. O total é persistido corretamente em `order_item_options` e aparece no replay. A API agora deriva o total da multiplicação de preço unitário em centavos por quantidade quando o campo não vem na resposta inicial, mantendo prioridade para um total explícito.
+
+- Branch: `fix/grok-option-snapshot-totals-2026-12-06`, criada a partir da `main`.
+- Arquivos: `api/orders.js` e `tests/grok-03-order-snapshots.test.js`.
+- Sem migration, sem escrita no banco e sem pedido de teste.
+- PR #89 é duplicada da #88, pois reutiliza a branch já integrada e apresenta histórico divergente; não mesclar.
+- A correção será validada em CI e Preview na PR #90.

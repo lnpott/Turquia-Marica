@@ -100,3 +100,24 @@
 ## 8. Encerramento
 
 PR #88 integrada em main; aplicação publicada e verificada em produção. Pendências remanescentes não bloqueantes para esta entrega: default ACL de supabase_admin (exige sessão administrativa com membership/superuser) e status MIGRATIONS_FAILED da branch de desenvolvimento Supabase, sem impacto no projeto principal ACTIVE_HEALTHY. Nenhum recurso pago, pedido real ou alteração de dados comerciais foi criado.
+
+
+## 9. Revisão da PR #89 e correção complementar — 06/12/2026
+
+### Resultado da auditoria da PR #89
+- PR #89 foi aberta contra `main` reutilizando `fix/grok-audit-remediation-2026-12-06`, branch já usada pela PR #88.
+- A comparação reportou histórico divergente: 24 commits à frente, 6 atrás, merge base `137ac6a5`; GitHub marcou a PR como `mergeable=false`.
+- Os arquivos de runtime da PR #89 já estão presentes em `main` após o merge da #88. A PR não representa uma nova entrega independente e não deve ser mesclada novamente.
+- A revisão Codex encontrou um bug P2 real em `api/orders.js`: na criação inicial, a RPC `create_order` devolve cada `option_snapshot` com `unit_price_cents`, mas sem `total_price_cents`. O normalizador devolvia `null`, embora a função persista o total corretamente em `order_item_options`. No replay, o total já é lido da tabela.
+
+### Correção complementar
+- Nova branch baseada na `main`: `fix/grok-option-snapshot-totals-2026-12-06`.
+- `api/orders.js`: quando a RPC não fornece o total, a API calcula `unitPriceCents × quantity` em centavos, somente com inteiros seguros. Se a RPC fornecer total explícito, ele tem precedência.
+- `tests/grok-03-order-snapshots.test.js`: adicionado caso cobrindo snapshot novo sem `total_price_cents`, com quantidade maior que 1.
+- Nenhuma migration ou escrita no Supabase foi necessária: a inspeção da função e das colunas confirmou que o total já é persistido na tabela de snapshots.
+- Nenhum pedido foi criado para testar; nenhum preço, produto, zona ou pedido histórico foi alterado.
+
+### Validação e estado
+- CI e Preview da nova branch: aguardando execução.
+- PR #90: será usada para a correção isolada, evitando mesclar novamente o conteúdo já integrado pela #88.
+- PR #89: duplicada e não mergeável; será encerrada como superseded após a publicação da correção isolada.

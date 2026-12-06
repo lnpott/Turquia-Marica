@@ -121,13 +121,25 @@ export function normalizeOrderItem(item = {}) {
     unitPriceCents: item.unit_price_cents ?? item.unitPriceCents ?? null,
     lineCents: item.total_price_cents ?? item.lineCents ?? item.line_total_cents ?? null,
     selectedOptions: item.selected_options ?? item.selectedOptions ?? [],
-    optionSnapshots: Array.isArray(snapshots) ? snapshots.map((option) => ({
-      optionId: option.option_id ?? option.optionId ?? null,
-      optionName: option.option_name ?? option.optionName ?? option.name ?? 'Opcional',
-      unitPriceCents: option.unit_price_cents ?? option.unitPriceCents ?? null,
-      quantity: option.quantity ?? item.quantity ?? 1,
-      totalPriceCents: option.total_price_cents ?? option.totalPriceCents ?? null,
-    })) : [],
+    optionSnapshots: Array.isArray(snapshots) ? snapshots.map((option) => {
+      const unitPriceCents = option.unit_price_cents ?? option.unitPriceCents ?? null
+      const quantity = option.quantity ?? item.quantity ?? 1
+      const explicitTotal = option.total_price_cents ?? option.totalPriceCents ?? null
+      const normalizedUnitPrice = unitPriceCents == null ? null : Number(unitPriceCents)
+      const normalizedQuantity = Number(quantity)
+      const derivedTotal = Number.isSafeInteger(normalizedUnitPrice)
+        && Number.isSafeInteger(normalizedQuantity)
+        ? normalizedUnitPrice * normalizedQuantity
+        : null
+
+      return {
+        optionId: option.option_id ?? option.optionId ?? null,
+        optionName: option.option_name ?? option.optionName ?? option.name ?? 'Opcional',
+        unitPriceCents,
+        quantity,
+        totalPriceCents: explicitTotal ?? derivedTotal,
+      }
+    }) : [],
   }
 }
 

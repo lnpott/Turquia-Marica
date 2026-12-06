@@ -18,7 +18,7 @@ Produção: https://turquia-marica.vercel.app/
 | GROK-00 / GROK-01 | Concluídos no escopo documentado |
 | GROK-02 | **Hardening aplicado** — privilégios públicos revogados, policies filtradas, search_path fixo; default ACL de supabase_admin ainda requer acesso administrativo |
 | GROK-03 banco | Migration `20261205203942` aplicada e versionada em `main` (PR #85/#87) |
-| GROK-03 app | **Integrado e publicado** — PR #88 merged; Vercel Production READY em `fe6611d` |
+| GROK-03 app | **Integrado e publicado** — PR #88 merged; correção complementar de total de opcionais em PR #90; PR #89 é duplicada e não deve ser mesclada |
 | GROK-04+ | Não iniciados |
 
 - Supabase `turquia-lanches` (`sxpsewnfgpkppqivzvcc`): `ACTIVE_HEALTHY`, sa-east-1.
@@ -64,3 +64,11 @@ Fora de escopo: seed, preço comercial, pedido real em produção, custo extra. 
 **Execução atual:** `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
 
 **Regra central: contexto orienta; evidência decide.**
+
+
+## Complemento operacional — revisão PR #89 (06/12/2026)
+
+- PR #89 reutilizou a branch já integrada pela #88 e tem histórico divergente; não mesclar.
+- Achado P2: snapshots da criação inicial omitem total no JSON retornado pela RPC, embora o total seja persistido no banco.
+- Correção isolada em `fix/grok-option-snapshot-totals-2026-12-06`: derivar o total em centavos no normalizador quando ausente, preservando total explícito; teste unitário para quantidade > 1.
+- A correção não requer DDL nem alteração de dados. Ver `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
