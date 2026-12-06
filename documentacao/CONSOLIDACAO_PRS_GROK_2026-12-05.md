@@ -176,3 +176,13 @@ Este adendo atualiza as decisões históricas acima com a execução autorizada 
 - Nenhum preço, pedido histórico, seed, grupo/opção ou recurso pago foi criado/modificado.
 
 Status atualizado: hardening do schema aplicado e verificado; PR #88 merged por squash em `fe6611d`; Vercel Production READY e smoke tests aprovados.
+
+
+## 10. Adendo — PR #89 auditada, correção #90 integrada — 06/12/2026
+
+- PR #89 reutilizava a branch da PR #88, continha histórico divergente e não oferecia alteração runtime nova a integrar. Foi fechada como duplicada/superseded.
+- O finding P2 do Codex era válido: na criação inicial, `create_order` omitia `total_price_cents` do JSON de `option_snapshots`, embora o banco persistisse o total.
+- PR #90 corrigiu a normalização na API, preservando total explícito e derivando o total quando ausente; teste unitário para quantidade 3 foi incluído.
+- PR #90 merged por squash em `8c08795d45f9f2c0b651de4ed146b8d63d35708a`.
+- CI #260 e #261 passaram; Codex review sem findings; Vercel Preview e Production READY; smoke tests `/api/health` 200 e `/api/admin` sem token 401.
+- Nenhuma migration, escrita no banco, pedido de teste, seed ou alteração comercial/histórica.
