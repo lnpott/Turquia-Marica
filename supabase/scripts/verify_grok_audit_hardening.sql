@@ -38,3 +38,14 @@ WHERE schemaname = 'public'
 ORDER BY tablename, policyname;
 
 SELECT to_regclass('public.idx_product_option_groups_product_id') AS product_option_groups_product_id_index;
+
+-- Default ACLs by object owner. A remaining anon/authenticated grant under
+-- supabase_admin is an administrative follow-up if the executor lacks membership.
+SELECT
+  d.defaclrole::regrole AS owner_role,
+  d.defaclobjtype AS object_type,
+  d.defaclacl AS default_acl
+FROM pg_default_acl d
+LEFT JOIN pg_namespace n ON n.oid = d.defaclnamespace
+WHERE n.nspname = 'public'
+ORDER BY owner_role, object_type;
