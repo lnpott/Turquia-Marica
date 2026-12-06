@@ -18,7 +18,7 @@ Produção: https://turquia-marica.vercel.app/
 | GROK-00 / GROK-01 | Concluídos no escopo documentado |
 | GROK-02 | **Hardening aplicado** — privilégios públicos revogados, policies filtradas, search_path fixo; default ACL de supabase_admin ainda requer acesso administrativo |
 | GROK-03 banco | Migration `20261205203942` aplicada e versionada em `main` (PR #85/#87) |
-| GROK-03 app | **Implementado na PR #88** — snapshots em API/admin/confirmação/WhatsApp; aguardando merge/deploy |
+| GROK-03 app | **Integrado e publicado** — PR #88 merged; Vercel Production READY em `fe6611d` |
 | GROK-04+ | Não iniciados |
 
 - Supabase `turquia-lanches` (`sxpsewnfgpkppqivzvcc`): `ACTIVE_HEALTHY`, sa-east-1.
