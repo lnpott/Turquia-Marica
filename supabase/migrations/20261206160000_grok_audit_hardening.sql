@@ -23,18 +23,7 @@ GRANT SELECT ON TABLE
   public.delivery_zones
 TO anon, authenticated;
 
--- Preserve the server-side service role workflow explicitly.
-GRANT SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLE
-  public.categories,
-  public.products,
-  public.product_option_groups,
-  public.product_options,
-  public.delivery_zones,
-  public.orders,
-  public.order_items,
-  public.order_item_options
-TO service_role;
-
+-- Existing service_role grants are preserved; no additional broad grants are added.
 DROP POLICY IF EXISTS "Permitir leitura publica de categorias ativas" ON public.categories;
 CREATE POLICY "Permitir leitura publica de categorias ativas"
   ON public.categories FOR SELECT TO anon, authenticated
@@ -88,7 +77,7 @@ CREATE POLICY "Permitir leitura publica de zonas de entrega"
 
 -- Orders and their line/snapshot tables remain inaccessible directly to public roles.
 REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated, PUBLIC;
-GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public TO service_role;
+-- Existing service_role sequence privileges are preserved without widening them.
 
 REVOKE ALL PRIVILEGES ON FUNCTION public.create_order(jsonb) FROM anon, authenticated, PUBLIC;
 GRANT EXECUTE ON FUNCTION public.create_order(jsonb) TO service_role;
@@ -108,12 +97,6 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON SEQUENCES FROM anon, authenticated, PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  GRANT ALL ON TABLES TO service_role;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  GRANT ALL ON SEQUENCES TO service_role;
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-  GRANT EXECUTE ON FUNCTIONS TO service_role;
 
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE ALL ON TABLES FROM anon, authenticated, PUBLIC;
@@ -121,11 +104,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE ALL ON SEQUENCES FROM anon, authenticated, PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated, PUBLIC;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  GRANT ALL ON TABLES TO service_role;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  GRANT ALL ON SEQUENCES TO service_role;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
-  GRANT EXECUTE ON FUNCTIONS TO service_role;
 
 COMMIT;
