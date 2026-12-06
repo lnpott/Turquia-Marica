@@ -271,3 +271,12 @@ GROK-00 e GROK-01 foram concluídos no escopo read-only. GROK-02 está bloqueado
 - CI #260 (pré-merge) e #261 (pós-merge) passaram em `npm run check` e `npm run test:e2e`; Codex review sem findings.
 - Vercel Production READY no commit `8c08795`; `/api/health` HTTP 200 e `/api/admin` sem token HTTP 401.
 - Nenhuma migration, escrita no Supabase, pedido de teste, seed ou alteração de preço/histórico foi executada.
+
+
+## 11. Estado confirmado de segurança Supabase — 06/12/2026 (BRT)
+
+A migration `20261206192526_grok_audit_hardening_20261206160000` já está aplicada no projeto remoto. A auditoria read-only posterior confirmou que anon/authenticated não têm INSERT/UPDATE/DELETE/TRUNCATE nas tabelas de negócio e não leem diretamente as tabelas de pedidos. A leitura pública é limitada às cinco tabelas necessárias ao catálogo/zonas, com policies que filtram status ativo. A função `create_order(jsonb)` usa `SECURITY DEFINER` com `search_path=''` e EXECUTE restrito a `service_role`; `handle_updated_at()` usa `search_path=pg_catalog`.
+
+As tabelas de pedidos permanecem com RLS sem policies por decisão arquitetural: acesso somente pelo backend. Não adicionar policies abertas para eliminar os avisos INFO do advisor.
+
+Default privileges do proprietário `postgres` em `public` estão restritos. Continua pendente a ACL padrão do proprietário `supabase_admin` em `public`, que inclui papéis públicos. A sessão atual não tem membership administrativo; não tentar elevar privilégios. A branch de desenvolvimento Supabase continua `MIGRATIONS_FAILED`; produção está `ACTIVE_HEALTHY`. Consulte `TURQUIA_AI_CONTEXT.md` e a seção 11 de `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md` para evidências e limitações.
