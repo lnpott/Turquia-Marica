@@ -68,7 +68,9 @@ Fora de escopo: seed, preço comercial, pedido real em produção, custo extra. 
 
 ## Complemento operacional — revisão PR #89 (06/12/2026)
 
-- PR #89 reutilizou a branch já integrada pela #88 e tem histórico divergente; não mesclar.
+- PR #89 reutilizou a branch já integrada pela #88, apresentou histórico divergente e foi fechada como duplicada/superseded.
 - Achado P2: snapshots da criação inicial omitem total no JSON retornado pela RPC, embora o total seja persistido no banco.
-- Correção isolada em `fix/grok-option-snapshot-totals-2026-12-06`: derivar o total em centavos no normalizador quando ausente, preservando total explícito; teste unitário para quantidade > 1.
+- Correção isolada na PR #90, merged em `8c08795`: derivar o total em centavos no normalizador quando ausente, preservando total explícito; teste unitário para quantidade > 1.
 - A correção não requer DDL nem alteração de dados. Ver `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
+
+- CI #260 e #261 aprovados; Codex review da PR #90 sem findings; Preview e Production Vercel READY; smoke tests `/api/health` 200 e `/api/admin` sem token 401.
