@@ -90,7 +90,7 @@ ALTER FUNCTION public.handle_updated_at() SET search_path = pg_catalog;
 CREATE INDEX IF NOT EXISTS idx_product_option_groups_product_id
   ON public.product_option_groups(product_id);
 
--- Future objects created by either migration owner must not become public by default.
+-- Future objects created by postgres must not become public by default.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE ALL ON TABLES FROM anon, authenticated, PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
