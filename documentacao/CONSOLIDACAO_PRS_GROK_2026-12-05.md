@@ -175,4 +175,4 @@ Este adendo atualiza as decisões históricas acima com a execução autorizada 
 - A branch Supabase main continua MIGRATIONS_FAILED; produção permanece ACTIVE_HEALTHY. Nenhum reset/repair foi executado.
 - Nenhum preço, pedido histórico, seed, grupo/opção ou recurso pago foi criado/modificado.
 
-Status atualizado: hardening do schema aplicado e verificado; integração da aplicação em PR #88; merge/deploy de produção aguardando validação final da PR.
+Status atualizado: hardening do schema aplicado e verificado; PR #88 merged por squash em `fe6611d`; Vercel Production READY e smoke tests aprovados.
