@@ -261,3 +261,13 @@ Default ACLs amplas persistem para postgres e supabase_admin. A sequence orders_
 Histórico remoto e migrations locais continuam divergentes. O histórico remoto registra fix_handle_updated_at_search_path, mas a função atual continua sem search_path fixo. O inventário read-only não incluiu conteúdo SQL remoto, portanto o diff textual integral segue pendente.
 
 GROK-00 e GROK-01 foram concluídos no escopo read-only. GROK-02 está bloqueado até staging isolado, revisão da migration candidata e autorização explícita. Nenhuma escrita foi feita no banco; a migration 20261205120000_harden_public_privileges.sql continua não aplicada.
+
+
+## 10. Atualização pós-PR #89 — 06/12/2026
+
+- PR #88 permanece integrada; a revisão da PR #89 identificou que snapshots de opcionais na resposta inicial da RPC não traziam `total_price_cents`, embora o valor fosse persistido em `order_item_options`.
+- A correção foi integrada pela PR #90 (`8c08795d45f9f2c0b651de4ed146b8d63d35708a`): a API deriva o total em centavos quando ausente, preservando valores explícitos. Teste unitário cobre preço 175 centavos × quantidade 3 = 525 centavos.
+- PR #89 foi fechada como duplicada/superseded, pois reutilizava a branch já integrada pela #88.
+- CI #260 (pré-merge) e #261 (pós-merge) passaram em `npm run check` e `npm run test:e2e`; Codex review sem findings.
+- Vercel Production READY no commit `8c08795`; `/api/health` HTTP 200 e `/api/admin` sem token HTTP 401.
+- Nenhuma migration, escrita no Supabase, pedido de teste, seed ou alteração de preço/histórico foi executada.
