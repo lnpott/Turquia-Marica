@@ -47,6 +47,27 @@ describe('GROK-03 order option snapshots', () => {
     })
   })
 
+  it('derives option totals for fresh RPC snapshots that omit total_price_cents', () => {
+    const item = normalizeOrderItem({
+      product_id: 'combo-1',
+      product_name: 'Combo Turquia',
+      quantity: 3,
+      option_snapshots: [{
+        option_id: 'opt-bacon',
+        option_name: 'Bacon extra',
+        unit_price_cents: 175,
+      }],
+    })
+
+    expect(item.optionSnapshots).toEqual([{
+      optionId: 'opt-bacon',
+      optionName: 'Bacon extra',
+      unitPriceCents: 175,
+      quantity: 3,
+      totalPriceCents: 525,
+    }])
+  })
+
   it('keeps legacy order items valid with an empty snapshot list', () => {
     expect(normalizeOrderItem({
       product_id: 'combo-1',
