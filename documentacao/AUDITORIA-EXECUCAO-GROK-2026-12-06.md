@@ -118,6 +118,18 @@ PR #88 integrada em main; aplicação publicada e verificada em produção. Pend
 - Nenhum pedido foi criado para testar; nenhum preço, produto, zona ou pedido histórico foi alterado.
 
 ### Validação e estado
-- CI e Preview da nova branch: aguardando execução.
-- PR #90: será usada para a correção isolada, evitando mesclar novamente o conteúdo já integrado pela #88.
-- PR #89: duplicada e não mergeável; será encerrada como superseded após a publicação da correção isolada.
+- CI #260 (PR) e #261 (push pós-merge): sucesso em `npm ci`, `npm run check` e `npm run test:e2e`.
+- Preview Vercel READY; `/api/health` HTTP 200 e `/api/admin` sem token HTTP 401 esperado.
+- PR #90 merged por squash em `8c08795d45f9f2c0b651de4ed146b8d63d35708a`.
+- PR #89 fechada como duplicada/superseded; nenhuma alteração foi reaplicada.
+
+
+## 10. Fechamento da revisão PR #89 — 06/12/2026
+
+- PR #90 integrada por squash em `8c08795d45f9f2c0b651de4ed146b8d63d35708a`.
+- CI Quality #260 (pré-merge) e #261 (pós-merge) concluídos com sucesso; ambos executaram `npm ci`, `npm run check`, instalação do Chromium e `npm run test:e2e`.
+- Codex review da PR #90 concluiu sem findings e sem threads pendentes.
+- Preview Vercel da correção: READY; `/api/health` 200 e `/api/admin` sem token 401.
+- Production deployment `dpl_8NuNxCjWRoaUZJePhyWuxzNa2zrH` READY para o commit `8c08795`; smoke tests de produção: `/api/health` 200 e `/api/admin` sem token 401.
+- PR #89 fechada como duplicada/superseded, pois a branch já havia sido integrada pela #88. Seu único achado novo foi corrigido pela #90.
+- Nenhuma migration ou escrita no Supabase; nenhuma criação de pedido, seed ou alteração comercial/histórica.
