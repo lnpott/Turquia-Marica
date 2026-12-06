@@ -3,7 +3,7 @@
 **Data:** 06/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
 **Base:** `main` pós-merge do PR #87 (migration GROK-03 versionada)  
-**Status:** PR #88 merged; migration aplicada e verificada; aplicação publicada e smoke test de produção aprovado  
+**Status:** PR #88 e correção complementar #90 merged; aplicação publicada e smoke tests de produção aprovados  
 **Custo autorizado:** R$ 0 / US$ 0
 
 > Este documento refina e operacionaliza o próximo passo declarado na seção 13 de `PLANO_GROK_IMPLEMENTACAO.md` e na consolidação `CONSOLIDACAO_PRS_GROK_2026-12-05.md`.  
@@ -272,4 +272,11 @@ A revisão da PR #89 identificou que a RPC inclui `unit_price_cents`, mas não `
 - Arquivos: `api/orders.js` e `tests/grok-03-order-snapshots.test.js`.
 - Sem migration, sem escrita no banco e sem pedido de teste.
 - PR #89 é duplicada da #88, pois reutiliza a branch já integrada e apresenta histórico divergente; não mesclar.
-- A correção será validada em CI e Preview na PR #90.
+- PR #90 merged por squash em `8c08795d45f9f2c0b651de4ed146b8d63d35708a`.
+- CI #260 e #261 aprovados; Codex review sem findings.
+- Preview e Production Vercel READY; `/api/health` 200 e `/api/admin` sem token 401.
+- PR #89 fechada como duplicada/superseded.
+
+
+### Fechamento da correção complementar
+O total ausente do snapshot inicial agora é derivado na API com validação de inteiros seguros. A correção foi integrada pela PR #90 e publicada em produção no commit `8c08795`. Nenhuma migration ou escrita no banco foi necessária.
