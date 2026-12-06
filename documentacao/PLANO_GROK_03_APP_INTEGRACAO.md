@@ -3,7 +3,7 @@
 **Data:** 05/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
 **Base:** `main` pós-merge do PR #87 (migration GROK-03 versionada)  
-**Status:** plano canônico para a próxima branch funcional  
+**Status:** execução em `fix/grok-audit-remediation-2026-12-06`  
 **Custo autorizado:** R$ 0 / US$ 0
 
 > Este documento refina e operacionaliza o próximo passo declarado na seção 13 de `PLANO_GROK_IMPLEMENTACAO.md` e na consolidação `CONSOLIDACAO_PRS_GROK_2026-12-05.md`.  
@@ -50,8 +50,8 @@ https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01
 6. Testes unitários/integrados mínimos dos pontos acima.
 7. Atualização de contexto/plano com evidências.
 
-**Fora de escopo (proibido nesta entrega):**
-- Qualquer migration, GRANT/REVOKE, hardening (GROK-02).
+**Escopo adicional autorizado em 06/12/2026:**
+- Hardening GROK-02 integrado nesta entrega: privilégios mínimos, policies por status, sequence, EXECUTE, `search_path` fixo e índice da FK.
 - Seed ou cadastro de grupo/opção.
 - Alteração de preço, zona, pedido ou item histórico.
 - UI de seleção de opcionais no cardápio (não há dados).
