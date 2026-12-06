@@ -11,14 +11,14 @@ Turquia Lanches — site/catálogo/pedidos da loja em Parque Nanci, Maricá/RJ. 
 
 Produção: https://turquia-marica.vercel.app/
 
-## Estado GROK (05/12/2026)
+## Estado GROK (06/12/2026)
 
 | Lote | Estado |
 |---|---|
 | GROK-00 / GROK-01 | Concluídos no escopo documentado |
-| GROK-02 | **Remediação em execução** — least privilege, policies e search_path |
+| GROK-02 | **Hardening aplicado** — privilégios públicos revogados, policies filtradas, search_path fixo; default ACL de supabase_admin ainda requer acesso administrativo |
 | GROK-03 banco | Migration `20261205203942` aplicada e versionada em `main` (PR #85/#87) |
-| GROK-03 app | **Implementação em execução** — snapshots em API/admin/confirmação/WhatsApp |
+| GROK-03 app | **Implementado na PR #88** — snapshots em API/admin/confirmação/WhatsApp; aguardando merge/deploy |
 | GROK-04+ | Não iniciados |
 
 - Supabase `turquia-lanches` (`sxpsewnfgpkppqivzvcc`): `ACTIVE_HEALTHY`, sa-east-1.
@@ -37,11 +37,11 @@ Escopo da próxima entrega de código:
 4. Checkout — mensagens de erro legíveis.
 5. Testes unitários mínimos.
 
-Branch sugerida: `feat/grok-03-app-integration`.
+Branch executada: `fix/grok-audit-remediation-2026-12-06` (PR #88).
 
 Ordem: API orders → WhatsApp/confirmação → admin → checkout msgs → testes → PR.
 
-Fora de escopo: seed, preço comercial, pedido real em produção, custo extra.
+Fora de escopo: seed, preço comercial, pedido real em produção, custo extra. Migration de hardening aplicada: `20261206192526_grok_audit_hardening_20261206160000`.
 
 ## Documentos de referência imediata
 
