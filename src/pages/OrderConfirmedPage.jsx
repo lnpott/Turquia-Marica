@@ -102,13 +102,27 @@ export default function OrderConfirmedPage() {
             {(order.items || []).map((it, idx) => {
               const amount = lineAmountCents(it)
               return (
-                <li key={idx} className="py-1.5 flex justify-between gap-3">
-                  <span>
-                    {it.quantity}x {it.name || it.product_name || it.item_name_snapshot || 'Item'}
-                  </span>
-                  <span className="font-medium text-on-surface shrink-0">
-                    {amount == null ? '—' : formatCents(amount)}
-                  </span>
+                <li key={idx} className="py-2">
+                  <div className="flex justify-between gap-3">
+                    <span>
+                      {it.quantity}x {it.name || it.product_name || it.item_name_snapshot || 'Item'}
+                    </span>
+                    <span className="font-medium text-on-surface shrink-0">
+                      {amount == null ? '—' : formatCents(amount)}
+                    </span>
+                  </div>
+                  {(it.optionSnapshots || it.option_snapshots || []).map((option, optionIndex) => (
+                    <div key={option.optionId || option.option_id || optionIndex} className="ml-3 mt-1 flex justify-between gap-3 text-xs text-on-surface-variant">
+                      <span>
+                        + {option.quantity ?? it.quantity}x {option.optionName || option.option_name || 'Opcional'}
+                      </span>
+                      <span className="shrink-0">
+                        {Number.isFinite(Number(option.totalPriceCents ?? option.total_price_cents))
+                          ? formatCents(Number(option.totalPriceCents ?? option.total_price_cents))
+                          : '—'}
+                      </span>
+                    </div>
+                  ))}
                 </li>
               )
             })}
