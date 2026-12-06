@@ -83,7 +83,11 @@
 
 - Default ACL de postgres corrigido. O executor conectado como postgres não é superuser e não tem membership em supabase_admin; os default privileges desse proprietário permanecem amplos e exigem sessão administrativa autorizada.
 - Branch Supabase main continua com status MIGRATIONS_FAILED; o projeto de produção permanece ACTIVE_HEALTHY. Não foi executado reset/repair/rebase para mascarar o drift.
-- Merge e deploy de produção ainda pendentes nesta atualização.
+- PR #88 merged por squash em `fe6611dbc5613cd54637d7eac7ba8c8e6a563e0e`.
+- Vercel Production deployment `dpl_9Ji1nmdUMCfCxefsZvc13XRvkhQV` ficou `READY` para o mesmo commit.
+- Smoke test em produção: `/api/health` HTTP 200; `/api/admin` sem token HTTP 401 esperado.
+- Runtime logs production: nenhum log `error`/`fatal` nos 30 minutos consultados.
+- CI final #253: `npm ci`, `npm run check` e `npm run test:e2e` concluídos com sucesso.
 
 ## 7. Evidências de aplicação
 
@@ -91,3 +95,8 @@
 - Vercel Preview da branch: READY; /api/health respondeu HTTP 200; /api/admin sem token respondeu HTTP 401 esperado.
 - PR: [#88](https://github.com/lnpott/Turquia-Marica/pull/88).
 - Nenhum pedido real, seed, alteração de preço/zona ou dado histórico foi criado/modificado.
+
+
+## 8. Encerramento
+
+PR #88 integrada em main; aplicação publicada e verificada em produção. Pendências remanescentes não bloqueantes para esta entrega: default ACL de supabase_admin (exige sessão administrativa com membership/superuser) e status MIGRATIONS_FAILED da branch de desenvolvimento Supabase, sem impacto no projeto principal ACTIVE_HEALTHY. Nenhum recurso pago, pedido real ou alteração de dados comerciais foi criado.
