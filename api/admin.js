@@ -44,7 +44,7 @@ export default async function handler(request, response) {
 
   if (request.method === 'GET') {
     const { data: orders, error: ordersErr } = await supabaseServer
-      .from('orders').select('*, order_items(*)').order('created_at', { ascending: false }).limit(50)
+      .from('orders').select('*, order_items(*, order_item_options(*))').order('created_at', { ascending: false }).limit(50)
     const { data: products, error: prodErr } = await supabaseServer
       .from('products').select('*').order('display_order', { ascending: true })
 
