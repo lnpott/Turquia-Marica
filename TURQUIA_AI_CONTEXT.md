@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação operacional: 05/12/2026 (BRT).
+> Última consolidação operacional: 06/12/2026 (BRT).
 >
 > **ATENÇÃO:** este arquivo foi esvaziado acidentalmente em commits e7cce207/8fe1af76 e restaurado com checkpoint + ponteiros. O texto integral histórico das seções 1–12 está no commit `af21c3878e9f4db50de36a7b92b075cfaa6ec664`. Use o histórico Git se precisar do corpo completo anterior.
 
@@ -16,9 +16,9 @@ Produção: https://turquia-marica.vercel.app/
 | Lote | Estado |
 |---|---|
 | GROK-00 / GROK-01 | Concluídos no escopo documentado |
-| GROK-02 | **Adiado** (custo zero; PR #84 não mergeada) |
+| GROK-02 | **Remediação em execução** — least privilege, policies e search_path |
 | GROK-03 banco | Migration `20261205203942` aplicada e versionada em `main` (PR #85/#87) |
-| GROK-03 app | **Pendente** — ver plano abaixo |
+| GROK-03 app | **Implementação em execução** — snapshots em API/admin/confirmação/WhatsApp |
 | GROK-04+ | Não iniciados |
 
 - Supabase `turquia-lanches` (`sxpsewnfgpkppqivzvcc`): `ACTIVE_HEALTHY`, sa-east-1.
@@ -26,7 +26,7 @@ Produção: https://turquia-marica.vercel.app/
 - Baseline dados: 5 categorias, 18 produtos (preço teste R$ 14,12), 0 grupos/opções, 3 zonas, 1 pedido histórico.
 - **Não** publicar R$ 14,12 como comercial. **Não** inventar opcionais. **Não** alterar pedido/preço histórico.
 
-## Plano de integração da aplicação GROK-03 — 05/12/2026
+## Plano de integração e hardening GROK — 06/12/2026
 
 **Documento canônico:** [`documentacao/PLANO_GROK_03_APP_INTEGRACAO.md`](documentacao/PLANO_GROK_03_APP_INTEGRACAO.md)
 
@@ -41,7 +41,7 @@ Branch sugerida: `feat/grok-03-app-integration`.
 
 Ordem: API orders → WhatsApp/confirmação → admin → checkout msgs → testes → PR.
 
-Fora de escopo: hardening GROK-02, seed, preço comercial, pedido real em produção, custo extra.
+Fora de escopo: seed, preço comercial, pedido real em produção, custo extra.
 
 ## Documentos de referência imediata
 
@@ -55,10 +55,12 @@ Fora de escopo: hardening GROK-02, seed, preço comercial, pedido real em produ�
 
 ## Regras inegociáveis (resumo)
 
-- Sem TRUNCATE/DROP/seed/db push sem autorização e reconciliação.
+- Sem TRUNCATE/DROP/seed/db push; hardening é versionado e aplicado por migration controlada.
 - Sem alterar preço comercial ou pedido histórico.
 - Sem expor service role / ADMIN_TOKEN.
 - Sem inventar dados comerciais.
 - Evidência atual prevalece sobre documento antigo.
+
+**Execução atual:** `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
 
 **Regra central: contexto orienta; evidência decide.**
