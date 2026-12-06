@@ -11,11 +11,11 @@
 ## 1. Baseline revalidado
 
 - Supabase `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- Seis migrations registradas no remoto, incluindo GROK-03.
+- Sete migrations registradas no remoto, incluindo GROK-03 e o hardening aplicado em 06/12.
 - Branch Supabase `main`: `MIGRATIONS_FAILED`; projeto principal permanece saudável.
 - GitHub `main`: commit `137ac6a5`.
 - Vercel Production: `READY`, mesmo commit do GitHub.
-- Nenhuma PR aberta foi retornada pela consulta de PRs abertas no momento da auditoria.
+- PR #88 criada para implementação e hardening; base main sem divergência no momento da abertura.
 
 ## 2. Achados confirmados
 
@@ -41,7 +41,7 @@
 - Admin, confirmação e WhatsApp não exibiam os snapshots.
 - Checkout já apresenta `data.message` devolvida pela API, sem necessidade de nova alteração visual.
 
-## 3. Escopo em execução
+## 3. Escopo executado
 
 1. Normalização de snapshots e erros de negócio em `api/orders.js`.
 2. Nested select de `order_item_options` em `api/admin.js`.
@@ -62,10 +62,32 @@
 - Não executar reset, repair ou db push para contornar drift.
 - O merge só ocorre após CI e preview aprovados e verificação pós-migration.
 
-## 5. Evidências e status
 
-- Implementação em branch: em andamento.
-- Testes: aguardando CI.
-- Migration de segurança: preparada, ainda não aplicada.
-- PR: ainda não criada.
-- Merge/deploy: pendentes.
+
+## 5. Migration aplicada e verificação pós-aplicação
+
+- Migration remota: versão 20261206192526, nome grok_audit_hardening_20261206160000.
+- Arquivo versionado: supabase/migrations/20261206192526_grok_audit_hardening_20261206160000.sql.
+- Ensaio transacional com ROLLBACK executado antes da aplicação.
+- anon e authenticated: sem INSERT/UPDATE/DELETE/TRUNCATE nas oito tabelas; sem SELECT direto em orders, order_items e order_item_options.
+- SELECT público permitido somente nas cinco tabelas de catálogo/zonas.
+- Sequence orders_order_number_seq: USAGE/SELECT/UPDATE negados a anon e authenticated.
+- create_order(jsonb): search_path vazio; EXECUTE negado a anon/authenticated e permitido a service_role.
+- handle_updated_at(): search_path=pg_catalog; EXECUTE negado a anon/authenticated.
+- Policies de catálogo: categories/products/groups/options condicionadas a status ativo; delivery_zones exige active=true.
+- FK product_option_groups.product_id: índice idx_product_option_groups_product_id criado.
+- Contagens preservadas: 5 categories, 18 products, 3 delivery zones, 1 order, 1 order_item, 0 groups, 0 options, 0 order_item_options.
+- Advisors: sem finding de search_path mutável e sem FK não indexada. Permanecem findings INFO esperados para RLS sem policy em tabelas de pedidos e índices ainda não usados.
+
+## 6. Limitações e pendências
+
+- Default ACL de postgres corrigido. O executor conectado como postgres não é superuser e não tem membership em supabase_admin; os default privileges desse proprietário permanecem amplos e exigem sessão administrativa autorizada.
+- Branch Supabase main continua com status MIGRATIONS_FAILED; o projeto de produção permanece ACTIVE_HEALTHY. Não foi executado reset/repair/rebase para mascarar o drift.
+- Merge e deploy de produção ainda pendentes nesta atualização.
+
+## 7. Evidências de aplicação
+
+- CI run #248: npm ci, npm run check e npm run test:e2e concluídos com sucesso.
+- Vercel Preview da branch: READY; /api/health respondeu HTTP 200; /api/admin sem token respondeu HTTP 401 esperado.
+- PR: [#88](https://github.com/lnpott/Turquia-Marica/pull/88).
+- Nenhum pedido real, seed, alteração de preço/zona ou dado histórico foi criado/modificado.
