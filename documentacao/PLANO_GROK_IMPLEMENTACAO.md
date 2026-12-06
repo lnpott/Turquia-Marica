@@ -12,7 +12,7 @@
 - Consolidação PR #87: `documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md`
 - **Plano refinado de integração da aplicação GROK-03:** `documentacao/PLANO_GROK_03_APP_INTEGRACAO.md`
 - Migration aplicada: `20261205203942_grok_03_order_option_snapshots`
-- Branch sugerida de código: `feat/grok-03-app-integration`
+- Branch executada de código: `fix/grok-audit-remediation-2026-12-06` (PR #88)
 - GROK-02: hardening aplicado pela migration 20261206192526; default ACL de supabase_admin permanece pendente de acesso administrativo.
 - PR #88: integração GROK-03 + hardening, aguardando merge.
 
@@ -30,7 +30,6 @@ Integrar consumidores da estrutura já aplicada no banco (`order_item_options` +
 5. Testes unitários mínimos da normalização, erros e mensagem WhatsApp.
 
 ### Fora de escopo
-- Hardening GROK-02 foi aplicado pela migration 20261206192526; ver auditoria de execução para o residual de default ACL.
 - Seed ou cadastro de grupos/opções.
 - Alteração de preço, zona, pedido histórico.
 - UI de seleção de opcional no cardápio (zero dados comerciais).
