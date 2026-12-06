@@ -14,7 +14,7 @@
 - Migration aplicada: `20261205203942_grok_03_order_option_snapshots`
 - Branch executada de código: `fix/grok-audit-remediation-2026-12-06` (PR #88)
 - GROK-02: hardening aplicado pela migration 20261206192526; default ACL de supabase_admin permanece pendente de acesso administrativo.
-- PR #88: integração GROK-03 + hardening, aguardando merge.
+- PR #88: integração GROK-03 + hardening, merged por squash em `fe6611d`; deploy de produção READY.
 
 ## 14. Plano refinado de integração da aplicação GROK-03 — atualizado em 06/12/2026
 
@@ -49,3 +49,7 @@ O corpo completo histórico das seções 1–13 está preservado no histórico G
 
 ### Execução registrada em 06/12/2026
 A integração de snapshots foi implementada na API, painel admin, confirmação e WhatsApp. Os testes unitários e E2E passaram no CI #248. O hardening foi aplicado na migration 20261206192526_grok_audit_hardening_20261206160000; a verificação pós-aplicação confirmou revogação de privilégios públicos de escrita/TRUNCATE, policies de catálogo ativo, search_path fixo e índice da FK. O default ACL de supabase_admin permanece pendente por falta de membership/sessão administrativa. A documentação detalhada está em documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md.
+
+
+### Fechamento de 06/12/2026
+PR #88 merged e publicado em produção. Evidências e limitações remanescentes: `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
