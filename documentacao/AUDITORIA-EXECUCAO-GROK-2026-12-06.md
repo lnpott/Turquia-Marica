@@ -133,3 +133,34 @@ PR #88 integrada em main; aplicação publicada e verificada em produção. Pend
 - Production deployment `dpl_8NuNxCjWRoaUZJePhyWuxzNa2zrH` READY para o commit `8c08795`; smoke tests de produção: `/api/health` 200 e `/api/admin` sem token 401.
 - PR #89 fechada como duplicada/superseded, pois a branch já havia sido integrada pela #88. Seu único achado novo foi corrigido pela #90.
 - Nenhuma migration ou escrita no Supabase; nenhuma criação de pedido, seed ou alteração comercial/histórica.
+
+
+## 11. Revalidação pós-hardening e estado real dos privilégios — 06/12/2026 (BRT)
+
+Esta seção corrige e atualiza a leitura operacional das constatações históricas das seções 2 e 6. A seção 5 descreve o resultado pretendido da migration; os itens abaixo foram reconsultados diretamente no PostgreSQL.
+
+### Estado efetivo confirmado
+
+- Projeto `sxpsewnfgpkppqivzvcc`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Histórico remoto contém sete migrations, incluindo `20261206192526_grok_audit_hardening_20261206160000`.
+- `anon` e `authenticated` não têm privilégios efetivos de INSERT, UPDATE, DELETE ou TRUNCATE nas tabelas públicas de negócio.
+- `anon` e `authenticated` só têm SELECT nas cinco tabelas de catálogo/zonas. Não têm SELECT direto em `orders`, `order_items` ou `order_item_options`.
+- A verificação específica de `has_table_privilege` confirmou `anon_orders_truncate=false`, `anon_products_truncate=false` e `anon_products_select=true`.
+- As cinco policies foram inspecionadas em `pg_policies`: categories e products exigem status active; grupos de opcionais exigem produto e categoria ativos; opções exigem status active e cadeia de produto/categoria ativos; zonas exigem `active=true`.
+- `orders`, `order_items` e `order_item_options` permanecem com RLS habilitado e sem policies. Isso é intencional no modelo atual, pois não há acesso direto pelo cliente; pedidos passam pela API server-side e RPC controlada. Os avisos INFO `rls_enabled_no_policy` são esperados e não devem ser resolvidos com policies abertas.
+- `create_order(jsonb)` é `SECURITY DEFINER`, `search_path=''`, objetos de negócio qualificados com `public`, EXECUTE apenas para `service_role`; `anon` e `authenticated` não executam.
+- `handle_updated_at()` usa `search_path=pg_catalog`; EXECUTE não está disponível a `anon`/`authenticated`.
+- Sequence `orders_order_number_seq` não concede privilégios a `anon`/`authenticated`.
+- Índice `idx_product_option_groups_product_id` existe e cobre a FK apontada na auditoria.
+- Default ACLs de `postgres` em `public` estão restritas a `postgres` e `service_role`.
+
+### Pendência administrativa isolada
+
+O catálogo `pg_default_acl` ainda mostra default privileges amplos para objetos futuros criados pelo proprietário `supabase_admin` no schema `public` (anon/authenticated com privilégios de tabelas, sequences e EXECUTE em funções). A sessão atual é `postgres`, não é superuser e `pg_has_role(current_user, 'supabase_admin', 'MEMBER')` retorna false. Portanto, a migration não deve tentar alterar os default privileges de `supabase_admin` a partir desta sessão. É necessária sessão administrativa autorizada/membership apropriado. Não houve tentativa de escalada ou contorno.
+
+### Advisors e branch
+
+- Security advisor: três INFO `rls_enabled_no_policy` nas tabelas de pedidos, coerentes com o acesso exclusivo por backend.
+- Performance advisor: quatro INFO `unused_index`; não remover índices em banco com pouco tráfego apenas por esse alerta.
+- A branch de desenvolvimento Supabase continua `MIGRATIONS_FAILED` (o preview do branch reportou `ACTIVE_HEALTHY`); produção segue `ACTIVE_HEALTHY`. Não executar reset, repair ou merge sem diagnóstico específico do drift.
+- Nenhuma migration nova foi necessária nesta revalidação: a migration de hardening já está aplicada e os controles efetivos foram confirmados. Nenhum pedido, seed, preço, produto, zona ou dado histórico foi alterado.
