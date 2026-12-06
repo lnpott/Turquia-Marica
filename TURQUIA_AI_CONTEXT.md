@@ -74,3 +74,25 @@ Fora de escopo: seed, preço comercial, pedido real em produção, custo extra. 
 - A correção não requer DDL nem alteração de dados. Ver `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
 
 - CI #260 e #261 aprovados; Codex review da PR #90 sem findings; Preview e Production Vercel READY; smoke tests `/api/health` 200 e `/api/admin` sem token 401.
+
+
+## Revalidação de segurança Supabase — 06/12/2026 (BRT, pós-hardening)
+
+Esta seção prevalece sobre descrições históricas de grants/policies anteriores à migration `20261206192526_grok_audit_hardening_20261206160000`.
+
+- Projeto `sxpsewnfgpkppqivzvcc`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Migration de hardening consta no histórico remoto.
+- ACLs efetivas nas oito tabelas públicas foram verificadas: `anon`/`authenticated` não têm INSERT, UPDATE, DELETE ou TRUNCATE; não têm acesso direto a `orders`, `order_items` e `order_item_options`.
+- Leitura pública permanece restrita às cinco tabelas necessárias à vitrine: categories, products, product_option_groups, product_options e delivery_zones.
+- Policies foram verificadas no catálogo PostgreSQL: categories/products/grupos/opções exigem registros ativos e relações com produto/categoria ativos; delivery_zones exige `active=true`.
+- Tabelas de pedidos permanecem com RLS habilitado e sem policies, intencionalmente: o acesso é via backend/RPC privilegiada; não criar policy pública genérica.
+- `create_order(jsonb)` está `SECURITY DEFINER`, com `search_path=''`, objetos de negócio qualificados pelo schema `public`, e EXECUTE restrito a `service_role`; `anon` e `authenticated` não executam.
+- `handle_updated_at()` usa `search_path=pg_catalog`; EXECUTE não está disponível a `anon`/`authenticated`.
+- Sequence `orders_order_number_seq` não concede privilégios aos papéis públicos.
+- Índice `idx_product_option_groups_product_id` existe.
+- Default privileges de `postgres` em `public` estão restritos a `postgres` e `service_role`.
+- Pendência administrativa: default ACL de objetos criados por `supabase_admin` no schema `public` ainda inclui anon/authenticated. A sessão conectada como `postgres` não é membro de `supabase_admin`; não tentar contornar ou elevar privilégios. Corrigir somente em sessão administrativa autorizada.
+- Advisors atuais: três INFO `rls_enabled_no_policy` nas tabelas de pedidos (esperados pelo modelo de acesso); quatro INFO `unused_index` em banco de baixo tráfego. Não remover índices apenas por esse alerta.
+- Branch Supabase de desenvolvimento ainda reporta `MIGRATIONS_FAILED`; o projeto principal permanece saudável. Não executar reset/repair/merge para mascarar drift.
+
+Nenhuma escrita de dados comerciais ou pedidos foi realizada nesta revalidação.
