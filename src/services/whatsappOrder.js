@@ -39,7 +39,16 @@ export function buildOrderWhatsAppUrl({
   const itemsListText = (items || [])
     .map((item) => {
       const name = item.name || item.product_name || item.item_name_snapshot || 'Item'
-      return `• ${item.quantity}x ${name}`
+      const productLine = `• ${item.quantity}x ${name}`
+      const snapshots = item.optionSnapshots ?? item.option_snapshots ?? item.order_item_options ?? []
+      const optionLines = Array.isArray(snapshots) ? snapshots.map((option) => {
+        const optionName = option.optionName || option.option_name || option.name || 'Opcional'
+        const quantity = option.quantity ?? item.quantity ?? 1
+        const total = option.totalPriceCents ?? option.total_price_cents
+        const price = Number.isFinite(Number(total)) ? ` (${formatCents(Number(total))})` : ''
+        return `  + ${quantity}x ${optionName}${price}`
+      }) : []
+      return [productLine, ...optionLines].join('\n')
     })
     .join('\n')
 

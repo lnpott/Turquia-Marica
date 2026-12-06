@@ -297,6 +297,16 @@ export default function AdminPage() {
                   <div className="mt-2 text-xs text-on-surface-variant bg-surface p-2 rounded">
                     <p><strong>Endereço:</strong> {ord.delivery_address} ({ord.delivery_reference})</p>
                     <p><strong>Total:</strong> R$ {(ord.total_cents / 100).toFixed(2).replace('.', ',')} ({ord.payment_method})</p>
+                    {(ord.order_items || []).map((item) => (
+                      <div key={item.id} className="mt-2 border-t border-outline-variant/50 pt-2">
+                        <p>{item.quantity}x {item.product_name}</p>
+                        {(item.order_item_options || []).map((option) => (
+                          <p key={option.id} className="ml-3">
+                            + {option.quantity}x {option.option_name} · R$ {(option.total_price_cents / 100).toFixed(2).replace('.', ',')}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 </li>
               ))}

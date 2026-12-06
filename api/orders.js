@@ -18,6 +18,10 @@ const ERRORS = {
   PRODUCT_UNAVAILABLE: [400, 'Um produto da sacola não está disponível.'],
   OPTION_UNAVAILABLE: [400, 'Um opcional da sacola não está disponível.'],
   INVALID_OPTIONS: [400, 'Opcionais inválidos.'],
+  OPTION_SELECTION_LIMIT: [400, 'A quantidade de opcionais selecionados está fora do limite permitido.'],
+  DUPLICATE_OPTIONS: [400, 'O mesmo opcional foi selecionado mais de uma vez.'],
+  INVALID_ORDER_ITEM: [400, 'Um item do pedido está inválido. Atualize a sacola e tente novamente.'],
+  INVALID_ORDER_PAYLOAD: [400, 'Os dados do pedido estão inválidos. Revise as informações e tente novamente.'],
 }
 
 function sendJson(response, statusCode, payload) {
@@ -46,7 +50,7 @@ async function readBody(request) {
   return {}
 }
 
-function mapRpcError(error) {
+export function mapRpcError(error) {
   const message = `${error?.message || ''} ${error?.details || ''} ${error?.hint || ''}`
   const business = Object.keys(ERRORS).find((key) => key !== 'INVALID_JSON' && message.includes(key))
   if (business) {
@@ -108,6 +112,25 @@ function mapRpcError(error) {
   }
 }
 
+export function normalizeOrderItem(item = {}) {
+  const snapshots = item.option_snapshots ?? item.optionSnapshots ?? item.order_item_options ?? []
+  return {
+    productId: item.product_id ?? item.productId ?? null,
+    name: item.product_name ?? item.name ?? item.item_name_snapshot ?? 'Item',
+    quantity: item.quantity,
+    unitPriceCents: item.unit_price_cents ?? item.unitPriceCents ?? null,
+    lineCents: item.total_price_cents ?? item.lineCents ?? item.line_total_cents ?? null,
+    selectedOptions: item.selected_options ?? item.selectedOptions ?? [],
+    optionSnapshots: Array.isArray(snapshots) ? snapshots.map((option) => ({
+      optionId: option.option_id ?? option.optionId ?? null,
+      optionName: option.option_name ?? option.optionName ?? option.name ?? 'Opcional',
+      unitPriceCents: option.unit_price_cents ?? option.unitPriceCents ?? null,
+      quantity: option.quantity ?? item.quantity ?? 1,
+      totalPriceCents: option.total_price_cents ?? option.totalPriceCents ?? null,
+    })) : [],
+  }
+}
+
 export default async function handler(request, response) {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
@@ -165,15 +188,7 @@ export default async function handler(request, response) {
 
   const result = typeof data === 'string' ? JSON.parse(data) : data
 
-  const items = Array.isArray(result?.items)
-    ? result.items.map((item) => ({
-        productId: item.product_id,
-        name: item.product_name,
-        quantity: item.quantity,
-        unitPriceCents: item.unit_price_cents,
-        lineCents: item.total_price_cents,
-      }))
-    : []
+  const items = Array.isArray(result?.items) ? result.items.map(normalizeOrderItem) : []
 
   return sendJson(response, result?.replay ? 200 : 201, {
     success: true,

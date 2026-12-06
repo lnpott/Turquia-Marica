@@ -1,13 +1,13 @@
 # PLANO GROK-03 — Integração da aplicação (API, admin, confirmação, WhatsApp)
 
-**Data:** 05/12/2026 (BRT)  
+**Data:** 06/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
 **Base:** `main` pós-merge do PR #87 (migration GROK-03 versionada)  
-**Status:** plano canônico para a próxima branch funcional  
+**Status:** implementação concluída na PR #88; migration aplicada e verificada; merge/deploy pendentes  
 **Custo autorizado:** R$ 0 / US$ 0
 
 > Este documento refina e operacionaliza o próximo passo declarado na seção 13 de `PLANO_GROK_IMPLEMENTACAO.md` e na consolidação `CONSOLIDACAO_PRS_GROK_2026-12-05.md`.  
-> **Não é autorização para merge automático, seed, alteração de preço ou pedido histórico.**
+> Merge da PR #88 autorizado pelo usuário em 06/12/2026, condicionado à CI/preview; seed, alteração de preço e pedido histórico continuam proibidos.
 
 ---
 
@@ -31,7 +31,7 @@ Resultado esperado: pedido criado, reexibido e comunicado com **nome + preço + 
 | RPC `create_order` | Devolve `option_snapshots` na criação e no replay |
 | Grupos/opções comerciais | **0** — não inventar |
 | Preços dos 18 produtos | R$ 14,12 de teste — não publicar como comercial |
-| GROK-02 (hardening) | **Adiado** — fora de escopo desta entrega |
+| GROK-02 (hardening) | Migration `20261206192526` aplicada; default ACL de `supabase_admin` permanece como pendência administrativa |
 | PR #84 | Continua separado e não mergeado |
 
 Notebook de auditoria read-only:  
@@ -50,13 +50,14 @@ https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01
 6. Testes unitários/integrados mínimos dos pontos acima.
 7. Atualização de contexto/plano com evidências.
 
-**Fora de escopo (proibido nesta entrega):**
-- Qualquer migration, GRANT/REVOKE, hardening (GROK-02).
-- Seed ou cadastro de grupo/opção.
-- Alteração de preço, zona, pedido ou item histórico.
-- UI de seleção de opcionais no cardápio (não há dados).
-- Mudança de variáveis Vercel, secrets ou deploy production sem revisão.
-- Custo adicional de infraestrutura.
+**Hardening aplicado em 06/12/2026:**
+- Privilégios públicos de escrita/TRUNCATE removidos nas oito tabelas; sequence pública revogada.
+- Policies de leitura limitadas a catálogo ativo e zonas ativas.
+- EXECUTE público removido; create_order usa search_path vazio e handle_updated_at usa pg_catalog.
+- Índice idx_product_option_groups_product_id criado.
+- Default privileges do proprietário postgres corrigidos. O executor não tem membership em supabase_admin; o default ACL desse role permanece como pendência administrativa.
+
+**Fora de escopo:** seed, cadastro de grupo/opção, alteração de preço/zona/pedido histórico, UI de seleção de opcionais sem dados, mudanças de secrets e custo extra.
 
 ---
 
@@ -125,9 +126,9 @@ Normalizar para o frontend (camelCase ou snake_case consistente com o que o `Adm
 ## 5. Plano por fases
 
 ### Fase 0 — Branch e baseline
-- Branch: `feat/grok-03-app-integration` a partir da `main` atual.
+- Branch executada: `fix/grok-audit-remediation-2026-12-06` a partir da `main`.
 - Confirmar que a migration GROK-03 está no tree e no histórico remoto.
-- Não aplicar DDL.
+- Migration de hardening aplicada no Supabase após ensaio transacional com rollback.
 
 ### Fase 1 — `api/orders.js` (prioridade máxima)
 1. Incluir os 4 códigos novos em `ERRORS` / `mapRpcError` → 400 + mensagem clara.
@@ -237,3 +238,20 @@ Motivo: a API é o contrato; confirmação/WhatsApp dependem dela; admin é leit
 - Plano redigido em 05/12/2026 após leitura de: PR #87, consolidação, migration GROK-03, `api/orders.js`, `api/admin.js`, `OrderConfirmedPage.jsx`, `whatsappOrder.js`, `CheckoutPage.jsx`.
 - Nenhuma alteração de runtime foi feita neste commit de documentação.
 - Próximo passo operacional: abrir `feat/grok-03-app-integration` e executar Fase 1.
+
+
+## 11. Execução e evidências — 06/12/2026
+
+- PR: [#88](https://github.com/lnpott/Turquia-Marica/pull/88).
+- API: optionSnapshots normalizado na criação/replay; quatro erros novos retornam HTTP 400.
+- Admin: nested select de order_item_options e exibição dos snapshots.
+- Confirmação e WhatsApp: adicionais exibidos a partir do snapshot imutável; pedidos legados continuam com lista vazia.
+- Testes: CI #248 executou npm ci, npm run check e npm run test:e2e com sucesso. Runs posteriores foram cancelados pela concorrência após novos commits de documentação/migration; nenhum código runtime mudou depois do commit testado.
+- Supabase: migration 20261206192526_grok_audit_hardening_20261206160000 aplicada.
+- Verificação: anon e authenticated sem INSERT/UPDATE/DELETE/TRUNCATE nas oito tabelas; sem SELECT direto em orders/order_items/order_item_options; SELECT somente em catálogo e zonas.
+- Funções: create_order com search_path vazio; handle_updated_at com search_path=pg_catalog; EXECUTE negado a anon/authenticated e permitido a service_role.
+- Policies: catálogo publicado e zonas ativas.
+- Performance: índice da FK criado; advisor não aponta FK sem índice. Índices unused permanecem como INFO e não foram removidos.
+- Dados: contagens preservadas (5 categorias, 18 produtos, 3 zonas, 1 pedido, 1 item, 0 grupos/opções/snapshots).
+- Vercel Preview: build READY; /api/health HTTP 200; /api/admin sem token HTTP 401 esperado.
+- Pendências: default ACL do role supabase_admin; branch Supabase main continua MIGRATIONS_FAILED apesar do projeto principal ACTIVE_HEALTHY; merge e deploy de produção.
