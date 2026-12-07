@@ -280,3 +280,12 @@ A migration `20261206192526_grok_audit_hardening_20261206160000` já está aplic
 As tabelas de pedidos permanecem com RLS sem policies por decisão arquitetural: acesso somente pelo backend. Não adicionar policies abertas para eliminar os avisos INFO do advisor.
 
 Default privileges do proprietário `postgres` em `public` estão restritos. Continua pendente a ACL padrão do proprietário `supabase_admin` em `public`, que inclui papéis públicos. A sessão atual não tem membership administrativo; não tentar elevar privilégios. A branch de desenvolvimento Supabase continua `MIGRATIONS_FAILED`; produção está `ACTIVE_HEALTHY`. Consulte `TURQUIA_AI_CONTEXT.md` e a seção 11 de `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md` para evidências e limitações.
+
+
+## Data API — configuração mínima para produção (06/12/2026)
+
+Na captura do Dashboard, Automatically expose new tables está OFF, mas Exposed tables e Exposed functions estão ambos em 0. Isso bloqueia endpoints necessários à aplicação: a vitrine lê catálogo pela Data API e `api/orders.js` chama `create_order(jsonb)` via `supabase-js` com service_role.
+
+Ação manual no Dashboard, Database → Configuration → Data API: expor somente `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones` e a função `create_order(jsonb)`. Manter não expostas `orders`, `order_items`, `order_item_options` e `handle_updated_at()`. Manter Automatically expose new tables OFF. Salvar e então executar smoke tests da vitrine e do checkout. Exposição de endpoint não substitui GRANT/RLS: anon/authenticated têm SELECT filtrado nas cinco tabelas e não têm EXECUTE na RPC; service_role executa a RPC.
+
+A integração atual não fornece ação para alterar esses toggles, portanto essa etapa depende do proprietário no Dashboard. Não tentar alterar ACLs internas de `supabase_admin`: o conector opera como `postgres`, sem membership, e o caminho suportado é exposição opt-in + default privileges de `postgres` + GRANT/RLS mínimos.
