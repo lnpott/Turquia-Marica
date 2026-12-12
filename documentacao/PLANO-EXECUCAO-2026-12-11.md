@@ -310,3 +310,14 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Checkout continua bloqueado deliberadamente por ambos os kill switches false e pelas permissões do Supabase. Não reativar sem aprovação comercial explícita, dados oficiais e migration revisada.
 - Supabase: 10/10 migrations locais/remotas alinhadas; service_role sem EXECUTE da RPC e sem INSERT direto em tabelas de pedidos, com SELECT/UPDATE administrativo preservados.
 - Nenhum pedido comercial criado; nenhum preço/dado comercial alterado; nenhum secret lido ou alterado; sem upgrade de plano.
+
+## Verificação operacional e prioridade funcional — 12/12/2026 (02:55 BRT)
+
+- **Prioridade registrada:** deixar toda a plataforma funcional ponta a ponta (Production atualizado + P2 concluído) antes de ajustar os preços comerciais, que serão atualizados posteriormente pelo painel `/admin`.
+- **Acessos confirmados:** Supabase CLI (`turquia-lanches`, `sxpsewnfgpkppqivzvcc`, `ACTIVE_HEALTHY`, Postgres `17.12.0.000`, `linked: true`), Vercel CLI (`lnpotts-projects/turquia-marica`) e GitHub CLI (`lnpott/Turquia-Marica`).
+- **Deploy Production na Vercel:** tentativa de `vercel --prod --yes` a partir de `f63a711` bloqueada por cota diária do plano gratuito (`api-deployments-free-per-day`, limite de 100/dia — aguardar janela de 24h).
+- **Smoke Production atual (`https://turquia-marica.vercel.app`):**
+  - `/api/health` -> `200` (`{"status":"ok","service":"turquia-lanches"}`);
+  - `/api/ready` -> `200` (`checkoutEnabled: false`, `publicCatalog: ok`, `publicOrders: blocked`, `serverAdmin: ok`);
+  - `/api/admin` sem token -> `401`;
+  - `/api/orders` GET -> `405`.
