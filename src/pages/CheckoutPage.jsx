@@ -156,7 +156,7 @@ export default function CheckoutPage() {
         <UnavailableNotice
           className="mt-6"
           title="Preços ainda não confirmados"
-          description="A vitrine pode mostrar imagens e informações de contingência, mas o preço oficial precisa ser confirmado no Supabase. Finalização bloqueada."
+          description="O catálogo remoto não confirmou os preços atuais. A finalização permanece bloqueada até a consulta ao Supabase ser concluída."
         />
       ) : null}
 
