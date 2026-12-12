@@ -345,3 +345,14 @@ O estado de produção mudou desde os checkpoints históricos deste roadmap. Par
 6. P5: QA final, piloto autorizado e aceite formal.
 
 Não marcar as fases 1–8 como comercialmente concluídas apenas porque as rotas ou funções existem. Deployment READY e CI verde não provam conectividade do Supabase. Não executar migrations, seeds, reset ou reparos até concluir P0 e produzir plano específico de mudança.
+
+
+---
+
+## 16. Execução P0 — revalidação de 12/12/2026
+
+O Supabase está `ACTIVE_HEALTHY`, com oito tabelas, RLS habilitado e dados preservados (5 categorias, 18 produtos, 3 zonas, 1 pedido e 1 item). Grants efetivos para clientes foram verificados sem acesso direto às tabelas de pedidos e sem escrita pública no catálogo.
+
+O P0 ainda não está concluído: migration ledger remoto diverge dos arquivos versionados; default ACL de `supabase_admin` mantém risco para objetos futuros; branch Supabase `main` apresenta `MIGRATIONS_FAILED` com preview status `ACTIVE_HEALTHY`. A auditoria está em `documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md`.
+
+Não executar `db push`, `migration repair`, reset, rebase ou migrations até reconciliar o histórico e resolver/documentar os riscos. P1 segue bloqueado.
