@@ -1,25 +1,26 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> Atualização vigente: 11/12/2026 (BRT). Este resumo substitui os status antigos abaixo; o histórico permanece preservado em `REGISTRO-OPERACIONAL.md`.
+> Atualização vigente: 12/12/2026 (BRT), pós-merge PR #105. Este resumo substitui os status antigos abaixo; o histórico permanece preservado em `REGISTRO-OPERACIONAL.md`.
 
 ## Estado confirmado
 
 | Área | Estado |
 |---|---|
-| GitHub main | `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f` |
-| PR #92, #94, #95, #96 | Merged |
+| GitHub main | `7a8e96f2cf00cc587e064f09d9214d934deb5f02` |
+| PR #92, #94, #95, #96, #105 | Merged |
 | PR #93 | Fechada sem merge, supersedida pela #95 |
+| PR #104 | Fechada como supersedida; conteúdo incorporado à #105 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
 | Migrations | 8/8 versões remotas correspondem aos arquivos locais |
 | Tabelas | 8/8 presentes, RLS habilitado |
 | Branch Supabase main | `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY` |
-| Vercel Production | `READY`, commit `24dc0f4`; `/api/ready` 200 |
-| CI Quality #280 | Success, incluindo check e Playwright E2E |
+| Vercel Production | `READY`, mas ainda no commit `6a3ebee`; deployment do merge #105 bloqueado pelo limite diário Hobby |
+| CI Quality #332 | Success, incluindo check e Playwright E2E |
 | Runtime errors Vercel | Nenhum cluster retornado na janela de 24h |
 
 ## Execução imediata
 
-A implementação de catálogo com preço único está em andamento na branch `fix/catalog-sync-single-price-2026-12-12`. Não há migration ou alteração de dados pendente para esta etapa. A integração depende de CI e validação do Preview.
+A PR #105 está integrada à `main` no commit `7a8e96f2cf00cc587e064f09d9214d934deb5f02`. O catálogo usa somente o Supabase para produtos e preços, sem fallback comercial local, e atualiza a vitrine a cada 15 segundos, ao recuperar foco/visibilidade e após salvar no painel. Não houve migration nem alteração de dados. O deployment Vercel está pendente por limite diário do plano Hobby. Próximo passo: aguardar a liberação da cota, publicar o commit integrado e executar smoke test sem criar pedidos reais.
 
 1. P1 readiness concluída em Preview: `/api/ready` 200, catálogo público ok, pedidos bloqueados para anon e relações administrativas ok. CI Quality #283 success.
 2. Validar visualmente o catálogo remoto e o bloqueio do checkout em Preview, sem criar pedido real.
