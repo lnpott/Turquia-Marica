@@ -147,3 +147,62 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+---
+
+## Sessão 11/12/2026 (BRT) — revalidação P0/P1/P2 e readiness
+
+### O que foi confirmado
+
+1. GitHub:
+   - PR #92 merged (`ce846fc`), PR #94 merged (`dbd72e4`) e PR #95 merged (`2d47bb7`).
+   - PR #93 encerrada sem merge, supersedida pela PR #95.
+   - `main` no commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`.
+   - Diretório `supabase/migrations` contém exatamente as oito versões do ledger remoto.
+2. Supabase:
+   - Projeto `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+   - Oito tabelas presentes e RLS habilitado nas oito.
+   - Branch `main` reporta `FUNCTIONS_DEPLOYED` e preview `ACTIVE_HEALTHY`.
+   - `create_order(jsonb)` executável por `service_role`; sem EXECUTE para `anon`/`authenticated`.
+   - Risco residual de default ACL `supabase_admin` mantido documentado, sem tentativa de elevação.
+3. Vercel:
+   - Production deployment `READY`, commit `2d47bb7`.
+   - Variáveis essenciais de produção constam configuradas; valores secretos não foram lidos.
+   - `GET /api/health` 200; `GET /api/admin` sem token 401; `GET /api/orders` 405 com Allow POST.
+   - `GET /api/products` e `GET /api/delivery-zones` retornaram 404 porque não existem como rotas serverless; o frontend lê essas tabelas diretamente pelo cliente Supabase. Não são endpoints esperados.
+   - Runtime errors Vercel: nenhum cluster retornado na janela de 24h.
+4. CI do commit `2d47bb7`: Quality #280 success; `npm run check` e Playwright E2E concluídos com sucesso.
+
+### Alterações nesta branch
+
+- Criado `api/ready.js`: probe read-only com cliente público para catálogo/entrega e service role para relações administrativas. Usa `limit(0)`, sem ler linhas de pedidos ou alterar dados.
+- Criado `tests/ready-api.test.js`: cobre readiness 200, env ausente, falha pública, falha backend e método inválido.
+- Documentação atualizada para refletir os estados reais e distinguir liveness de readiness.
+
+### O que não foi feito
+
+- Nenhuma migration/SQL de escrita aplicada ao Supabase.
+- Nenhuma alteração em grants, RLS, policies ou default ACL.
+- Nenhum secret foi descriptografado, alterado ou exposto.
+- Nenhum produto, preço, zona, pedido ou dado comercial foi alterado.
+- Nenhum pedido de teste ou pedido real foi criado.
+- Nenhum deploy de produção foi promovido manualmente.
+
+### Próximos gates
+
+1. CI da branch e Preview READY.
+2. `GET /api/ready` 200 em Preview.
+3. Teste visual do catálogo remoto e bloqueio do checkout em Preview.
+4. Testes controlados de RPC/idempotência sem pedidos reais.
+5. Aceite comercial da loja.
+
+
+### Complemento — resultado CI/Preview da PR #96
+
+1. PR #96: `GET /api/ready` HTTP 200 no Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ`, commit `8582134`.
+2. Checks reportados: catálogo público `ok`; tabelas de pedidos `blocked` para anon; relações administrativas `ok` com service_role.
+3. Smoke adicional: homepage 200, health 200, admin sem token 401, orders GET 405.
+4. CI Quality #283 concluído com sucesso: `npm run check` e Playwright E2E.
+5. SQL read-only revalidou grants: anon/authenticated sem SELECT/INSERT/UPDATE/DELETE nas três tabelas de pedidos; service_role com privilégios operacionais.
+6. Nenhum pedido foi criado. P2 ainda exige validação funcional do checkout, RPC/idempotência e admin autenticado.

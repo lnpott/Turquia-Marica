@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação operacional: 12/12/2026 (BRT).
+> Última consolidação operacional: 11/12/2026 (BRT).
 > Fonte operacional vigente: [Plano de execução e recuperação](documentacao/PLANO-EXECUCAO-2026-12-11.md).
 
 ## Identidade e objetivo
@@ -17,17 +17,26 @@ Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navega
 
 ## Estado observado em 11/12/2026 (BRT)
 
-| Componente | Evidência | Estado |
+| Componente | Evidência atual | Estado |
 |---|---|---|
-| GitHub main | Commit `164f67193f068573d0757ab8c9b67ab947aed46d` | Acessível |
-| Vercel produção | Deployment `dpl_6UEuxHe7bpkZhdMT8irr3AUwtDbC` | READY |
-| Homepage | HTTP 200 | Smoke básico aprovado |
-| `/api/health` | HTTP 200 | Liveness apenas, não readiness do banco |
-| `/api/admin` sem token | HTTP 401 | Proteção básica observada |
-| Supabase principal | `ACTIVE_HEALTHY` em 12/12; P0 ainda em andamento | **Migrations divergentes e default ACL pendente** |
-| PR #92 | Merged em 12/12/2026 | Allowlist corrigida em documentação; toggles Data API ainda manuais |
+| GitHub `main` | Commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb` | Atual |
+| PR #92 | Merged | Allowlist corrigida em documentação; validação runtime pendente |
+| PR #94 | Merged | Oito migrations locais alinhadas ao ledger remoto |
+| PR #95 | Merged | Plano e auditoria P0 publicados |
+| PR #96 | Aberta | Readiness 200 em Preview; CI #283 success; aguardando merge |
+| PR #93 | Fechada sem merge | Supersedida pela PR #95 |
+| Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS; ledger reconciliado |
+| Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Não resetar/rebasear sem diagnóstico |
+| Vercel Production | `READY`, commit `2d47bb7` | Homepage publicada |
+| `/api/health` | HTTP 200 | Liveness apenas |
+| `/api/admin` sem token | HTTP 401 | Proteção observada |
+| `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
+| Preview PR #96 `/api/ready` | HTTP 200 | Catálogo ok; pedidos negados a anon; admin backend ok |
+| Vercel runtime errors | Nenhum na janela de 24h consultada | Sem cluster retornado |
 
-Consulta read-only de 12/12 confirmou `ACTIVE_HEALTHY`, PostgreSQL 17.12, oito tabelas com RLS e dados preservados. Não foi necessária restauração. As evidências antigas de 06/12 continuam históricas.
+Consulta read-only confirmou oito tabelas com RLS, grants públicos de leitura somente no catálogo/entrega, tabelas de pedidos sem grants/policies para `anon`/`authenticated`, e `create_order(jsonb)` executável somente por `service_role`. Oito versões de migration remotas correspondem aos oito arquivos executáveis locais.
+
+Risco residual: default ACL do role interno `supabase_admin` permanece amplo para objetos futuros. A sessão `postgres` não tem membership administrativo. Não tentar `SET ROLE`, auto-concessão ou contorno.
 
 ## Implementações já existentes no repositório
 
@@ -46,9 +55,9 @@ Implementação no código não equivale a integração validada enquanto os obj
 
 Leia e siga [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md). Ordem:
 
-1. **P0:** PR #94 aberta para alinhar os oito timestamps locais ao ledger remoto; CI `npm run check` aprovado e E2E em execução. Diagnosticar `MIGRATIONS_FAILED` após a reconciliação. ACL de `supabase_admin` permanece como risco residual documentado, sem tentativa de elevação.
-2. **P1:** PR #92 merged. O proprietário ainda precisa expor no Dashboard as oito tabelas (cinco de catálogo/entrega e três de pedidos para o backend) e `create_order(jsonb)`. Manter `handle_updated_at()` fora, auto-exposure OFF e sem GRANT/policies públicos nas tabelas de pedidos. Validar os endpoints após salvar.
-3. **P2:** testar catálogo, preços, checkout, opções, RPC, snapshots, idempotência e admin. Criar readiness check real separado do health de liveness.
+1. **P0:** reconciliação do ledger concluída no Git pela PR #94. Branch Supabase agora reporta `FUNCTIONS_DEPLOYED` e preview `ACTIVE_HEALTHY`. ACL de `supabase_admin` permanece como risco residual administrativo, sem tentativa de elevação.
+2. **P1:** PR #92 merged. A validação runtime deve comprovar o acesso real pela Data API: cliente anônimo somente ao catálogo/entrega e service role no backend às tabelas administrativas. A autorização é determinada por schema exposto, GRANTs e RLS, não apenas por um checklist visual de tabelas. Manter pedidos sem grants/policies públicos e `handle_updated_at()` sem exposição como endpoint.
+3. **P2:** validar catálogo, checkout, RPC, snapshots, idempotência e admin. A PR #96 adiciona `/api/ready`; Preview respondeu 200, validando catálogo público, negação de pedidos para anon e relações administrativas com service_role. CI Quality #283 passou, incluindo `npm run check` e Playwright E2E.
 4. **P3:** confirmar dados comerciais e operacionais com a loja.
 5. **P4:** manter documentação sincronizada e evidências rastreáveis.
 6. **P5:** piloto controlado e lançamento após todos os gates e aceite da loja.
@@ -88,38 +97,37 @@ Investigue a realidade antes de agir. Diferencie claramente:
 Atualize o registro operacional em toda sessão. Não declare fase concluída sem evidência. Faça alterações em branch e PR, valide o diff e pare no escopo autorizado.
 
 
-## Atualização operacional — 12/12/2026
+## Histórico de configuração Data API — correção de interpretação
 
-- PR #92 merged (`ce846fc`); a documentação agora inclui as três tabelas de pedidos exigidas pelo endpoint administrativo, mantendo-as sem acesso para `anon`/`authenticated`.
-- PR #94 foi merged (`dbd72e4`), alinhando no Git as oito migrations já aplicadas no Supabase. Nenhum SQL remoto foi executado.
-- Vercel Production publicou o commit `ce846fc` como READY; `/api/health` respondeu 200. `/api/admin` sem token respondeu 401, comportamento esperado.
-- Variáveis Vercel necessárias constam configuradas para Production; valores secretos não foram lidos.
-- Ainda bloqueia a validação ponta a ponta: a allowlist efetiva de Exposed tables/functions precisa ser salva no Dashboard. Expor as oito tabelas e `create_order(jsonb)`; manter `handle_updated_at()` fora, auto-exposure OFF e as tabelas de pedidos sem grants/policies públicos.
-- A branch Supabase `main` avançou de `MIGRATIONS_FAILED` para `FUNCTIONS_DEPLOYED`, com preview `ACTIVE_HEALTHY`; aguardar estabilização e reconsultar, sem reset/rebase/merge automático.
-- Catálogo comercial não está pronto para lançamento: preços são de teste (R$ 14,12 no baseline) e não há grupos/opções cadastrados. Não publicar nem criar pedidos reais sem confirmação da loja.
+A revisão técnica da documentação oficial do Supabase esclarece que a Data API combina três controles distintos: Data API habilitada, schema exposto (por exemplo, `public`) e GRANTs/PostgreSQL RLS por papel. Não se deve tratar a interface como uma allowlist independente por tabela quando o controle efetivo é feito por schema, privilégios e policies.
+
+Para esta aplicação:
+- Cliente `anon`: leitura de catálogo/entrega conforme policies existentes.
+- Backend `service_role`: acesso às tabelas necessárias à administração e à RPC.
+- `orders`, `order_items` e `order_item_options`: sem grants/policies diretos para `anon`/`authenticated`.
+- `create_order(jsonb)`: EXECUTE somente para `service_role`.
+- `handle_updated_at()`: função de trigger, não deve ser usada como endpoint.
+- Não ativar grants automáticos amplos nem conceder acesso público às tabelas de pedidos.
+
+A configuração efetiva da Data API será validada por chamadas reais em `/api/ready` (cliente público para catálogo e service role para relações administrativas). O conector atual não oferece operação de Management API para editar as configurações do projeto; se o probe indicar Data API desabilitada ou schema `public` não exposto, a correção deverá ser feita pelo Dashboard do Supabase. Não executar alterações SQL de permissão por tentativa.
+
+## Atualização de execução — 11/12/2026 (BRT)
+
+Atualização operacional: PR #92, #94 e #95 merged; PR #93 encerrada como supersedida. Supabase principal ACTIVE_HEALTHY; oito tabelas com RLS e ledger local/remoto alinhado. Branch Supabase main em FUNCTIONS_DEPLOYED, preview ACTIVE_HEALTHY. Vercel Production READY no commit 2d47bb7. CI Quality #280 success; runtime errors sem clusters na janela consultada. Readiness da Data API ainda será testada pela nova rota /api/ready na branch de validação.
+
+- PR #92, #94 e #95 merged; PR #93 encerrada como supersedida.
+- Migration ledger remoto e diretório `supabase/migrations` contêm as mesmas oito versões. Nenhuma migration foi executada nesta sessão.
+- Branch Supabase `main` está em `FUNCTIONS_DEPLOYED`, com `preview_project_status=ACTIVE_HEALTHY`.
+- Vercel Production está `READY` no commit `2d47bb7`; as quatro variáveis essenciais de produção constam configuradas. Valores não foram descriptografados.
+- A branch `fix/supabase-readiness-check-2026-12-11` implementa `/api/ready` e testes unitários read-only. A validação CI/Preview ainda é gate antes do merge.
+- Não foi criado pedido, nem alterado preço, catálogo, pedido histórico, segredo ou dado comercial.
+- Preços comerciais, grupos/opções e aceite operacional seguem pendentes da loja.
 
 
-## Correção obrigatória da allowlist Data API — 12/12/2026
+### Resultado da validação PR #96 — 11/12/2026 (BRT)
 
-A revisão do PR #92 identificou que a allowlist anterior estava incompleta para a aplicação administrativa. O endpoint `api/admin.js` consulta `orders` com relações aninhadas `order_items` e `order_item_options`, além de atualizar `orders`, usando `service_role` pela Data API. Portanto, a configuração mínima funcional deve expor as oito tabelas públicas existentes, não apenas as cinco tabelas de catálogo:
-
-- Catálogo: `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`.
-- Administração backend-only: `orders`, `order_items`, `order_item_options`.
-- Função: `create_order(jsonb)`.
-- Manter `handle_updated_at()` não exposta; é função de trigger, não endpoint da aplicação.
-
-A exposição das três tabelas de pedidos é somente habilitação de rota na Data API. Ela NÃO concede acesso a `anon` ou `authenticated`: preservar RLS, ausência de policies públicas e ausência de GRANTs diretos para esses papéis. O backend deve usar exclusivamente `SUPABASE_SERVICE_ROLE_KEY`, nunca enviar essa chave ao navegador. Revalidar os privilégios SQL após qualquer mudança.
-
-### ACL padrão de supabase_admin: risco residual explícito
-
-A ACL padrão interna de `supabase_admin` no schema `public` não pode ser alterada pela sessão `postgres` do conector e não se deve tentar `SET ROLE`, auto-concessão ou contorno de privilégios. A exposição automática de novos objetos permanece OFF, mas isso não elimina por si só o risco de objetos futuros criados por `supabase_admin` herdarem privilégios padrão amplos. Limite operacional: criar objetos da aplicação por migrations controladas sob o proprietário `postgres`; após mudanças administrativas, auditar `pg_default_acl`, `information_schema.role_table_grants`, `information_schema.routine_privileges` e a lista de objetos expostos. Não criar objetos de aplicação manualmente como `supabase_admin`.
-
-### Validação observada em 12/12/2026
-
-- Supabase produção: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- Oito tabelas públicas com RLS habilitado; `create_order(jsonb)` executável apenas por `service_role`.
-- Vercel: variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` constam configuradas para Production (valores não foram lidos nem exibidos).
-- O deployment READY mais recente é preview da branch de documentação; o último deployment identificado como Production continua associado ao commit `164f671` de `main`. Não confundir preview READY com publicação em produção.
-- A configuração de Exposed tables/functions no Dashboard não é alterável pelos conectores disponíveis nesta sessão. O proprietário ainda precisa aplicar a allowlist acima no Dashboard e executar smoke tests sem criar pedidos reais.
-
-Nenhuma tabela, policy, grant, dado comercial, preço ou pedido foi alterado por esta correção documental.
+- Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ` READY no commit `8582134659590227e7a39329d67e06cc7f07c320`.
+- `GET /api/ready` HTTP 200: `publicCatalog=ok`, `publicOrders=blocked`, `serverAdmin=ok`.
+- Preview smoke: homepage 200, `/api/health` 200, `/api/admin` sem token 401 e `/api/orders` GET 405.
+- CI Quality #283 success; `npm run check` e Playwright E2E concluídos.
+- SQL read-only confirmou ausência de SELECT/INSERT/UPDATE/DELETE para `anon`/`authenticated` nas três tabelas de pedidos e privilégios operacionais para `service_role`.

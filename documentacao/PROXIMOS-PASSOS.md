@@ -1,70 +1,44 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> **Atualização vigente: 05/12/2026 (BRT)** — GROK-00/GROK-01 read-only concluídos; ver auditoria 05/12.
-> Fontes: `documentacao/REGISTRO-OPERACIONAL.md`, `documentacao/AUDITORIA-2026-12-05.md`, `documentacao/PLANO_GROK_IMPLEMENTACAO.md`.
+> Atualização vigente: 11/12/2026 (BRT). Este resumo substitui os status antigos abaixo; o histórico permanece preservado em `REGISTRO-OPERACIONAL.md`.
 
-## Status atual
+## Estado confirmado
 
-| Tema | Situação |
+| Área | Estado |
 |---|---|
-| Código Prioridade 1 (#76) | Em produção (seed, checkout provisório, health) |
-| Docs ops (#77) | Mergeado |
-| `/api/health` produção | **Validado** 200 JSON |
-| Homepage produção | **Validado** 200 HTML |
-| `/api/orders` validação | **Validado** 400 em payload inválido |
-| `/api/admin` sem token | **Validado** 401 |
-| Migration grants no remoto | **Não aplicada** |
-| Fase B / GROK-00/01 Supabase read-only | **Concluída**; grants críticos continuam abertos |
-| Preços comerciais | Pendente loja |
+| GitHub main | `2d47bb71d8dda90e666551fec74c0a6a27a206eb` |
+| PR #92, #94, #95 | Merged |
+| PR #93 | Fechada sem merge, supersedida pela #95 |
+| Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
+| Migrations | 8/8 versões remotas correspondem aos arquivos locais |
+| Tabelas | 8/8 presentes, RLS habilitado |
+| Branch Supabase main | `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY` |
+| Vercel Production | `READY`, commit `2d47bb7` |
+| CI Quality #280 | Success, incluindo check e Playwright E2E |
+| Runtime errors Vercel | Nenhum cluster retornado na janela de 24h |
 
-## Plano imediato
+## Execução imediata
 
-### Fase A — Smoke pós-#76
+1. P1 readiness concluída em Preview: `/api/ready` 200, catálogo público ok, pedidos bloqueados para anon e relações administrativas ok. CI Quality #283 success.
+2. Validar visualmente o catálogo remoto e o bloqueio do checkout em Preview, sem criar pedido real.
+3. Preparar testes isolados de RPC/idempotência em ambiente descartável, sem tocar em pedidos comerciais.
+4. Validar painel administrativo com token válido sem expor o token.
+5. Registrar resultados e atualizar checklist.
 
-**Concluída** (HTTP). Falta opcional: smoke visual de checkout no browser com falha de catálogo.
+## Pendências e bloqueios
 
-### Fase B — Supabase read-only (concluída em 05/12/2026)
+- Default ACL de objetos futuros criados por `supabase_admin` permanece amplo. Requer intervenção administrativa suportada; a sessão atual não tem membership desse role.
+- Preços do banco (R$ 14,12) são dados de teste, não publicar como preço comercial.
+- Não há grupos/opções cadastrados no banco.
+- Preços oficiais, produtos/opcionais, taxas/raios, horário, operação WhatsApp/pagamento e aceite de privacidade dependem de confirmação da loja.
+- Nenhum pedido real deve ser criado sem autorização operacional específica.
 
-Acesso read-only via conector confirmado. Evidências completas em `documentacao/AUDITORIA-2026-12-05.md`:
+## Evidências e documentos
 
-1. Status `ACTIVE_HEALTHY`.
-2. `TRUNCATE` efetivo para anon/authenticated nas sete tabelas.
-3. Policies permissivas, default ACLs, sequence e search_path inventariados.
-4. Histórico remoto/local divergente; diff textual remoto indisponível.
-5. Nenhuma escrita executada.
+- Plano canônico: `documentacao/PLANO-EXECUCAO-2026-12-11.md`
+- Auditoria Supabase: `documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md`
+- Reconciliação de migrations: `documentacao/RECONCILIACAO-MIGRATIONS-SUPABASE-2026-12-12.md`
+- Contexto para agentes: `TURQUIA_AI_CONTEXT.md`
+- Registro de execução: `documentacao/REGISTRO-OPERACIONAL.md`
 
-### Próxima etapa — GROK-02 (bloqueada)
-
-Preparar staging isolado, revisar a migration candidata contra o inventário atual, substituir as policies antigas e revisar search_path de create_order. Não aplicar até autorização explícita.
-
-### Fase D — Ops controlada
-
-Admin preço, idempotência, pedido de teste com autorização.
-
-### Fase E — Comercial
-
-Preços reais, fotos, checklist.
-
-## Critério de pronto para operação real
-
-- [x] Seed não sobrescreve preço (código)
-- [x] Checkout bloqueia provisório (código)
-- [x] Health JSON em produção
-- [x] Smoke HTTP APIs básicas
-- [ ] Grants/TRUNCATE corrigidos no remoto
-- [ ] Migrations reconciliadas
-- [ ] Admin preço validado
-- [ ] Idempotência validada
-- [ ] Preços comerciais + checklist
-
-## Restrições
-
-- Não aplicar SQL em produção sem staging + autorização.
-- Não criar pedido real sem autorização operacional.
-- Não expor segredos.
-- Registrar em `REGISTRO-OPERACIONAL.md`.
-
-
-## Revalidação GROK-00/GROK-01 — 05/12/2026
-
-GROK-00 e GROK-01 concluídos somente em leitura. O Supabase continua ACTIVE_HEALTHY, mas os privilégios de anon/authenticated continuam críticos: TRUNCATE e privilégios amplos nas sete tabelas. Não liberar operação pública. Próxima ação é preparar e aprovar staging para GROK-02; não executar a migration candidata em produção.
+Meta de custo adicional permanece R$ 0 / US$ 0. Não criar projetos/branches pagos, não alterar dados de produção e não executar reset, repair ou db push sem plano específico e autorização.

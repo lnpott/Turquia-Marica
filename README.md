@@ -6,24 +6,27 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 
 ## Estado atual
 
-**Última auditoria de infraestrutura: 11/12/2026 (BRT).**
+**Revalidação técnica: 11/12/2026 (BRT).**
 
-- GitHub: repositório acessível; branch `main` auditada no commit `164f67193f068573d0757ab8c9b67ab947aed46d`.
-- Vercel: deployment de produção READY; homepage HTTP 200.
-- APIs: `/api/health` HTTP 200 (liveness apenas); `/api/admin` sem token HTTP 401.
-- Supabase: projeto `turquia-lanches` está **ACTIVE_HEALTHY** na consulta de 12/12. Dados preservados (5 categorias, 18 produtos, 3 zonas, 1 pedido). P0 avançou: migration ledger reconciliado na PR #94 (`dbd72e4`). Permanecem o diagnóstico da branch Supabase em transição e o risco residual de default ACL de `supabase_admin`. Consulte [Auditoria P0](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md).
-- PR #92: merged em 12/12/2026, com a allowlist corrigida para incluir as tabelas administrativas backend-only. A configuração efetiva da Data API ainda precisa ser aplicada no Dashboard.
-- Lançamento comercial: **bloqueado** até concluir recuperação do banco, segurança, testes integrados e confirmação dos dados da loja.
+- GitHub `main`: commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`.
+- PR #92 (Data API), #94 (reconciliação do migration ledger) e #95 (plano/auditoria) estão merged. PR #93 foi encerrada sem merge por estar supersedida pela #95.
+- Supabase `turquia-lanches`: `ACTIVE_HEALTHY`, PostgreSQL 17.12; oito tabelas com RLS. As oito migrations remotas agora correspondem aos oito arquivos em `supabase/migrations`. Branch Supabase `main`: `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY`.
+- Risco residual: default ACL de objetos futuros criados por `supabase_admin` continua amplo e requer correção administrativa própria. Não tentar contornar privilégios.
+- Vercel Production: deployment `READY` no commit `2d47bb7`. `/api/health` 200 (liveness); `/api/admin` sem token 401; `/api/orders` GET 405 (rota aceita POST).
+- Variáveis necessárias de produção constam configuradas na Vercel; valores secretos não foram lidos.
+- PR #96 adiciona `/api/ready`. Preview READY no commit `8582134`; endpoint 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso backend administrativo. CI Quality #283 passou com `npm run check` e Playwright E2E. PR permanece aberta aguardando merge.
+- Runtime errors da Vercel: nenhum encontrado na janela consultada de 24h. CI do commit atual de `main`: Quality #280 concluído com sucesso, incluindo `npm run check` e Playwright E2E.
+- Lançamento comercial continua bloqueado: preços do banco são dados de teste (R$ 14,12), não há grupos/opções cadastrados e falta aceite da loja.
 
-A build/deployment READY não comprova conectividade nem prontidão do banco. O endpoint `/api/health` atual verifica liveness e não consulta o Supabase.
+Deployment READY, liveness 200 e CI verde não significam, isoladamente, integração ponta a ponta nem autorização para operar comercialmente.
 
 ## Plano de execução
 
 O documento operacional canônico é [Plano de execução e recuperação (11/12/2026)](documentacao/PLANO-EXECUCAO-2026-12-11.md). A ordem é:
 
-1. P0: concluir a reconciliação read-only do Supabase ativo, corrigir rastreabilidade de migrations e resolver o default ACL por via administrativa autorizada, sem reset.
-2. P1: corrigir os findings da PR #92 e concluir a configuração da Data API sem acesso público a pedidos.
-3. P2: validar catálogo, checkout, criação de pedidos, snapshots, idempotência e painel administrativo.
+1. P0: migration ledger alinhado e Supabase ativo; tratar o default ACL de `supabase_admin` pela via administrativa suportada.
+2. P1: PR #92 merged; validar os papéis reais da Data API com `/api/ready`, sem grants públicos nas tabelas de pedidos.
+3. P2: concluir readiness em Preview, testar catálogo/checkout/admin/RPC/idempotência e manter pedidos reais fora dos testes.
 4. P3: confirmar preços, produtos, opcionais, entrega, WhatsApp, pagamento e privacidade com a loja.
 5. P4: manter a documentação e as evidências sincronizadas.
 6. P5: piloto controlado e lançamento somente com aceite da loja.
