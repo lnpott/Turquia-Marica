@@ -154,7 +154,7 @@ export default function CheckoutPage() {
         <UnavailableNotice
           className="mt-6"
           title="Sacola desatualizada"
-          description="Algum item saiu do catálogo ou o opcional não existe mais. Volte à sacola e remova antes de enviar."
+          description="Algum produto, quantidade ou seleção de opcionais não corresponde ao catálogo atual. Volte à sacola e remova o item inválido ou adicione-o novamente pelo cardápio."
         />
       )}
 
