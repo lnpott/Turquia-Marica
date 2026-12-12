@@ -91,11 +91,11 @@ Atualize o registro operacional em toda sessão. Não declare fase concluída se
 ## Atualização operacional — 12/12/2026
 
 - PR #92 merged (`ce846fc`); a documentação agora inclui as três tabelas de pedidos exigidas pelo endpoint administrativo, mantendo-as sem acesso para `anon`/`authenticated`.
-- PR #94 reconcilia no Git as oito migrations já aplicadas no Supabase. Não executou SQL remoto; aguarda E2E/CI.
+- PR #94 foi merged (`dbd72e4`), alinhando no Git as oito migrations já aplicadas no Supabase. Nenhum SQL remoto foi executado.
 - Vercel Production publicou o commit `ce846fc` como READY; `/api/health` respondeu 200. `/api/admin` sem token respondeu 401, comportamento esperado.
 - Variáveis Vercel necessárias constam configuradas para Production; valores secretos não foram lidos.
 - Ainda bloqueia a validação ponta a ponta: a allowlist efetiva de Exposed tables/functions precisa ser salva no Dashboard. Expor as oito tabelas e `create_order(jsonb)`; manter `handle_updated_at()` fora, auto-exposure OFF e as tabelas de pedidos sem grants/policies públicos.
-- A branch Supabase `main` continua `MIGRATIONS_FAILED` com preview `ACTIVE_HEALTHY`; investigar após a reconciliação, sem reset/rebase/merge automático.
+- A branch Supabase `main` avançou de `MIGRATIONS_FAILED` para `FUNCTIONS_DEPLOYED`, com preview `ACTIVE_HEALTHY`; aguardar estabilização e reconsultar, sem reset/rebase/merge automático.
 - Catálogo comercial não está pronto para lançamento: preços são de teste (R$ 14,12 no baseline) e não há grupos/opções cadastrados. Não publicar nem criar pedidos reais sem confirmação da loja.
 
 
