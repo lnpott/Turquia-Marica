@@ -1,5 +1,9 @@
 # GUIA — estado atual e direção aprovada
 
+ 
+> **Estado vigente — 11/12/2026 (BRT):** main em `2d47bb7`; PRs #92/#94/#95 merged; PR #93 supersedida e fechada. Supabase `ACTIVE_HEALTHY`, oito migrations alinhadas e branch `FUNCTIONS_DEPLOYED`; Vercel Production `READY`. Consulte o plano operacional e `TURQUIA_AI_CONTEXT.md` antes de usar registros históricos abaixo. A branch de readiness ainda precisa passar CI/Preview.
+
+
 > Este documento separa o que está implementado em `main` do que é apenas planejado.
 > Base da revisão: `main` em `53bdc06` (22/11/2026, pós #47–#50).
 > Não marcar fase do roadmap como concluída só porque a rota existe.
