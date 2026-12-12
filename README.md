@@ -6,7 +6,11 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 
 ## Estado atual
 
-**Revalidação técnica: 11/12/2026 (BRT).**
+**Revalidação técnica: 12/12/2026 (BRT), pós-merge PR #105.**
+
+- Main: commit `7a8e96f2cf00cc587e064f09d9214d934deb5f02`; PR #105 integrada por squash. PR #104 fechada como supersedida, com documentação incorporada.
+- GitHub Actions Quality #332: `npm run check` e Playwright E2E aprovados.
+- O código do catálogo com preço único está na `main`, mas ainda não foi publicado: Vercel bloqueou o deployment automático pelo limite diário do plano Hobby. Production continua no commit `6a3ebee` até novo deployment READY.
 
 - GitHub `main`: commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
 - PRs #92, #94, #95 e #96 estão merged. PR #93 foi encerrada sem merge por estar supersedida pela #95.
