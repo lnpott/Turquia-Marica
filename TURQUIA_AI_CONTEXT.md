@@ -134,3 +134,29 @@ A consulta atual de `pg_default_acl` confirma ACLs padrão amplas para objetos c
 - Branch Supabase reporta `MIGRATIONS_FAILED` e preview `ACTIVE_HEALTHY`; sem evidência suficiente para reset/repair/rebase. Não executar operações destrutivas.
 
 Nenhuma escrita em dados comerciais, pedidos, produtos, preços ou zonas foi realizada nesta auditoria.
+
+
+## Correção obrigatória da allowlist Data API — 12/12/2026
+
+A revisão do PR #92 identificou que a allowlist anterior estava incompleta para a aplicação administrativa. O endpoint `api/admin.js` consulta `orders` com relações aninhadas `order_items` e `order_item_options`, além de atualizar `orders`, usando `service_role` pela Data API. Portanto, a configuração mínima funcional deve expor as oito tabelas públicas existentes, não apenas as cinco tabelas de catálogo:
+
+- Catálogo: `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`.
+- Administração backend-only: `orders`, `order_items`, `order_item_options`.
+- Função: `create_order(jsonb)`.
+- Manter `handle_updated_at()` não exposta; é função de trigger, não endpoint da aplicação.
+
+A exposição das três tabelas de pedidos é somente habilitação de rota na Data API. Ela NÃO concede acesso a `anon` ou `authenticated`: preservar RLS, ausência de policies públicas e ausência de GRANTs diretos para esses papéis. O backend deve usar exclusivamente `SUPABASE_SERVICE_ROLE_KEY`, nunca enviar essa chave ao navegador. Revalidar os privilégios SQL após qualquer mudança.
+
+### ACL padrão de supabase_admin: risco residual explícito
+
+A ACL padrão interna de `supabase_admin` no schema `public` não pode ser alterada pela sessão `postgres` do conector e não se deve tentar `SET ROLE`, auto-concessão ou contorno de privilégios. A exposição automática de novos objetos permanece OFF, mas isso não elimina por si só o risco de objetos futuros criados por `supabase_admin` herdarem privilégios padrão amplos. Limite operacional: criar objetos da aplicação por migrations controladas sob o proprietário `postgres`; após mudanças administrativas, auditar `pg_default_acl`, `information_schema.role_table_grants`, `information_schema.routine_privileges` e a lista de objetos expostos. Não criar objetos de aplicação manualmente como `supabase_admin`.
+
+### Validação observada em 12/12/2026
+
+- Supabase produção: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Oito tabelas públicas com RLS habilitado; `create_order(jsonb)` executável apenas por `service_role`.
+- Vercel: variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` constam configuradas para Production (valores não foram lidos nem exibidos).
+- O deployment READY mais recente é preview da branch de documentação; o último deployment identificado como Production continua associado ao commit `164f671` de `main`. Não confundir preview READY com publicação em produção.
+- A configuração de Exposed tables/functions no Dashboard não é alterável pelos conectores disponíveis nesta sessão. O proprietário ainda precisa aplicar a allowlist acima no Dashboard e executar smoke tests sem criar pedidos reais.
+
+Nenhuma tabela, policy, grant, dado comercial, preço ou pedido foi alterado por esta correção documental.
