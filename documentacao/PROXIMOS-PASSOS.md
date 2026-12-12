@@ -1,32 +1,28 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> Atualização vigente: 12/12/2026 (BRT), pós-merge PR #105. Este resumo substitui os status antigos abaixo; o histórico permanece preservado em `REGISTRO-OPERACIONAL.md`.
+> Atualização vigente: 12/12/2026 (BRT), pós-merge PR #106. O histórico permanece preservado em `REGISTRO-OPERACIONAL.md`.
 
 ## Estado confirmado
 
 | Área | Estado |
 |---|---|
-| GitHub main | `7a8e96f2cf00cc587e064f09d9214d934deb5f02` |
-| PR #92, #94, #95, #96, #105 | Merged |
-| PR #93 | Fechada sem merge, supersedida pela #95 |
+| GitHub main | `385cd7695b721e8272b73719a65c45f1157aa9c5` (PR #106) |
+| PR #105 e #106 | Merged; Quality #332 e #334 success |
 | PR #104 | Fechada como supersedida; conteúdo incorporado à #105 |
-| Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
-| Migrations | 8/8 versões remotas correspondem aos arquivos locais |
-| Tabelas | 8/8 presentes, RLS habilitado |
-| Branch Supabase main | `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY` |
-| Vercel Production | `READY`, mas ainda no commit `6a3ebee`; deployment do merge #105 bloqueado pelo limite diário Hobby |
-| CI Quality #332 | Success, incluindo check e Playwright E2E |
-| Runtime errors Vercel | Nenhum cluster retornado na janela de 24h |
+| Supabase | Read-only: 18 produtos, 0 preços nulos, 5 categorias; sem escrita nesta sessão |
+| Vercel Production | Ainda no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; novo deployment bloqueado pela cota diária Hobby |
+| PATCH admin com token válido | Ainda não testado |
+| Checkout | Desativado |
 
-## Execução imediata
+## Execução imediata — registro antes do deploy
 
-A PR #105 está integrada à `main` no commit `7a8e96f2cf00cc587e064f09d9214d934deb5f02`. O catálogo usa somente o Supabase para produtos e preços, sem fallback comercial local, e atualiza a vitrine a cada 15 segundos, ao recuperar foco/visibilidade e após salvar no painel. Não houve migration nem alteração de dados. O deployment Vercel está pendente por limite diário do plano Hobby. Próximo passo: aguardar a liberação da cota, publicar o commit integrado e executar smoke test sem criar pedidos reais.
+1. Integrar primeiro o registro operacional pré-deploy à `main`.
+2. Após o merge documental, reconsultar a cota/estado Vercel. Não fazer upgrade nem contornar o limite Hobby.
+3. Quando permitido, publicar exatamente a `main` atual e confirmar deployment `READY` no SHA esperado.
+4. Executar smoke read-only: homepage, `/api/health`, `/api/ready`, catálogo remoto e `/admin` sem token (401 esperado).
+5. PATCH autenticado só pode ser validado com token válido autorizado, sem expor/registrar o token e sem alterar preço real sem autorização explícita.
+6. Não criar pedido de teste/real e não ativar checkout.
 
-1. P1 readiness concluída em Preview: `/api/ready` 200, catálogo público ok, pedidos bloqueados para anon e relações administrativas ok. CI Quality #283 success.
-2. Validar visualmente o catálogo remoto e o bloqueio do checkout em Preview, sem criar pedido real.
-3. Preparar testes isolados de RPC/idempotência em ambiente descartável, sem tocar em pedidos comerciais.
-4. Validar painel administrativo com token válido sem expor o token.
-5. Registrar resultados e atualizar checklist.
 
 ## Pendências e bloqueios
 
