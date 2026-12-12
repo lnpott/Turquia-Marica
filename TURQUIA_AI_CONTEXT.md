@@ -1,7 +1,18 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
+## Atualização pós-merge — 12/12/2026
+
+- `main` recebeu PR #105 por squash: `7a8e96f2cf00cc587e064f09d9214d934deb5f02`.
+- PR #105: Quality #332 passou em `npm run check` e `npm run test:e2e`.
+- PR #104 foi fechada como supersedida; pesquisa local e documentação corrigida foram incorporadas à PR #105.
+- `products.price_cents` permanece o único preço vigente; sem status de aprovação, preço alternativo ou migration comercial.
+- Supabase verificado em modo somente leitura após merge: 18 produtos, nenhum `price_cents` nulo, 5 categorias. Nenhum dado foi alterado.
+- Vercel Production ainda está no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; o novo deployment foi bloqueado pelo limite diário de deployments Hobby. Não declarar o código publicado até deployment READY e smoke test.
+- Checkout permanece desativado.
+
+
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação operacional: 11/12/2026 (BRT), pós-merge PR #96.
+> Última consolidação operacional: 12/12/2026 (BRT), pós-merge PR #105.
 > Fonte operacional vigente: [Plano de execução e recuperação](documentacao/PLANO-EXECUCAO-2026-12-11.md).
 
 ## Identidade e objetivo
@@ -207,5 +218,5 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Pedidos preservam snapshots históricos; não reescrever preços de pedidos existentes.
 - Não implementar estados `provisional`, `approved`, `needs_review`, múltiplos preços, aprovação por status ou tabela de histórico comercial nesta etapa.
 - A pesquisa local em `documentacao/PLANO-PRECOS-MERCADO-ADMIN-2026-12-12.md` é somente contextual. Não copiar referências de mercado para o banco sem decisão explícita da loja.
-- PR #105 implementa a sincronização do catálogo sem migration; conferir CI e estado de produção antes de declarar publicada.
+- PR #105 foi integrada no commit `7a8e96f`; Quality #332 passou. Deployment Production ainda pendente pelo limite diário da Vercel; conferir smoke test antes de declarar publicada.
 - Checkout permanece desativado.

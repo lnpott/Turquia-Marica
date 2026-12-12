@@ -1,7 +1,8 @@
 # Implementação — catálogo com preço único e sincronização
 
 **Data:** 12/12/2026 (BRT)  
-**Branch:** `fix/catalog-sync-single-price-2026-12-12`  
+**Branch de origem:** `fix/catalog-sync-single-price-2026-12-12`  
+**Merge:** PR #105, squash commit `7a8e96f2cf00cc587e064f09d9214d934deb5f02`  
 **Escopo:** frontend, painel administrativo e leitura do Supabase. Um único preço vigente por produto.
 
 ## Decisões aplicadas
@@ -20,14 +21,24 @@
 - `src/components/menu/MenuSection.jsx`
 - `src/pages/CartPage.jsx`
 - `tests/use-catalog.test.jsx`
-- `GUIA.md`
+- `tests/business-info.test.jsx`
+- `tests/e2e/site.spec.js`
+- `README.md`, `GUIA.md`, `TURQUIA_AI_CONTEXT.md`
+- `documentacao/OPERACAO-ADMIN.md`, `documentacao/PLANO-IMPLANTACAO-CATALOGO-PEDIDOS.md`
 
-## Testes planejados nesta alteração
+## Testes executados
 
 - Catálogo remoto indisponível: lista vazia, sem preço local e sem confirmação remota.
 - Catálogo remoto disponível: exibe o preço recebido do Supabase.
 - Evento emitido após salvar no painel: atualiza o preço da vitrine aberta.
-- Executar `npm run check` e E2E via CI/Preview antes de integrar.
+- GitHub Actions Quality #332: sucesso em `npm run check` e `npm run test:e2e` no commit pré-merge `0220888187475b5ca3fa793972c80da5fb1225b2`.
+
+## Estado pós-merge
+
+- PR #105 integrada à `main` por squash.
+- PR #104 fechada como supersedida; conteúdo documental incorporado à PR #105.
+- Vercel Production ainda não recebeu este commit: deployment automático bloqueado pelo limite diário de deployments do plano Hobby. A versão publicada observada continua no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`.
+- Não declarar a alteração publicada até existir deployment Production READY e smoke test no commit integrado.
 
 ## Salvaguardas
 
@@ -35,4 +46,4 @@
 - Nenhuma migration ou publicação Realtime foi aplicada.
 - Nenhuma credencial foi lida ou alterada.
 - Checkout permanece desativado.
-- PR #104, que trata de documentação de gestão comercial, não foi modificada por esta implementação.
+- PR #104 foi encerrada como supersedida; sua pesquisa de mercado e documentação corrigida foram incorporadas nesta entrega, sem criar workflow de aprovação ou alterar preços.

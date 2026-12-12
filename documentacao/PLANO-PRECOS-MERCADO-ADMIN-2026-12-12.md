@@ -69,5 +69,6 @@ Consulta exploratória registrada em 12/12/2026. Os valores são referências p�
 - [x] Correção do preço mínimo da Cantina Burger: Bacon Supremo 170 g a R$ 49,90.
 - [x] Escopo atualizado para um preço único por produto.
 - [ ] Preços comerciais definitivos fornecidos pela loja.
-- [ ] Validação autenticada do fluxo de edição e sincronização concluída pela implementação técnica da PR #105.
+- [x] Sincronização automática do catálogo implementada e integrada pela PR #105; Quality #332 passou.
+- [ ] Validação autenticada do PATCH com token administrativo válido e smoke em Production após liberação da cota Vercel.
 

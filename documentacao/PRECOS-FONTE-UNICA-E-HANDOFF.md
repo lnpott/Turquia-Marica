@@ -109,4 +109,4 @@ A decisão operacional vigente é manter um único valor em `products.price_cent
 
 Não implementar estados `provisional/approved/needs_review`, preço alternativo, aprovação por status, tabela de auditoria comercial ou migration para esse fim. Nenhum preço será alterado automaticamente com base na pesquisa de mercado. Os valores pesquisados são apenas referências externas, não preços sugeridos para a loja.
 
-A sincronização do catálogo sem novo deploy é tratada tecnicamente na PR #105. Nenhum preço, produto, pedido ou snapshot foi alterado nesta atualização documental. Checkout permanece desativado.
+A sincronização do catálogo sem novo deploy foi integrada à `main` pela PR #105 (squash `7a8e96f`). A publicação em Production permanece pendente por limite diário da Vercel. Nenhum preço, produto, pedido ou snapshot foi alterado. Checkout permanece desativado.

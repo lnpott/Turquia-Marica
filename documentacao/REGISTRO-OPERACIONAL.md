@@ -338,3 +338,29 @@ CI verde, preview validado sem criar pedidos, PR integrada e deployment Producti
 Validar e integrar a PR #105, que trata da sincronização técnica do catálogo. A documentação de mercado permanece apenas como referência contextual.
 
 **Base auditada originalmente:** `main` em `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. **Estado atual:** decisões e estado técnico devem ser revalidados contra `main` antes de merge.
+
+
+---
+
+## Pós-merge PR #105 — catálogo com preço único — 12/12/2026
+
+### O que foi feito
+
+1. PR #105 integrada à `main` por squash no commit `7a8e96f2cf00cc587e064f09d9214d934deb5f02`.
+2. PR #104 encerrada como supersedida; seu conteúdo documental corrigido (pesquisa local, referência Cantina Burger, handoff e contexto canônico) foi incorporado à PR #105.
+3. GitHub Actions Quality #332 concluído com sucesso: `npm run check` e Playwright E2E.
+4. Confirmado por SQL somente leitura após merge: 18 produtos, 0 preços nulos e 5 categorias.
+5. Mantida a publicação `supabase_realtime` sem `products` e `categories`; sincronização do catálogo ocorre por polling a cada 15 segundos e evento após PATCH do painel.
+
+### O que não foi feito
+
+- Nenhum preço, produto, categoria, pedido ou snapshot foi alterado no Supabase.
+- Nenhuma migration, DDL ou publicação Realtime foi aplicada.
+- Nenhuma credencial foi lida ou alterada.
+- Checkout permanece desativado.
+- Não foi possível publicar o commit integrado na Vercel: o deployment automático foi bloqueado pelo limite diário de mais de 100 deployments no plano Hobby.
+- Production observada permanece no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; não afirmar que a nova implementação está ao vivo.
+
+### Próximo passo
+
+Aguardar a liberação da cota Vercel, publicar o commit `7a8e96f` e validar homepage, `/api/health`, `/api/ready`, catálogo remoto e painel com token válido, sem criar pedido real.

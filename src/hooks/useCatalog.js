@@ -125,7 +125,6 @@ function markCatalogUnavailable(error) {
     loading: false,
     refreshing: false,
     error: error || new Error('Catálogo remoto indisponível'),
-    provisional: false,
     remoteConfirmed: false,
     status: 'unavailable',
   })
