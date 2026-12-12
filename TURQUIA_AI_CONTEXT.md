@@ -1,139 +1,102 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação operacional: 06/12/2026 (BRT).
->
-> **ATENÇÃO:** este arquivo foi esvaziado acidentalmente em commits e7cce207/8fe1af76 e restaurado com checkpoint + ponteiros. O texto integral histórico das seções 1–12 está no commit `af21c3878e9f4db50de36a7b92b075cfaa6ec664`. Use o histórico Git se precisar do corpo completo anterior.
+> Última consolidação operacional: 12/12/2026 (BRT).
+> Fonte operacional vigente: [Plano de execução e recuperação](documentacao/PLANO-EXECUCAO-2026-12-11.md).
 
-## Objetivo do produto
+## Identidade e objetivo
 
-Turquia Lanches — site/catálogo/pedidos da loja em Parque Nanci, Maricá/RJ. Supabase é fonte oficial de catálogo, preço, zonas e pedidos. Navegador nunca é autoridade financeira. WhatsApp é canal de comunicação, não prova de aceite/pagamento.
+Turquia Lanches — site institucional, catálogo e pedidos da loja em Parque Nanci, Maricá/RJ.
 
-Produção: https://turquia-marica.vercel.app/
+Produção: https://turquia-marica.vercel.app/  
+GitHub: `lnpott/Turquia-Marica`  
+Vercel: `turquia-marica`  
+Supabase: `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, região `sa-east-1`.
 
-## Estado GROK (06/12/2026)
+Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navegador não define valores financeiros. WhatsApp é canal complementar após persistência e não prova que a loja aceitou ou recebeu o pedido.
 
-| Lote | Estado |
-|---|---|
-| GROK-00 / GROK-01 | Concluídos no escopo documentado |
-| GROK-02 | **Hardening aplicado** — privilégios públicos revogados, policies filtradas, search_path fixo; default ACL de supabase_admin ainda requer acesso administrativo |
-| GROK-03 banco | Migration `20261205203942` aplicada e versionada em `main` (PR #85/#87) |
-| GROK-03 app | **Integrado e publicado** — PR #88 merged; correção complementar de total de opcionais em PR #90; PR #89 é duplicada e não deve ser mesclada |
-| GROK-04+ | Não iniciados |
+## Estado observado em 11/12/2026 (BRT)
 
-- Supabase `turquia-lanches` (`sxpsewnfgpkppqivzvcc`): `ACTIVE_HEALTHY`, sa-east-1.
-- Notebook auditoria: https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01def04a-0eae-4495-8775-803de1cf979c
-- Baseline dados: 5 categorias, 18 produtos (preço teste R$ 14,12), 0 grupos/opções, 3 zonas, 1 pedido histórico.
-- **Não** publicar R$ 14,12 como comercial. **Não** inventar opcionais. **Não** alterar pedido/preço histórico.
+| Componente | Evidência | Estado |
+|---|---|---|
+| GitHub main | Commit `164f67193f068573d0757ab8c9b67ab947aed46d` | Acessível |
+| Vercel produção | Deployment `dpl_6UEuxHe7bpkZhdMT8irr3AUwtDbC` | READY |
+| Homepage | HTTP 200 | Smoke básico aprovado |
+| `/api/health` | HTTP 200 | Liveness apenas, não readiness do banco |
+| `/api/admin` sem token | HTTP 401 | Proteção básica observada |
+| Supabase principal | `ACTIVE_HEALTHY` em 12/12; P0 ainda em andamento | **Migrations divergentes e default ACL pendente** |
+| PR #92 | Merged em 12/12/2026 | Allowlist corrigida em documentação; toggles Data API ainda manuais |
 
-## Plano de integração e hardening GROK — 06/12/2026
+Consulta read-only de 12/12 confirmou `ACTIVE_HEALTHY`, PostgreSQL 17.12, oito tabelas com RLS e dados preservados. Não foi necessária restauração. As evidências antigas de 06/12 continuam históricas.
 
-**Documento canônico:** [`documentacao/PLANO_GROK_03_APP_INTEGRACAO.md`](documentacao/PLANO_GROK_03_APP_INTEGRACAO.md)
+## Implementações já existentes no repositório
 
-Escopo da próxima entrega de código:
-1. `api/orders.js` — erros novos (`OPTION_SELECTION_LIMIT`, `DUPLICATE_OPTIONS`, `INVALID_ORDER_ITEM`, `INVALID_ORDER_PAYLOAD`) como 400; preservar `optionSnapshots`.
-2. `api/admin.js` — nested select de `order_item_options`.
-3. `OrderConfirmedPage.jsx` + `whatsappOrder.js` — exibir adicionais do snapshot.
-4. Checkout — mensagens de erro legíveis.
-5. Testes unitários mínimos.
+- Catálogo remoto e fallback local explicitamente provisório.
+- Checkout bloqueia envio se catálogo/preço remoto não está confirmado.
+- API de pedidos e RPC transacional `create_order(jsonb)`.
+- Idempotência e snapshots de itens/opcionais.
+- API e painel administrativo protegidos por `ADMIN_TOKEN`.
+- Migration de hardening de privilégios/RLS e migration GROK-03 de snapshots.
+- PRs #76, #83, #85, #87, #88, #90 e #91 integradas; #89 encerrada sem merge.
+- PR #92 foi merged em 12/12/2026 após corrigir a allowlist administrativa e documentar o risco residual de `supabase_admin`.
 
-Branch executada: `fix/grok-audit-remediation-2026-12-06` (PR #88).
+Implementação no código não equivale a integração validada enquanto os objetos necessários não estiverem expostos na Data API e o fluxo completo não passar nos smoke tests.
 
-Ordem: API orders → WhatsApp/confirmação → admin → checkout msgs → testes → PR.
+## Plano obrigatório
 
-Fora de escopo: seed, preço comercial, pedido real em produção, custo extra. Migration de hardening aplicada: `20261206192526_grok_audit_hardening_20261206160000`.
+Leia e siga [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md). Ordem:
 
-## Documentos de referência imediata
+1. **P0:** PR #94 aberta para alinhar os oito timestamps locais ao ledger remoto; CI `npm run check` aprovado e E2E em execução. Diagnosticar `MIGRATIONS_FAILED` após a reconciliação. ACL de `supabase_admin` permanece como risco residual documentado, sem tentativa de elevação.
+2. **P1:** PR #92 merged. O proprietário ainda precisa expor no Dashboard as oito tabelas (cinco de catálogo/entrega e três de pedidos para o backend) e `create_order(jsonb)`. Manter `handle_updated_at()` fora, auto-exposure OFF e sem GRANT/policies públicos nas tabelas de pedidos. Validar os endpoints após salvar.
+3. **P2:** testar catálogo, preços, checkout, opções, RPC, snapshots, idempotência e admin. Criar readiness check real separado do health de liveness.
+4. **P3:** confirmar dados comerciais e operacionais com a loja.
+5. **P4:** manter documentação sincronizada e evidências rastreáveis.
+6. **P5:** piloto controlado e lançamento após todos os gates e aceite da loja.
 
-| Documento | Papel |
-|---|---|
-| `documentacao/PLANO_GROK_03_APP_INTEGRACAO.md` | Plano operacional da integração app |
-| `documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md` | Auditoria PRs #84/#85 |
-| `documentacao/PLANO_GROK_IMPLEMENTACAO.md` | Plano geral + seção 14 |
-| `AGENTS.md` | Regras globais de agentes |
-| `GUIA.md` / `ROADMAP.md` | Arquitetura e escopo |
+## Segurança e preservação
 
-## Regras inegociáveis (resumo)
+- Não expor `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN` ou credenciais.
+- Não criar outro projeto Supabase para substituir o existente.
+- Não executar reset, drop, truncate, seed, `db push` ou `migration repair` sem diagnóstico, revisão de impacto, plano de rollback e autorização específica.
+- Não alterar preços de teste, preços comerciais, pedidos ou snapshots históricos.
+- Não criar pedido real sem autorização operacional.
+- Não conceder acesso público a `orders`, `order_items` ou `order_item_options`.
+- Não tentar contornar privilégios do role interno `supabase_admin`.
+- Não inventar dados comerciais ou tratar preços de teste de R$ 14,12 como oficiais.
+- Custo adicional autorizado como objetivo: R$ 0 / US$ 0. Não contratar nada sem autorização.
 
-- Sem TRUNCATE/DROP/seed/db push; hardening é versionado e aplicado por migration controlada.
-- Sem alterar preço comercial ou pedido histórico.
-- Sem expor service role / ADMIN_TOKEN.
-- Sem inventar dados comerciais.
-- Evidência atual prevalece sobre documento antigo.
+## Documentos de referência
 
-**Execução atual:** `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
+- `documentacao/PLANO-EXECUCAO-2026-12-11.md`: plano operacional atual, P0–P5.
+- `GUIA.md`: estado técnico e histórico de evidências.
+- `ROADMAP.md`: escopo do produto e fases.
+- `documentacao/PROXIMOS-PASSOS.md`: ação operacional imediata.
+- `documentacao/DECISOES-PENDENTES.md`: decisões comerciais e confirmações da loja.
+- `documentacao/CHECKLIST-LANCAMENTO.md`: gates de lançamento.
+- `documentacao/REGISTRO-OPERACIONAL.md`: log de execução.
+- `AGENTS.md`: regras de agentes.
 
-**Regra central: contexto orienta; evidência decide.**
+## Regra de trabalho
 
+Investigue a realidade antes de agir. Diferencie claramente:
+- implementado no código;
+- aplicado no serviço remoto;
+- validado por teste;
+- confirmado pela loja;
+- apenas planejado.
 
-## Complemento operacional — revisão PR #89 (06/12/2026)
-
-- PR #89 reutilizou a branch já integrada pela #88, apresentou histórico divergente e foi fechada como duplicada/superseded.
-- Achado P2: snapshots da criação inicial omitem total no JSON retornado pela RPC, embora o total seja persistido no banco.
-- Correção isolada na PR #90, merged em `8c08795`: derivar o total em centavos no normalizador quando ausente, preservando total explícito; teste unitário para quantidade > 1.
-- A correção não requer DDL nem alteração de dados. Ver `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
-
-- CI #260 e #261 aprovados; Codex review da PR #90 sem findings; Preview e Production Vercel READY; smoke tests `/api/health` 200 e `/api/admin` sem token 401.
-
-
-## Revalidação de segurança Supabase — 06/12/2026 (BRT, pós-hardening)
-
-Esta seção prevalece sobre descrições históricas de grants/policies anteriores à migration `20261206192526_grok_audit_hardening_20261206160000`.
-
-- Projeto `sxpsewnfgpkppqivzvcc`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- Migration de hardening consta no histórico remoto.
-- ACLs efetivas nas oito tabelas públicas foram verificadas: `anon`/`authenticated` não têm INSERT, UPDATE, DELETE ou TRUNCATE; não têm acesso direto a `orders`, `order_items` e `order_item_options`.
-- Leitura pública permanece restrita às cinco tabelas necessárias à vitrine: categories, products, product_option_groups, product_options e delivery_zones.
-- Policies foram verificadas no catálogo PostgreSQL: categories/products/grupos/opções exigem registros ativos e relações com produto/categoria ativos; delivery_zones exige `active=true`.
-- Tabelas de pedidos permanecem com RLS habilitado e sem policies, intencionalmente: o acesso é via backend/RPC privilegiada; não criar policy pública genérica.
-- `create_order(jsonb)` está `SECURITY DEFINER`, com `search_path=''`, objetos de negócio qualificados pelo schema `public`, e EXECUTE restrito a `service_role`; `anon` e `authenticated` não executam.
-- `handle_updated_at()` usa `search_path=pg_catalog`; EXECUTE não está disponível a `anon`/`authenticated`.
-- Sequence `orders_order_number_seq` não concede privilégios aos papéis públicos.
-- Índice `idx_product_option_groups_product_id` existe.
-- Default privileges de `postgres` em `public` estão restritos a `postgres` e `service_role`.
-- Pendência administrativa: default ACL de objetos criados por `supabase_admin` no schema `public` ainda inclui anon/authenticated. A sessão conectada como `postgres` não é membro de `supabase_admin`; não tentar contornar ou elevar privilégios. Corrigir somente em sessão administrativa autorizada.
-- Advisors atuais: três INFO `rls_enabled_no_policy` nas tabelas de pedidos (esperados pelo modelo de acesso); quatro INFO `unused_index` em banco de baixo tráfego. Não remover índices apenas por esse alerta.
-- Branch Supabase de desenvolvimento ainda reporta `MIGRATIONS_FAILED`; o projeto principal permanece saudável. Não executar reset/repair/merge para mascarar drift.
-
-Nenhuma escrita de dados comerciais ou pedidos foi realizada nesta revalidação.
+Atualize o registro operacional em toda sessão. Não declare fase concluída sem evidência. Faça alterações em branch e PR, valide o diff e pare no escopo autorizado.
 
 
-## Auditoria Data API e privilégios padrão — 06/12/2026 (revisão da captura do Dashboard)
+## Atualização operacional — 12/12/2026
 
-### Configuração observada no Dashboard
-- Exposed schemas: 2 de 2 (a captura mostra os dois schemas selecionados; confirmar que são os schemas esperados, sem adicionar schemas).
-- Exposed tables: 0 de 8.
-- Exposed functions: 0 de 2.
-- Automatically expose new tables: OFF (já está desativado; manter assim).
-- Extra search path: `public`, `extensions`; Max rows: 1000.
-
-### Impacto funcional e configuração mínima recomendada
-O backend `api/orders.js` chama `supabaseServer.rpc('create_order', ...)` usando `SUPABASE_SERVICE_ROLE_KEY` e o endpoint da Data API. Portanto, deixar todas as funções não expostas impede a resolução da RPC mesmo com o GRANT SQL correto. A vitrine também depende da Data API para ler o catálogo.
-
-Na tela Database → Configuration → Data API, habilitar individualmente apenas:
-- Tabelas: `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`.
-- Função: `create_order(jsonb)`.
-
-Manter não expostas: `orders`, `order_items`, `order_item_options` e `handle_updated_at()`.
-Manter `Automatically expose new tables` OFF. Não habilitar schema adicional. A exposição de endpoint não concede por si só privilégio SQL: os GRANTs existentes continuam sendo a barreira; anon/authenticated têm somente SELECT nas cinco tabelas de catálogo/zonas e não têm EXECUTE em `create_order`; service_role tem EXECUTE na RPC.
-
-**Ação manual pendente do proprietário:** aplicar os toggles acima no Dashboard e salvar. A integração Supabase disponível não expõe uma operação de Management API para alterar esses toggles; não alegar que foram alterados pelo conector.
-
-### Revisão da pendência supabase_admin
-A consulta atual de `pg_default_acl` confirma ACLs padrão amplas para objetos criados por `supabase_admin` em `public`, mas a sessão do conector é `postgres`, sem membership em `supabase_admin`. Não é possível nem apropriado tentar assumir essa role. A documentação atual de segurança da Data API recomenda explicitamente configurar default privileges para `postgres` e usar exposição opt-in; não orienta modificar ACLs internas de `supabase_admin` em projetos hospedados. Assim, não tratar essa ACL interna como ação manual pendente nem tentar alterá-la. O controle operacional suportado é manter a exposição automática OFF, RLS e GRANTs mínimos.
-
-### Estado do banco reconsultado
-- Produção `ACTIVE_HEALTHY`, PostgreSQL 17.12; sete migrations remotas, incluindo hardening 20261206192526.
-- Oito tabelas públicas com RLS habilitado.
-- Cinco policies SELECT de catálogo/zonas filtram registros ativos e relações ativas.
-- `orders`, `order_items`, `order_item_options`: RLS ON, sem policies, sem privilégios diretos para anon/authenticated; acesso por backend privilegiado.
-- `create_order(jsonb)`: SECURITY DEFINER, search_path vazio, EXECUTE para service_role apenas.
-- `handle_updated_at()`: SECURITY INVOKER, search_path pg_catalog, sem EXECUTE para anon/authenticated.
-- Default ACLs de `postgres` em `public` revogam privilégios automáticos para anon/authenticated/PUBLIC.
-- Advisors: 3 INFO RLS sem policy nas tabelas de pedidos (intencional); 4 INFO unused_index (não remover sem evidência de workload).
-- Branch Supabase reporta `MIGRATIONS_FAILED` e preview `ACTIVE_HEALTHY`; sem evidência suficiente para reset/repair/rebase. Não executar operações destrutivas.
-
-Nenhuma escrita em dados comerciais, pedidos, produtos, preços ou zonas foi realizada nesta auditoria.
+- PR #92 merged (`ce846fc`); a documentação agora inclui as três tabelas de pedidos exigidas pelo endpoint administrativo, mantendo-as sem acesso para `anon`/`authenticated`.
+- PR #94 reconcilia no Git as oito migrations já aplicadas no Supabase. Não executou SQL remoto; aguarda E2E/CI.
+- Vercel Production publicou o commit `ce846fc` como READY; `/api/health` respondeu 200. `/api/admin` sem token respondeu 401, comportamento esperado.
+- Variáveis Vercel necessárias constam configuradas para Production; valores secretos não foram lidos.
+- Ainda bloqueia a validação ponta a ponta: a allowlist efetiva de Exposed tables/functions precisa ser salva no Dashboard. Expor as oito tabelas e `create_order(jsonb)`; manter `handle_updated_at()` fora, auto-exposure OFF e as tabelas de pedidos sem grants/policies públicos.
+- A branch Supabase `main` continua `MIGRATIONS_FAILED` com preview `ACTIVE_HEALTHY`; investigar após a reconciliação, sem reset/rebase/merge automático.
+- Catálogo comercial não está pronto para lançamento: preços são de teste (R$ 14,12 no baseline) e não há grupos/opções cadastrados. Não publicar nem criar pedidos reais sem confirmação da loja.
 
 
 ## Correção obrigatória da allowlist Data API — 12/12/2026
