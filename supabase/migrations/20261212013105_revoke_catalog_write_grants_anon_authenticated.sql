@@ -1,0 +1,1 @@
+revoke insert, update, delete on table public.categories, public.products, public.product_option_groups, public.product_options, public.delivery_zones from anon, authenticated;
