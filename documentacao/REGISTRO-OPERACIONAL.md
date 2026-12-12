@@ -284,3 +284,32 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Checkout continua bloqueado deliberadamente por ambos os kill switches false e pelas permissões do Supabase. Não reativar sem aprovação comercial explícita, dados oficiais e migration revisada.
 - Supabase: 10/10 migrations locais/remotas alinhadas; service_role sem EXECUTE da RPC e sem INSERT direto em tabelas de pedidos, com SELECT/UPDATE administrativo preservados.
 - Nenhum pedido comercial criado; nenhum preço/dado comercial alterado; nenhum secret lido ou alterado; sem upgrade de plano.
+
+
+---
+
+## Sessão 12/12/2026 (BRT) — catálogo com preço único e sincronização
+
+### O que foi feito
+
+1. Criada branch `fix/catalog-sync-single-price-2026-12-12` a partir da `main`.
+2. Removido o fallback local de produtos/preço de R$ 29,90. Em falha/timeout, a vitrine não apresenta preço alternativo e o estado remoto fica indisponível.
+3. Implementada atualização compartilhada do catálogo a cada 15 segundos com aba visível, no retorno de foco/visibilidade e após evento disparado pelo painel.
+4. Painel passou a aplicar a resposta confirmada do PATCH à própria lista e notificar a vitrine aberta, sem novo deploy.
+5. Estados de indisponibilidade ajustados no cardápio e na sacola.
+6. Adicionado teste Vitest para ausência de fallback e atualização do preço remoto por evento.
+7. Supabase consultado em modo somente leitura: a publicação `supabase_realtime` não inclui `products` nem `categories`; optou-se por polling, sem alterar publicação ou schema.
+
+### O que não foi feito
+
+- [ ] Nenhum preço/produto/categoria/pedido alterado no banco.
+- [ ] Nenhuma migration aplicada.
+- [ ] Nenhum pedido de teste criado.
+- [ ] Nenhum segredo ou token lido/alterado.
+- [ ] Checkout continua desativado.
+- [ ] `npm run check` e E2E ainda aguardam execução/CI nesta branch.
+- [ ] Produção ainda não foi atualizada; aguarda CI, revisão e integração.
+
+### Critério para concluir
+
+CI verde, preview validado sem criar pedidos, PR integrada e deployment Production READY no commit integrado. Se o limite de builds Hobby impedir o deploy, registrar o bloqueio e não promover preview antigo.
