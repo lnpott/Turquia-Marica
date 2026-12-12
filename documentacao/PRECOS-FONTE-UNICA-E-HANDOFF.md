@@ -99,3 +99,14 @@ A RPC `create_order` registra o preço vigente no banco em `order_items.unit_pri
 - Leitura do catálogo: `src/services/catalog.js` / `useCatalog`
 - Recálculo da sacola: `quoteCart`
 - Snapshot no pedido: RPC `create_order`
+
+
+## Decisão vigente — preço único por produto — 12/12/2026
+
+O registro de R$ 14,12 acima é histórico de teste em 29/11/2026 e não deve ser tratado como preço comercial atual.
+
+A decisão operacional vigente é manter um único valor em `products.price_cents` no Supabase. O painel autenticado `/admin` grava esse campo pelo PATCH `/api/admin`. Vitrine, sacola e checkout consomem o preço remoto atual; pedidos preservam o snapshot de preço da criação.
+
+Não implementar estados `provisional/approved/needs_review`, preço alternativo, aprovação por status, tabela de auditoria comercial ou migration para esse fim. Nenhum preço será alterado automaticamente com base na pesquisa de mercado. Os valores pesquisados são apenas referências externas, não preços sugeridos para a loja.
+
+A sincronização do catálogo sem novo deploy é tratada tecnicamente na PR #105. Nenhum preço, produto, pedido ou snapshot foi alterado nesta atualização documental. Checkout permanece desativado.
