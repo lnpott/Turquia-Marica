@@ -1,3 +1,22 @@
+# Estado operacional vigente — auditoria 12/12/2026 (BRT)
+
+> Este checkpoint é o estado atual. As seções históricas abaixo permanecem como histórico e não devem ser usadas como estado vigente quando divergirem deste bloco.
+
+- GitHub main/base desta PR: ca475dd9971b8e14cf24282cf503dab50b532082. PR #111 aberta para documentação; não integrada.
+- Vercel Production: dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a READY no commit ca475dd, região iad1. Preview PR #111 dpl_CMDBZLRAbAuv29SPe1WAFhsuX1vB READY no commit 4634807, região gru1; não é Production.
+- Supabase sxpsewnfgpkppqivzvcc: ACTIVE_HEALTHY, 11 migrations, 18 produtos, 5 categorias, 3 zonas e 1 pedido histórico.
+- Preços: os 18 produtos estão em R$ 14,12 (dados de teste). products.price_cents continua sendo a única fonte; editar apenas pelo /admin após validação e aceite comercial.
+- RPC create_order(jsonb): SECURITY DEFINER, search_path vazio, EXECUTE apenas para service_role (também postgres); anon/authenticated sem EXECUTE. A migration 20261212063819_enable_order_creation_rpc reabilitou o acesso server-side.
+- Checkout Production permanece desativado: VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false. Preview está com ambos true e possui credenciais Supabase no ambiente. Não criar pedidos em Preview até confirmar que o banco de destino é isolado.
+- Risco P1: default ACL de supabase_admin concede privilégios amplos para objetos futuros no schema public a anon/authenticated; sessão atual não tem membership administrativo para corrigir.
+- service_role não tem INSERT direto nas tabelas de pedidos, mas tem DELETE/TRUNCATE além de SELECT/UPDATE; revisar menor privilégio.
+- Não foi feito PATCH administrativo autenticado, nem teste visual de sincronização, nem criação de pedido.
+- Nenhum dado comercial, pedido, migration, secret ou variável foi alterado nesta auditoria.
+
+Próxima ordem: isolar/confirmar o banco de Preview; tratar default ACL e privilégios excessivos; validar /admin e PATCH controlado; confirmar dados comerciais; depois validar região de Production em deployment permitido. Consultar documentacao/STATUS-OPERACIONAL-2026-12-12.md e documentacao/PLANO-EXECUCAO-2026-12-11.md para evidências e gates completos.
+
+---
+
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 ## Atualização pós-merge — 12/12/2026

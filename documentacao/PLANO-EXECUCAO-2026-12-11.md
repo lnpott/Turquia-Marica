@@ -355,3 +355,38 @@ Estados válidos: `PENDENTE`, `EM ANDAMENTO`, `BLOQUEADO`, `CONCLUÍDO`, `A VALI
 - **Banco:** RLS ativo nas 8 tabelas; `anon`/`authenticated` sem escrita/TRUNCATE; `create_order(jsonb)` `SECURITY DEFINER` com `search_path=public` e kill switch ativo; `handle_updated_at()` com `search_path` fixado.
 - **Aplicação e logs:** validação de entrada no servidor, `ADMIN_TOKEN` e `SUPABASE_SERVICE_ROLE_KEY` apenas server-side, logs sem segredos, monitoramento de erros HTTP/Supabase.
 - **Recuperação e rollback:** rollback de aplicação via redeploy/promoção de deployment `READY` anterior na Vercel; rollback de migrations via migration reversiva versionada (nunca `reset`/`drop` em produção). Nenhum procedimento de restauração é declarado testado sem evidência executada.
+
+ 
+## Atualização de status consolidada — 12/12/2026 (BRT)
+
+Esta seção é a referência mais recente e prevalece sobre os status históricos anteriores deste plano quando houver divergência.
+
+- GitHub `main`: `ca475dd9971b8e14cf24282cf503dab50b532082`; Quality #347 success; PR #105 integrada, PR #104 supersedida.
+- Supabase: `ACTIVE_HEALTHY`; 18 produtos, 5 categorias, 3 zonas e 1 pedido histórico preservados.
+- Preço: `products.price_cents` é a fonte única; painel `/admin` é o único canal de edição; polling de 15 segundos + evento do painel atualiza a vitrine. Não criar estados ou tabelas de preço paralelos.
+- Pesquisa de concorrentes permanece contextual; valores de R$ 14,12 são dados de teste e não devem ser publicados como preços comerciais.
+- Vercel Production: `dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a` READY no commit `ca475dd`; Node `22.x` configurado. Região `gru1` foi enviada na configuração do projeto, mas ainda não foi confirmada no deployment observado.
+- Pendência funcional: não houve PATCH autenticado controlado nem validação visual ponta a ponta do painel/vitrine nesta auditoria.
+- Dados comerciais (preços, opcionais, taxas, zonas, horários e operação) dependem da loja.
+- Default ACL de `supabase_admin` permanece risco residual sem correção por falta de membership administrativo.
+- Checkout continua desativado. Não criar pedido de teste/real, não alterar dados comerciais e não fazer upgrade.
+
+**Próxima ordem de execução:** validar painel autenticado e PATCH controlado; comprovar persistência e sincronização; obter aceite comercial; revisar ACL pela via administrativa suportada; verificar configuração efetiva de região em deployment permitido. Evidências e limites estão detalhados em `STATUS-OPERACIONAL-2026-12-12.md`.
+
+
+ 
+## Auditoria complementar — estado real após migration de reativação — 12/12/2026
+
+Esta atualização prevalece sobre os estados históricos anteriores em caso de divergência.
+
+- Supabase está ACTIVE_HEALTHY, com 11 migrations, 18 produtos, 5 categorias, 3 zonas e 1 pedido.
+- create_order(jsonb) voltou a conceder EXECUTE apenas a service_role pela migration 20261212063819_enable_order_creation_rpc. A função permanece SECURITY DEFINER e search_path vazio. Anon/authenticated não têm EXECUTE nem grants nas tabelas de pedidos.
+- service_role tem SELECT/UPDATE/DELETE/TRUNCATE nas tabelas de pedidos, sem INSERT direto. Avaliar menor privilégio.
+- Default ACL de supabase_admin permanece amplo para objetos futuros em public; sem membership administrativo, não alterar por bypass.
+- Production Vercel mantém VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false; deployment dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a READY no commit ca475dd, região iad1.
+- Preview está com ambos os gates de checkout true, possui credenciais Supabase no ambiente e deployment da PR #111 READY em gru1. O destino do banco Preview não foi verificado: bloquear testes que criem pedidos até confirmar isolamento.
+- PR #111 check Vercel success; revisão Codex encontrou finding P2 de handoff desatualizado, endereçado pela atualização de TURQUIA_AI_CONTEXT.md nesta branch.
+- Advisors: Health vazio; Security somente INFO para tabelas de pedidos com RLS sem policy; Performance cinco índices não utilizados (INFO).
+- Sem alteração de dados, preço, pedido, migration, secret ou variável nesta auditoria.
+
+Gate P1: isolar e verificar o Supabase de Preview e corrigir default ACL pela via administrativa suportada. P2: menor privilégio service_role e validação autenticada do painel. P3: aceite comercial. Checkout Production continua bloqueado.
