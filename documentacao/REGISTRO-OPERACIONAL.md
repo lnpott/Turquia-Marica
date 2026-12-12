@@ -206,3 +206,14 @@ Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_pri
 4. CI Quality #283 concluído com sucesso: `npm run check` e Playwright E2E.
 5. SQL read-only revalidou grants: anon/authenticated sem SELECT/INSERT/UPDATE/DELETE nas três tabelas de pedidos; service_role com privilégios operacionais.
 6. Nenhum pedido foi criado. P2 ainda exige validação funcional do checkout, RPC/idempotência e admin autenticado.
+
+
+### Pós-merge PR #96 e smoke em produção — 11/12/2026 (BRT)
+
+1. PR #96 merged por squash no commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
+2. Vercel Production deployment `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` READY.
+3. `GET /api/ready` produção HTTP 200 com `publicCatalog=ok`, `publicOrders=blocked`, `serverAdmin=ok`.
+4. Homepage 200; `/api/health` 200; `/api/admin` sem token 401; `/api/orders` GET 405.
+5. CI Quality #284 success, incluindo `npm run check` e 44 testes Playwright E2E aprovados.
+6. CI de push main #285 estava em execução no horário deste registro.
+7. Nenhuma escrita no Supabase, nenhum pedido criado e nenhum preço/segredo alterado.
