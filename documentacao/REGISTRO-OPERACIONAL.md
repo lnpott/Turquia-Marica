@@ -245,3 +245,9 @@ Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_pri
 4. Valores do produto/taxa usados no teste (1412/500 centavos) são valores técnicos existentes no banco e não foram tratados como preços comerciais.
 5. Smoke Production: homepage 200, health 200, ready 200, admin sem token 401, orders GET 405 com Allow POST.
 6. PR #98 permanece merged, mas seu deploy de produção não foi criado devido ao limite de builds Hobby. Smoke refere-se à versão atualmente publicada, não prova publicação do código PR #98.
+
+### Correção de evidência Vercel — 12/12/2026
+
+A revisão posterior do SHA da Preview mostrou que o deployment dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY foi construído no commit 898cfd7, que é anterior ao merge d9f138b. A comparação entre esses commits identifica alterações em 11 arquivos, incluindo api/admin.js, api/orders.js, api/lib/orderPayload.js, src/contexts/CartContext.jsx e src/lib/quoteCart.js. Portanto, esse Preview NÃO contém toda a implementação merged da PR #98 e NÃO pode ser promovido para Production.
+
+A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d0431940272885 (PR #97). O smoke atual confirma a saúde/readiness dessa versão publicada, não a PR #98. O deploy correto depende de novo build a partir da main/commit d9f138b quando a cota Hobby permitir. Não promover o Preview antigo.
