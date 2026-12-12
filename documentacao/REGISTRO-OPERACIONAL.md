@@ -196,3 +196,13 @@ Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_pri
 3. Teste visual do catálogo remoto e bloqueio do checkout em Preview.
 4. Testes controlados de RPC/idempotência sem pedidos reais.
 5. Aceite comercial da loja.
+
+
+### Complemento — resultado CI/Preview da PR #96
+
+1. PR #96: `GET /api/ready` HTTP 200 no Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ`, commit `8582134`.
+2. Checks reportados: catálogo público `ok`; tabelas de pedidos `blocked` para anon; relações administrativas `ok` com service_role.
+3. Smoke adicional: homepage 200, health 200, admin sem token 401, orders GET 405.
+4. CI Quality #283 concluído com sucesso: `npm run check` e Playwright E2E.
+5. SQL read-only revalidou grants: anon/authenticated sem SELECT/INSERT/UPDATE/DELETE nas três tabelas de pedidos; service_role com privilégios operacionais.
+6. Nenhum pedido foi criado. P2 ainda exige validação funcional do checkout, RPC/idempotência e admin autenticado.
