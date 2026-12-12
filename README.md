@@ -24,9 +24,9 @@ Deployment READY, liveness 200 e CI verde não significam, isoladamente, integra
 
 O documento operacional canônico é [Plano de execução e recuperação (11/12/2026)](documentacao/PLANO-EXECUCAO-2026-12-11.md). A ordem é:
 
-1. P0: concluir a reconciliação read-only do Supabase ativo, corrigir rastreabilidade de migrations e resolver o default ACL por via administrativa autorizada, sem reset.
-2. P1: corrigir os findings da PR #92 e concluir a configuração da Data API sem acesso público a pedidos.
-3. P2: validar catálogo, checkout, criação de pedidos, snapshots, idempotência e painel administrativo.
+1. P0: migration ledger alinhado e Supabase ativo; tratar o default ACL de `supabase_admin` pela via administrativa suportada.
+2. P1: PR #92 merged; validar os papéis reais da Data API com `/api/ready`, sem grants públicos nas tabelas de pedidos.
+3. P2: concluir readiness em Preview, testar catálogo/checkout/admin/RPC/idempotência e manter pedidos reais fora dos testes.
 4. P3: confirmar preços, produtos, opcionais, entrega, WhatsApp, pagamento e privacidade com a loja.
 5. P4: manter a documentação e as evidências sincronizadas.
 6. P5: piloto controlado e lançamento somente com aceite da loja.
