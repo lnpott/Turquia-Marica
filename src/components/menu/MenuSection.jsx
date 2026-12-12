@@ -7,7 +7,7 @@ import ProductCard from '../product/ProductCard'
 import { useCatalog } from '../../hooks/useCatalog'
 
 function MenuSection({ items = null }) {
-  const { categories, products, loading, error, status } = useCatalog()
+  const { categories, products, loading, status } = useCatalog()
   const [activeCategory, setActiveCategory] = useState('todos')
   const usingOverride = Array.isArray(items)
   const displayItems = usingOverride ? items : products
@@ -50,7 +50,7 @@ function MenuSection({ items = null }) {
             <UnavailableNotice
               className="rounded-sm border-[#e8e0d4] bg-white px-6 py-10"
               title={notice.title}
-              description={error && status === 'error' ? notice.description : notice.description}
+              description={notice.description}
             />
           </Reveal>
         ) : (
