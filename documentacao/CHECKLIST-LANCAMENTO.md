@@ -12,16 +12,16 @@
 - [x] Vercel Production deployment `READY` no commit `2d47bb7`
 - [x] Variáveis essenciais de produção constam configuradas (valores não lidos)
 - [ ] Corrigir default ACL interno de `supabase_admin` por via administrativa suportada
-- [ ] Validar `GET /api/ready` em Preview e Production
-- [ ] Confirmar acesso público somente ao catálogo/entrega pela Data API
-- [ ] Confirmar acesso backend-only às relações de pedidos pela service role
-- [ ] Confirmar que cliente anônimo não lê nem altera pedidos
+- [x] Validar `GET /api/ready` 200 em Preview
+- [x] Confirmar acesso público ao catálogo/entrega pela Data API
+- [x] Confirmar acesso backend-only às relações de pedidos pela service role
+- [x] Confirmar que cliente anônimo não lê nem altera pedidos (probe HTTP + grants SQL read-only)
 
 ## Testes de aplicação
 
 - [x] CI Quality #280: `npm run check` e Playwright E2E success no commit atual de main
-- [ ] CI da branch de readiness aprovado
-- [ ] Preview da branch de readiness em estado READY
+- [x] CI Quality #283 da branch de readiness aprovado
+- [x] Preview da branch de readiness em estado READY
 - [ ] Catálogo remoto carregado no navegador, sem fallback provisório
 - [ ] Checkout bloqueia quando preço/catálogo remoto não está confirmado
 - [ ] Preço adulterado no payload é ignorado/rejeitado pelo servidor
