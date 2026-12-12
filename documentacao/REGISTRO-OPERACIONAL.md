@@ -4,6 +4,15 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 12/12/2026 (BRT) — Parametrização WhatsApp + reativação da RPC `create_order`
+
+### O que foi feito
+1. Integrada PR #110 (`8a1fa14`): `src/services/whatsappOrder.js` agora lê `VITE_WHATSAPP_PHONE` com fallback oficial `5521964699374`.
+2. Configurada variável `VITE_WHATSAPP_PHONE=5521990823834` no ambiente **Preview** da Vercel (para testes sem acionar o número da loja; Production mantém fallback oficial).
+3. Criada e aplicada no Supabase remoto (`turquia-lanches`, `sxpsewnfgpkppqivzvcc`) a migration `supabase/migrations/20261212063819_enable_order_creation_rpc.sql`, restaurando `GRANT EXECUTE ON FUNCTION public.create_order(jsonb) TO service_role` e mantendo `PUBLIC`/`anon`/`authenticated` revogados.
+
+---
+
 ## Sessão 12/12/2026 (BRT) — Auditoria e reestruturação do plano de execução
 
 ### O que foi feito
