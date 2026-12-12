@@ -48,29 +48,51 @@ export default async function handler(request, response) {
       auth: { persistSession: false, autoRefreshToken: false },
     })
 
-    const results = await Promise.all(probes.map(async (probe) => {
-      const client = probe.scope === 'public' ? publicClient : serverClient
-      const { error } = await client.from(probe.table).select(probe.selection).limit(0)
-      return { ...probe, error }
-    }))
+    const [catalogResults, publicOrderResults, serverResults] = await Promise.all([
+      Promise.all(publicCatalogProbes.map(async (probe) => {
+        const { error } = await publicClient.from(probe.table).select(probe.selection).limit(0)
+        return { ...probe, error }
+      })),
+      Promise.all(publicOrderDenialProbes.map(async (table) => {
+        const { error } = await publicClient.from(table).select('id').limit(0)
+        return { table, error }
+      })),
+      Promise.all(serverAdminProbes.map(async (probe) => {
+        const { error } = await serverClient.from(probe.table).select(probe.selection).limit(0)
+        return { ...probe, error }
+      })),
+    ])
 
-    const failed = results.find((result) => result.error)
-    if (failed) {
-      process.stderr.write(`[ready] Supabase probe failed ${JSON.stringify({
-        scope: failed.scope,
-        table: failed.table,
-        code: failed.error?.code || null,
-      })}\n`)
-      return sendJson(response, 503, {
-        status: 'not_ready',
-        reason: failed.scope === 'public' ? 'PUBLIC_DATA_API_UNAVAILABLE' : 'SERVER_DATA_API_UNAVAILABLE',
-      })
+    const failedCatalog = catalogResults.find((result) => result.error)
+    if (failedCatalog) {
+      process.stderr.write(`[ready] Public catalog probe failed ${JSON.stringify({
+        table: failedCatalog.table,
+        code: failedCatalog.error?.code || null,
+      })}\\n`)
+      return sendJson(response, 503, { status: 'not_ready', reason: 'PUBLIC_DATA_API_UNAVAILABLE' })
+    }
+
+    const publicOrderLeak = publicOrderResults.find((result) => !result.error)
+    if (publicOrderLeak) {
+      process.stderr.write(`[ready] Public order access unexpectedly allowed ${JSON.stringify({
+        table: publicOrderLeak.table,
+      })}\\n`)
+      return sendJson(response, 503, { status: 'not_ready', reason: 'PUBLIC_ORDER_ACCESS_NOT_RESTRICTED' })
+    }
+
+    const failedServer = serverResults.find((result) => result.error)
+    if (failedServer) {
+      process.stderr.write(`[ready] Server admin probe failed ${JSON.stringify({
+        table: failedServer.table,
+        code: failedServer.error?.code || null,
+      })}\\n`)
+      return sendJson(response, 503, { status: 'not_ready', reason: 'SERVER_DATA_API_UNAVAILABLE' })
     }
 
     return sendJson(response, 200, {
       status: 'ready',
       service: 'turquia-lanches',
-      checks: { publicCatalog: 'ok', serverAdmin: 'ok' },
+      checks: { publicCatalog: 'ok', publicOrders: 'blocked', serverAdmin: 'ok' },
       timestamp: new Date().toISOString(),
     })
   } catch (error) {
