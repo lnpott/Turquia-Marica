@@ -1,27 +1,24 @@
 # Próximos passos operacionais — Turquia Lanches
 
-> Atualização vigente: 12/12/2026 (BRT), pós-merge PR #106. O histórico permanece preservado em `REGISTRO-OPERACIONAL.md`.
+> Estado atualizado em 12/12/2026 (BRT), após PR #107. Histórico detalhado em `REGISTRO-OPERACIONAL.md`.
 
-## Estado confirmado
+## Situação atual
 
-| Área | Estado |
-|---|---|
-| GitHub main | `385cd7695b721e8272b73719a65c45f1157aa9c5` (PR #106) |
-| PR #105 e #106 | Merged; Quality #332 e #334 success |
-| PR #104 | Fechada como supersedida; conteúdo incorporado à #105 |
-| Supabase | Read-only: 18 produtos, 0 preços nulos, 5 categorias; sem escrita nesta sessão |
-| Vercel Production | Ainda no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; novo deployment bloqueado pela cota diária Hobby |
-| PATCH admin com token válido | Ainda não testado |
-| Checkout | Desativado |
+- GitHub `main`: `f63a711b1b0320b028496798edb041875727fe04` (PR #107 merged).
+- CI Quality #336: success; Quality #337 push/main estava em execução na última consulta.
+- Deploy do SHA atual: bloqueado pela Vercel (HTTP 402, limite diário Hobby, retry 24h). Fallback CLI falhou por token inválido no ambiente; sandbox encerrado.
+- Production ainda está no SHA `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. Não declarar a nova versão publicada.
+- Sem smoke test da nova versão; sem escrita no Supabase; checkout desativado.
 
-## Execução imediata — registro antes do deploy
+## Próxima sequência obrigatória
 
-1. Integrar primeiro o registro operacional pré-deploy à `main`.
-2. Após o merge documental, reconsultar a cota/estado Vercel. Não fazer upgrade nem contornar o limite Hobby.
-3. Quando permitido, publicar exatamente a `main` atual e confirmar deployment `READY` no SHA esperado.
-4. Executar smoke read-only: homepage, `/api/health`, `/api/ready`, catálogo remoto e `/admin` sem token (401 esperado).
-5. PATCH autenticado só pode ser validado com token válido autorizado, sem expor/registrar o token e sem alterar preço real sem autorização explícita.
-6. Não criar pedido de teste/real e não ativar checkout.
+1. Confirmar o resultado do Quality #337.
+2. Aguardar 24h a partir da resposta de limite da Vercel e reconsultar a cota.
+3. Reautorizar a integração/credencial Vercel em ambiente seguro; não compartilhar token pelo chat.
+4. Publicar exatamente a `main` atual e confirmar deployment Production `READY` no SHA correto.
+5. Executar smoke read-only: homepage, `/api/health`, `/api/ready`, catálogo remoto e `/admin` sem token (401 esperado).
+6. Validar PATCH autenticado somente com credencial autorizada e sem alterar preço real sem autorização explícita.
+7. Não criar pedidos nem ativar checkout.
 
 
 ## Pendências e bloqueios
