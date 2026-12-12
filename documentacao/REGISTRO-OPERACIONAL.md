@@ -269,6 +269,22 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 
 - Atualização CI main pós-merge PR #99: Quality #293 success; npm run check e Playwright E2E concluídos com sucesso.
 
+## Pós-deploy Production da main — 12/12/2026
+
+- Deployment Vercel Production READY: dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq.
+- Commit publicado: 6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7; alias principal turquia-marica.vercel.app atualizado.
+- Smoke Production:
+  - homepage HTTP 200;
+  - /api/health HTTP 200;
+  - /api/ready HTTP 200, checkoutEnabled=false, publicCatalog=ok, publicOrders=blocked, serverAdmin=ok;
+  - /api/admin sem token HTTP 401;
+  - /api/orders GET HTTP 405, Allow: POST.
+- A versão com as PRs #98 e #99 está agora publicada. O Preview antigo dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY (commit 898cfd7) não foi promovido; a Production foi construída da main correta.
+- CI main Quality #293: success; npm run check e Playwright E2E aprovados.
+- Checkout continua bloqueado deliberadamente por ambos os kill switches false e pelas permissões do Supabase. Não reativar sem aprovação comercial explícita, dados oficiais e migration revisada.
+- Supabase: 10/10 migrations locais/remotas alinhadas; service_role sem EXECUTE da RPC e sem INSERT direto em tabelas de pedidos, com SELECT/UPDATE administrativo preservados.
+- Nenhum pedido comercial criado; nenhum preço/dado comercial alterado; nenhum secret lido ou alterado; sem upgrade de plano.
+
 
 ## Sessão 12/12/2026 — pesquisa de mercado e decisão de preço único
 
