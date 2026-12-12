@@ -197,3 +197,15 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Checkout continua bloqueado deliberadamente por ambos os kill switches false e pelas permissões do Supabase. Não reativar sem aprovação comercial explícita, dados oficiais e migration revisada.
 - Supabase: 10/10 migrations locais/remotas alinhadas; service_role sem EXECUTE da RPC e sem INSERT direto em tabelas de pedidos, com SELECT/UPDATE administrativo preservados.
 - Nenhum pedido comercial criado; nenhum preço/dado comercial alterado; nenhum secret lido ou alterado; sem upgrade de plano.
+
+
+## Preço único por produto — decisão vigente em 12/12/2026
+
+- Cada produto mantém um único preço vigente em `products.price_cents` no Supabase.
+- O painel `/admin` é o único fluxo de edição; o backend autenticado valida e grava centavos.
+- Vitrine, sacola e checkout devem ler o preço atual do catálogo remoto. Não usar preços locais como contingência.
+- Pedidos preservam snapshots históricos; não reescrever preços de pedidos existentes.
+- Não implementar estados `provisional`, `approved`, `needs_review`, múltiplos preços, aprovação por status ou tabela de histórico comercial nesta etapa.
+- A pesquisa local em `documentacao/PLANO-PRECOS-MERCADO-ADMIN-2026-12-12.md` é somente contextual. Não copiar referências de mercado para o banco sem decisão explícita da loja.
+- PR #105 implementa a sincronização do catálogo sem migration; conferir CI e estado de produção antes de declarar publicada.
+- Checkout permanece desativado.
