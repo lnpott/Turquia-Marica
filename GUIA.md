@@ -280,3 +280,33 @@ A migration `20261206192526_grok_audit_hardening_20261206160000` já está aplic
 As tabelas de pedidos permanecem com RLS sem policies por decisão arquitetural: acesso somente pelo backend. Não adicionar policies abertas para eliminar os avisos INFO do advisor.
 
 Default privileges do proprietário `postgres` em `public` estão restritos. Continua pendente a ACL padrão do proprietário `supabase_admin` em `public`, que inclui papéis públicos. A sessão atual não tem membership administrativo; não tentar elevar privilégios. A branch de desenvolvimento Supabase continua `MIGRATIONS_FAILED`; produção está `ACTIVE_HEALTHY`. Consulte `TURQUIA_AI_CONTEXT.md` e a seção 11 de `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md` para evidências e limitações.
+
+
+---
+
+## 12. Revalidação operacional e plano vigente — 11/12/2026 (BRT)
+
+Esta seção prevalece sobre os status operacionais antigos deste guia. Os registros anteriores permanecem como histórico, não como estado atual.
+
+### Infraestrutura verificada
+
+- GitHub `lnpott/Turquia-Marica`: main no commit `164f67193f068573d0757ab8c9b67ab947aed46d`.
+- Vercel `turquia-marica`: deployment de produção READY, commit `164f671`.
+- Homepage: HTTP 200.
+- `/api/health`: HTTP 200. O handler atual é **liveness**, não consulta o Supabase e não comprova readiness.
+- `/api/admin` sem token: HTTP 401, comportamento esperado.
+- Supabase `turquia-lanches`: status retornado como **INACTIVE**. Não foi possível revalidar schema, migrations ou dados remotos nesta sessão.
+
+### PR #92
+
+PR #92 permanece aberta e mergeable, mas há dois findings pendentes: a allowlist proposta não contempla as tabelas de pedidos usadas pelo backend administrativo; e default ACL do role interno `supabase_admin` permanece como risco residual. Não mesclar antes de corrigir e revisar. A configuração de exposição deve considerar as oito tabelas usadas pela aplicação, expor somente `create_order(jsonb)` como RPC necessária, não expor `handle_updated_at()`, manter auto-exposure OFF e não conceder acesso público às tabelas de pedidos.
+
+### Estado do produto
+
+O código contém catálogo remoto com fallback provisório, checkout que exige catálogo/preço remoto confirmado, API/RPC de pedidos com idempotência e snapshots, e painel administrativo protegido. Isso é implementação de código; a integração ponta a ponta precisa ser repetida após a recuperação do banco.
+
+### Próxima sequência
+
+Seguir obrigatoriamente [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md): P0 recuperar/auditar Supabase; P1 corrigir PR #92/Data API; P2 validar integração; P3 confirmar dados comerciais; P4 consolidar evidências; P5 piloto e lançamento controlado.
+
+Não executar reset, drop, truncate, seed, `db push`, `migration repair`, alteração de preços ou pedido real sem diagnóstico e autorização específica. Meta de custo adicional permanece R$ 0 / US$ 0.
