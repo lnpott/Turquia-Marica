@@ -68,11 +68,12 @@ export function validateOrderPayload(body) {
     if (optionIds.some((id) => typeof id !== 'string' || !id.trim() || id.length > 80)) {
       return { ok: false, code: 'INVALID_OPTIONS' }
     }
-    if (new Set(optionIds).size !== optionIds.length) {
+    const normalizedOptionIds = optionIds.map((id) => id.trim())
+    if (new Set(normalizedOptionIds).size !== normalizedOptionIds.length) {
       return { ok: false, code: 'DUPLICATE_OPTIONS' }
     }
 
-    items.push({ productId, quantity, optionIds: optionIds.map((id) => id.trim()) })
+    items.push({ productId, quantity, optionIds: normalizedOptionIds })
   }
 
   if (
