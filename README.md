@@ -6,16 +6,19 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 
 ## Estado atual
 
-**Última auditoria de infraestrutura: 11/12/2026 (BRT).**
+**Revalidação técnica: 11/12/2026 (BRT).**
 
-- GitHub: repositório acessível; branch `main` auditada no commit `164f67193f068573d0757ab8c9b67ab947aed46d`.
-- Vercel: deployment de produção READY; homepage HTTP 200.
-- APIs: `/api/health` HTTP 200 (liveness apenas); `/api/admin` sem token HTTP 401.
-- Supabase: projeto `turquia-lanches` está **ACTIVE_HEALTHY** na consulta de 12/12. Dados preservados (5 categorias, 18 produtos, 3 zonas, 1 pedido). P0 avançou: migration ledger reconciliado na PR #94 (`dbd72e4`). Permanecem o diagnóstico da branch Supabase em transição e o risco residual de default ACL de `supabase_admin`. Consulte [Auditoria P0](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md).
-- PR #92: merged em 12/12/2026, com a allowlist corrigida para incluir as tabelas administrativas backend-only. A configuração efetiva da Data API ainda precisa ser aplicada no Dashboard.
-- Lançamento comercial: **bloqueado** até concluir recuperação do banco, segurança, testes integrados e confirmação dos dados da loja.
+- GitHub `main`: commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`.
+- PR #92 (Data API), #94 (reconciliação do migration ledger) e #95 (plano/auditoria) estão merged. PR #93 foi encerrada sem merge por estar supersedida pela #95.
+- Supabase `turquia-lanches`: `ACTIVE_HEALTHY`, PostgreSQL 17.12; oito tabelas com RLS. As oito migrations remotas agora correspondem aos oito arquivos em `supabase/migrations`. Branch Supabase `main`: `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY`.
+- Risco residual: default ACL de objetos futuros criados por `supabase_admin` continua amplo e requer correção administrativa própria. Não tentar contornar privilégios.
+- Vercel Production: deployment `READY` no commit `2d47bb7`. `/api/health` 200 (liveness); `/api/admin` sem token 401; `/api/orders` GET 405 (rota aceita POST).
+- Variáveis necessárias de produção constam configuradas na Vercel; valores secretos não foram lidos.
+- A branch `fix/supabase-readiness-check-2026-12-11` adiciona `/api/ready`, uma verificação read-only do acesso público ao catálogo e do acesso backend às relações administrativas. CI/Preview ainda precisam validar essa mudança antes do merge.
+- Runtime errors da Vercel: nenhum encontrado na janela consultada de 24h. CI do commit atual de `main`: Quality #280 concluído com sucesso, incluindo `npm run check` e Playwright E2E.
+- Lançamento comercial continua bloqueado: preços do banco são dados de teste (R$ 14,12), não há grupos/opções cadastrados e falta aceite da loja.
 
-A build/deployment READY não comprova conectividade nem prontidão do banco. O endpoint `/api/health` atual verifica liveness e não consulta o Supabase.
+Deployment READY, liveness 200 e CI verde não significam, isoladamente, integração ponta a ponta nem autorização para operar comercialmente.
 
 ## Plano de execução
 
