@@ -4,10 +4,10 @@ import {
   getActiveCategories,
   getActiveProducts,
   getDeliveryZones,
-} from '../src/services/catalog'
+} from '../src/services/catalog.js'
 import { useCatalog } from '../src/hooks/useCatalog.js'
 
-vi.mock('../src/services/catalog', () => ({
+vi.mock('../src/services/catalog.js', () => ({
   getActiveCategories: vi.fn(),
   getActiveProducts: vi.fn(),
   getDeliveryZones: vi.fn(),
