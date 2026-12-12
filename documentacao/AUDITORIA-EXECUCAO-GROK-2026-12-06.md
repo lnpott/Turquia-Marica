@@ -164,3 +164,42 @@ O catálogo `pg_default_acl` ainda mostra default privileges amplos para objetos
 - Performance advisor: quatro INFO `unused_index`; não remover índices em banco com pouco tráfego apenas por esse alerta.
 - A branch de desenvolvimento Supabase continua `MIGRATIONS_FAILED` (o preview do branch reportou `ACTIVE_HEALTHY`); produção segue `ACTIVE_HEALTHY`. Não executar reset, repair ou merge sem diagnóstico específico do drift.
 - Nenhuma migration nova foi necessária nesta revalidação: a migration de hardening já está aplicada e os controles efetivos foram confirmados. Nenhum pedido, seed, preço, produto, zona ou dado histórico foi alterado.
+
+
+## 12. Auditoria de Data API e ajuste manual necessário — 06/12/2026
+
+### Evidência do Dashboard fornecida pelo proprietário
+- Exposed schemas: 2/2.
+- Exposed tables: 0/8.
+- Exposed functions: 0/2.
+- Automatically expose new tables: OFF.
+- Extra search path: public, extensions; Max rows: 1000.
+
+### Diagnóstico funcional
+O código versionado em `api/orders.js` usa `createClient(supabaseUrl, SUPABASE_SERVICE_ROLE_KEY)` e chama `rpc('create_order', { payload })`. Essa chamada usa a Data API. Com zero funções expostas, a RPC não é alcançável mesmo com EXECUTE concedido a service_role. O catálogo da vitrine também depende de endpoints REST das tabelas.
+
+### Ajuste exato a ser feito pelo proprietário
+Dashboard → Database → Configuration → Data API:
+1. Habilitar exposição individual de `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`.
+2. Habilitar exposição individual de `create_order(jsonb)`.
+3. Manter `orders`, `order_items`, `order_item_options` e `handle_updated_at()` não expostas.
+4. Manter Automatically expose new tables OFF.
+5. Salvar e solicitar/realizar smoke tests de catálogo e checkout.
+
+Os GRANTs existentes foram verificados: anon/authenticated possuem SELECT somente nas cinco tabelas públicas de catálogo/zonas; não possuem acesso às tabelas de pedidos nem EXECUTE em create_order. service_role possui EXECUTE na RPC. A exposição individual só habilita a rota da Data API e não substitui os GRANTs/RLS.
+
+### ACL interna de supabase_admin
+A consulta read-only confirmou ACL padrão ampla do proprietário interno `supabase_admin`, mas a sessão atual é `postgres` e não possui membership. Não há operação de conector para alternar essa role nem para gerenciar as configurações Data API. Não tentar SET ROLE, GRANT a si mesmo ou alterar roles internas. A documentação oficial de segurança orienta opt-in da exposição e default privileges para objetos criados por `postgres`; a configuração `Automatically expose new tables` já está OFF. Não há ação adicional segura a executar sobre a ACL interna de supabase_admin pelo conector.
+
+### Outros resultados atuais
+- Projeto principal ACTIVE_HEALTHY, PostgreSQL 17.12, sete migrations.
+- RLS habilitado nas oito tabelas.
+- Cinco policies de leitura ativa verificadas.
+- create_order SECURITY DEFINER com search_path vazio e EXECUTE restrito a service_role.
+- handle_updated_at SECURITY INVOKER com search_path pg_catalog.
+- Default privileges de postgres em public restritos.
+- Três INFO rls_enabled_no_policy nas tabelas de pedidos são esperados pelo desenho backend-only.
+- Quatro INFO unused_index não justificam remoção sem dados de workload.
+- Branch Supabase: MIGRATIONS_FAILED, preview ACTIVE_HEALTHY; sem reset/repair/rebase até diagnosticar a causa com logs/metadata específicos.
+
+Nenhum dado comercial ou pedido foi modificado. Nenhuma migration nova foi aplicada nesta auditoria.

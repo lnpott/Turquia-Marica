@@ -96,3 +96,67 @@ Esta seção prevalece sobre descrições históricas de grants/policies anterio
 - Branch Supabase de desenvolvimento ainda reporta `MIGRATIONS_FAILED`; o projeto principal permanece saudável. Não executar reset/repair/merge para mascarar drift.
 
 Nenhuma escrita de dados comerciais ou pedidos foi realizada nesta revalidação.
+
+
+## Auditoria Data API e privilégios padrão — 06/12/2026 (revisão da captura do Dashboard)
+
+### Configuração observada no Dashboard
+- Exposed schemas: 2 de 2 (a captura mostra os dois schemas selecionados; confirmar que são os schemas esperados, sem adicionar schemas).
+- Exposed tables: 0 de 8.
+- Exposed functions: 0 de 2.
+- Automatically expose new tables: OFF (já está desativado; manter assim).
+- Extra search path: `public`, `extensions`; Max rows: 1000.
+
+### Impacto funcional e configuração mínima recomendada
+O backend `api/orders.js` chama `supabaseServer.rpc('create_order', ...)` usando `SUPABASE_SERVICE_ROLE_KEY` e o endpoint da Data API. Portanto, deixar todas as funções não expostas impede a resolução da RPC mesmo com o GRANT SQL correto. A vitrine também depende da Data API para ler o catálogo.
+
+Na tela Database → Configuration → Data API, habilitar individualmente apenas:
+- Tabelas: `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`.
+- Função: `create_order(jsonb)`.
+
+Manter não expostas: `orders`, `order_items`, `order_item_options` e `handle_updated_at()`.
+Manter `Automatically expose new tables` OFF. Não habilitar schema adicional. A exposição de endpoint não concede por si só privilégio SQL: os GRANTs existentes continuam sendo a barreira; anon/authenticated têm somente SELECT nas cinco tabelas de catálogo/zonas e não têm EXECUTE em `create_order`; service_role tem EXECUTE na RPC.
+
+**Ação manual pendente do proprietário:** aplicar os toggles acima no Dashboard e salvar. A integração Supabase disponível não expõe uma operação de Management API para alterar esses toggles; não alegar que foram alterados pelo conector.
+
+### Revisão da pendência supabase_admin
+A consulta atual de `pg_default_acl` confirma ACLs padrão amplas para objetos criados por `supabase_admin` em `public`, mas a sessão do conector é `postgres`, sem membership em `supabase_admin`. Não é possível nem apropriado tentar assumir essa role. A documentação atual de segurança da Data API recomenda explicitamente configurar default privileges para `postgres` e usar exposição opt-in; não orienta modificar ACLs internas de `supabase_admin` em projetos hospedados. Assim, não tratar essa ACL interna como ação manual pendente nem tentar alterá-la. O controle operacional suportado é manter a exposição automática OFF, RLS e GRANTs mínimos.
+
+### Estado do banco reconsultado
+- Produção `ACTIVE_HEALTHY`, PostgreSQL 17.12; sete migrations remotas, incluindo hardening 20261206192526.
+- Oito tabelas públicas com RLS habilitado.
+- Cinco policies SELECT de catálogo/zonas filtram registros ativos e relações ativas.
+- `orders`, `order_items`, `order_item_options`: RLS ON, sem policies, sem privilégios diretos para anon/authenticated; acesso por backend privilegiado.
+- `create_order(jsonb)`: SECURITY DEFINER, search_path vazio, EXECUTE para service_role apenas.
+- `handle_updated_at()`: SECURITY INVOKER, search_path pg_catalog, sem EXECUTE para anon/authenticated.
+- Default ACLs de `postgres` em `public` revogam privilégios automáticos para anon/authenticated/PUBLIC.
+- Advisors: 3 INFO RLS sem policy nas tabelas de pedidos (intencional); 4 INFO unused_index (não remover sem evidência de workload).
+- Branch Supabase reporta `MIGRATIONS_FAILED` e preview `ACTIVE_HEALTHY`; sem evidência suficiente para reset/repair/rebase. Não executar operações destrutivas.
+
+Nenhuma escrita em dados comerciais, pedidos, produtos, preços ou zonas foi realizada nesta auditoria.
+
+
+## Correção obrigatória da allowlist Data API — 12/12/2026
+
+A revisão do PR #92 identificou que a allowlist anterior estava incompleta para a aplicação administrativa. O endpoint `api/admin.js` consulta `orders` com relações aninhadas `order_items` e `order_item_options`, além de atualizar `orders`, usando `service_role` pela Data API. Portanto, a configuração mínima funcional deve expor as oito tabelas públicas existentes, não apenas as cinco tabelas de catálogo:
+
+- Catálogo: `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`.
+- Administração backend-only: `orders`, `order_items`, `order_item_options`.
+- Função: `create_order(jsonb)`.
+- Manter `handle_updated_at()` não exposta; é função de trigger, não endpoint da aplicação.
+
+A exposição das três tabelas de pedidos é somente habilitação de rota na Data API. Ela NÃO concede acesso a `anon` ou `authenticated`: preservar RLS, ausência de policies públicas e ausência de GRANTs diretos para esses papéis. O backend deve usar exclusivamente `SUPABASE_SERVICE_ROLE_KEY`, nunca enviar essa chave ao navegador. Revalidar os privilégios SQL após qualquer mudança.
+
+### ACL padrão de supabase_admin: risco residual explícito
+
+A ACL padrão interna de `supabase_admin` no schema `public` não pode ser alterada pela sessão `postgres` do conector e não se deve tentar `SET ROLE`, auto-concessão ou contorno de privilégios. A exposição automática de novos objetos permanece OFF, mas isso não elimina por si só o risco de objetos futuros criados por `supabase_admin` herdarem privilégios padrão amplos. Limite operacional: criar objetos da aplicação por migrations controladas sob o proprietário `postgres`; após mudanças administrativas, auditar `pg_default_acl`, `information_schema.role_table_grants`, `information_schema.routine_privileges` e a lista de objetos expostos. Não criar objetos de aplicação manualmente como `supabase_admin`.
+
+### Validação observada em 12/12/2026
+
+- Supabase produção: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Oito tabelas públicas com RLS habilitado; `create_order(jsonb)` executável apenas por `service_role`.
+- Vercel: variáveis `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` constam configuradas para Production (valores não foram lidos nem exibidos).
+- O deployment READY mais recente é preview da branch de documentação; o último deployment identificado como Production continua associado ao commit `164f671` de `main`. Não confundir preview READY com publicação em produção.
+- A configuração de Exposed tables/functions no Dashboard não é alterável pelos conectores disponíveis nesta sessão. O proprietário ainda precisa aplicar a allowlist acima no Dashboard e executar smoke tests sem criar pedidos reais.
+
+Nenhuma tabela, policy, grant, dado comercial, preço ou pedido foi alterado por esta correção documental.
