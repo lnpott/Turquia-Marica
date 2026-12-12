@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação operacional: 11/12/2026 (BRT).
+> Última consolidação operacional: 11/12/2026 (BRT), pós-merge PR #96.
 > Fonte operacional vigente: [Plano de execução e recuperação](documentacao/PLANO-EXECUCAO-2026-12-11.md).
 
 ## Identidade e objetivo
@@ -19,11 +19,11 @@ Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navega
 
 | Componente | Evidência atual | Estado |
 |---|---|---|
-| GitHub `main` | Commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb` | Atual |
+| GitHub `main` | Commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f` | Atual |
 | PR #92 | Merged | Allowlist corrigida em documentação; validação runtime pendente |
 | PR #94 | Merged | Oito migrations locais alinhadas ao ledger remoto |
 | PR #95 | Merged | Plano e auditoria P0 publicados |
-| PR #96 | Aberta | Readiness 200 em Preview; CI #283 success; aguardando merge |
+| PR #96 | Merged | Commit `24dc0f4`; readiness e smoke 200 em produção |
 | PR #93 | Fechada sem merge | Supersedida pela PR #95 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS; ledger reconciliado |
 | Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Não resetar/rebasear sem diagnóstico |
@@ -131,3 +131,12 @@ Atualização operacional: PR #92, #94 e #95 merged; PR #93 encerrada como super
 - Preview smoke: homepage 200, `/api/health` 200, `/api/admin` sem token 401 e `/api/orders` GET 405.
 - CI Quality #283 success; `npm run check` e Playwright E2E concluídos.
 - SQL read-only confirmou ausência de SELECT/INSERT/UPDATE/DELETE para `anon`/`authenticated` nas três tabelas de pedidos e privilégios operacionais para `service_role`.
+
+
+### Pós-merge PR #96 — produção — 11/12/2026 (BRT)
+
+- PR #96 merged por squash no commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
+- Vercel Production deployment `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` READY e alias principal atualizado.
+- `GET /api/ready` produção HTTP 200: catálogo público ok, pedidos bloqueados para anon e acesso administrativo backend ok.
+- Smoke produção: homepage 200, health 200, admin sem token 401, orders GET 405.
+- Nenhum pedido criado. Sem escrita no banco.
