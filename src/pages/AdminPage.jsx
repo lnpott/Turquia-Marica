@@ -249,7 +249,7 @@ export default function AdminPage() {
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <h2 className="flex items-center gap-2 font-headline-sm text-lg font-bold text-on-surface"><Package className="h-5 w-5 text-primary" />Pedidos recentes</h2>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="relative block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 -translate-y-1/2 text-on-surface-variant" /><input value={orderSearch} onChange={event => setOrderSearch(event.target.value)} placeholder="Buscar pedido ou cliente" className="w-full rounded-lg border border-outline-variant bg-surface py-2 pl-9 pr-3 text-sm" /></label>
+          <label className="relative block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" /><input value={orderSearch} onChange={event => setOrderSearch(event.target.value)} placeholder="Buscar pedido ou cliente" className="w-full rounded-lg border border-outline-variant bg-surface py-2 pl-9 pr-3 text-sm" /></label>
           <select value={orderStatus} onChange={event => setOrderStatus(event.target.value)} className="rounded-lg border border-outline-variant bg-surface px-3 py-2 text-sm" aria-label="Filtrar por status"><option value="all">Todos os status</option>{ORDER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         </div>
       </div>
