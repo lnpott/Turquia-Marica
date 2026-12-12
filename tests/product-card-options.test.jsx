@@ -89,6 +89,7 @@ describe('ProductCard option selection', () => {
 
     await user.click(within(dialog).getByRole('checkbox', { name: /Pão australiano/ }))
     await user.click(within(dialog).getByRole('checkbox', { name: /Bacon/ }))
+    expect(within(dialog).getByText('R$ 25,00')).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Adicionar à sacola' }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -113,4 +114,29 @@ describe('ProductCard option selection', () => {
     await user.click(addButton)
     expect(JSON.parse(screen.getByTestId('cart-items').textContent)[0].optionIds).toEqual([])
   })
+})
+
+
+it('adds products without option groups immediately', async () => {
+  const user = userEvent.setup()
+  const plainProduct = { ...product, product_option_groups: [] }
+  renderCard(plainProduct)
+  await user.click(screen.getByRole('button', { name: /Adicionar Lanche com escolhas à sacola/ }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(JSON.parse(screen.getByTestId('cart-items').textContent)).toEqual([{
+    productId: 'lanche-opcional',
+    quantity: 1,
+    optionIds: [],
+  }])
+})
+
+it('closes the dialog with Escape and restores focus to the product button', async () => {
+  const user = userEvent.setup()
+  renderCard()
+  const trigger = screen.getByRole('button', { name: /Adicionar Lanche com escolhas à sacola/ })
+  await user.click(trigger)
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(trigger).toHaveFocus()
 })
