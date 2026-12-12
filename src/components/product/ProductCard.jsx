@@ -63,7 +63,8 @@ function ProductCard({ product }) {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        closeOptions()
+        setOptionsOpen(false)
+        setSelectedOptionIds([])
         return
       }
       if (event.key !== 'Tab') return
