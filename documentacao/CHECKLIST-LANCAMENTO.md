@@ -1,41 +1,89 @@
-# Checklist de lançamento (Fase 8)
+# Checklist de prontidão e lançamento — Turquia Lanches
 
-Marcar só com evidência. Assinatura da loja é obrigatória para “aceito em produção”.
+**Atualizado:** 11/12/2026 (BRT).  
+**Plano de referência:** [PLANO-EXECUCAO-2026-12-11.md](PLANO-EXECUCAO-2026-12-11.md).
 
-> Atualizado em 23/11/2026 — alinhado com `documentacao/PROXIMOS-PASSOS.md`.
+Marcar somente após evidência verificável. Deployment READY não equivale a prontidão integrada. Assinatura da loja é obrigatória para aceite comercial.
 
-## Técnico
+## Gate P0 — Supabase
 
-- [ ] Migration `create_order` aplicada no projeto Supabase de produção
-- [ ] Migration de grants `20261123024500_create_order_grants.sql` aplicada (EXECUTE para service_role)
-- [ ] `POST /api/orders` devolve `201` com `orderNumber` (não só 500 genérico)
-- [ ] `SUPABASE_URL` / `VITE_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` só no server
-- [ ] `ADMIN_TOKEN` definido e diferente de qualquer valor de exemplo
-- [ ] `npm run check` verde na branch a publicar
-- [ ] `npm run test:e2e` sem falha crítica
-- [ ] Bundle sem vazamento de demo (`audit:demo-leak`)
-- [ ] Tentativa de preço adulterado no POST rejeitada (preço só do banco)
-- [ ] Retry com a mesma `idempotency_key` não duplica pedido
-- [ ] Produto indisponível bloqueia checkout
-- [ ] Zona de entrega inativa/ausente bloqueia envio
-- [ ] WhatsApp opcional: pedido permanece no banco sem abrir o link
-- [ ] Mobile ~390px e desktop ~1280px sem overflow horizontal crítico
+- [ ] Projeto existente `turquia-lanches` reativado.
+- [ ] Status `ACTIVE_HEALTHY` confirmado.
+- [ ] Oito tabelas esperadas inventariadas.
+- [ ] Migrations locais/remotas reconciliadas por versão e efeito.
+- [ ] Dados e pedidos históricos preservados.
+- [ ] RLS e policies revisados em todas as tabelas.
+- [ ] Grants de anon/authenticated revisados; sem escrita pública.
+- [ ] Tabelas `orders`, `order_items`, `order_item_options` sem leitura/escrita direta pública.
+- [ ] Funções, SECURITY DEFINER, EXECUTE e search_path validados.
+- [ ] Default ACL de `supabase_admin` documentada e tratada por sessão administrativa autorizada, se necessário.
+- [ ] Advisors revisados; findings justificados ou corrigidos.
 
-## Comercial / loja
+## Gate P1 — Data API / PR #92
 
-- [ ] Preços reais publicados (substituir seed R$ 29,90)
-- [ ] Fotos reais publicadas (`image_url` preenchido)
-- [ ] Zonas de raio e taxas conferidas
-- [ ] Operador treinado no WhatsApp e no status do pedido
-- [ ] Texto de D7 (aceite a qualquer hora + confirmação pela loja) revisado
-- [ ] Política mínima de dados (nome, telefone, endereço) aceita
+- [ ] Findings de revisão resolvidos.
+- [ ] Allowlist contempla as oito tabelas usadas pela aplicação.
+- [ ] RPC `create_order(jsonb)` exposta conforme necessidade.
+- [ ] `handle_updated_at()` não exposta.
+- [ ] Auto-exposure permanece desativada.
+- [ ] Exposição de schema não foi confundida com concessão de privilégios.
+- [ ] Visitante não consegue ler nem alterar pedidos.
+- [ ] CI, preview e revisão aprovados antes do merge.
 
-## Pós-deploy
+## Gate P2 — Integração
 
-- [ ] Pedido de teste real gravado e localizado no Supabase
-- [ ] Pedido aparece corretamente no `/admin`
-- [ ] Rollback conhecido (redeploy do SHA anterior na Vercel)
-- [ ] Contato de emergência técnico e da loja
+- [ ] Catálogo remoto carrega categorias, produtos e disponibilidade.
+- [ ] Falha do Supabase bloqueia checkout com preço provisório.
+- [ ] Preço, taxa e total são recalculados no servidor.
+- [ ] Payload com preço adulterado não altera total.
+- [ ] Opcionais, limites e snapshots funcionam.
+- [ ] Pedidos antigos sem opcionais continuam renderizando.
+- [ ] Retry idempotente não duplica pedidos.
+- [ ] Admin exige token válido e lê pedidos/snapshots corretamente.
+- [ ] Alteração administrativa de preço persiste no Supabase.
+- [ ] Falha/timeout não gera falsa confirmação.
+- [ ] Readiness check testa Supabase; health liveness continua separado.
+- [ ] Smoke API e E2E aprovados em Preview.
+- [ ] Teste de produção só após autorização operacional.
 
-**Assinatura loja:** _________________ **Data:** _______  
-**Assinatura técnico:** _________________ **Data:** _______
+## Gate P3 — Comercial e loja
+
+- [ ] Produtos, descrições, categorias e fotos reais confirmados.
+- [ ] Preços oficiais aprovados e cadastrados pelo fluxo autorizado.
+- [ ] Nenhum preço de teste (incluindo R$ 14,12) publicado.
+- [ ] Opcionais e acréscimos confirmados; não há dados fictícios.
+- [ ] Zonas, raio, taxa, pedido mínimo e regra de endereço confirmados.
+- [ ] WhatsApp oficial confirmado e testado.
+- [ ] Formas de pagamento confirmadas.
+- [ ] Regra de horário e aceite confirmada.
+- [ ] Aviso de privacidade, finalidade e retenção definidos.
+- [ ] Responsável pela operação e tratamento dos pedidos definido.
+
+## Gate P4/P5 — Qualidade e lançamento
+
+- [ ] Documentação canônica sincronizada.
+- [ ] `npm run check` aprovado.
+- [ ] `npm run test:e2e` aprovado.
+- [ ] `npm run audit:demo-leak` aprovado.
+- [ ] Build e deployment de produção verificados.
+- [ ] Mobile (~390 px) e desktop (~1280 px) sem overflow crítico.
+- [ ] Teclado, acessibilidade e console verificados.
+- [ ] Rollback documentado.
+- [ ] Operador treinado.
+- [ ] Piloto executado com autorização.
+- [ ] Pedido piloto conferido no Supabase e no admin.
+- [ ] Loja aprovou o funcionamento e assinou o aceite.
+
+## Estado na auditoria de 11/12/2026 (BRT)
+
+- [x] GitHub acessível e branch main identificada.
+- [x] Vercel deployment READY e homepage HTTP 200.
+- [x] `/api/health` HTTP 200 (somente liveness).
+- [x] `/api/admin` sem token retorna HTTP 401.
+- [ ] Supabase ativo: retornou INACTIVE.
+- [ ] PR #92 pronta para merge: dois findings ainda pendentes.
+- [ ] Integração ponta a ponta: bloqueada pela indisponibilidade do Supabase.
+- [ ] Lançamento comercial: bloqueado.
+
+**Aceite da loja:** ____________________  **Data:** __________  
+**Responsável técnico:** _______________  **Data:** __________
