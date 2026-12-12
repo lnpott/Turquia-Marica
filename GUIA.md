@@ -1,7 +1,7 @@
 # GUIA — estado atual e direção aprovada
 
  
-> **Estado vigente — 11/12/2026 (BRT):** main em `2d47bb7`; PRs #92/#94/#95 merged; PR #93 supersedida e fechada. Supabase `ACTIVE_HEALTHY`, oito migrations alinhadas e branch `FUNCTIONS_DEPLOYED`; Vercel Production `READY`. Consulte o plano operacional e `TURQUIA_AI_CONTEXT.md` antes de usar registros históricos abaixo. PR #96: Preview READY, `/api/ready` 200 e CI Quality #283 success; testes integrados de checkout/RPC/admin ainda pendentes.
+> **Estado vigente — 11/12/2026 (BRT):** main em `24dc0f4`; PRs #92/#94/#95 merged; PR #93 supersedida e fechada. Supabase `ACTIVE_HEALTHY`, oito migrations alinhadas e branch `FUNCTIONS_DEPLOYED`; Vercel Production `READY`. Consulte o plano operacional e `TURQUIA_AI_CONTEXT.md` antes de usar registros históricos abaixo. PR #96 merged; Production READY, `/api/ready` 200 e CI Quality #284 success (44 E2E); testes integrados de checkout/RPC/admin ainda pendentes.
 
 
 > Este documento separa o que está implementado em `main` do que é apenas planejado.
