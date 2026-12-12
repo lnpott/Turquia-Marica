@@ -52,3 +52,35 @@ describe('validateOrderPayload', () => {
     expect(validateOrderPayload({ ...base, items: [null] }).code).toBe('PRODUCT_UNAVAILABLE')
   })
 })
+
+
+describe('validateOrderPayload hardening', () => {
+  it('rejects duplicate option ids before calling the database', () => {
+    expect(validateOrderPayload({
+      ...base,
+      items: [{ productId: 'combo-1', quantity: 1, optionIds: ['bacon', 'bacon'] }],
+    }).code).toBe('DUPLICATE_OPTIONS')
+  })
+
+  it('requires integer quantities and bounded identifiers', () => {
+    expect(validateOrderPayload({
+      ...base,
+      items: [{ productId: 'combo-1', quantity: '2', optionIds: [] }],
+    }).code).toBe('INVALID_QUANTITY')
+    expect(validateOrderPayload({
+      ...base,
+      items: [{ productId: 'x'.repeat(81), quantity: 1, optionIds: [] }],
+    }).code).toBe('PRODUCT_UNAVAILABLE')
+  })
+
+  it('bounds optional text and rejects non-string values', () => {
+    expect(validateOrderPayload({ ...base, notes: 'x'.repeat(401) }).code).toBe('INVALID_ORDER_PAYLOAD')
+    expect(validateOrderPayload({ ...base, paymentChangeFor: { amount: 20 } }).code).toBe('INVALID_ORDER_PAYLOAD')
+  })
+
+  it('does not retain change-for text for non-cash payments', () => {
+    const result = validateOrderPayload({ ...base, paymentChangeFor: 'R$ 100' })
+    expect(result.ok).toBe(true)
+    expect(result.payload.paymentChangeFor).toBeNull()
+  })
+})
