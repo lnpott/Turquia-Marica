@@ -11,7 +11,6 @@ import Header from '../src/components/layout/Header'
 import Footer from '../src/components/layout/Footer'
 import Home from '../src/pages/Home'
 import { BUSINESS_INFO, BUSINESS_STATUS } from '../src/data/contact'
-import { products } from '../src/data/menu'
 import mapStyle from '../src/assets/map/liberty.json'
 
 const demoProduct = {
