@@ -18,7 +18,7 @@
 | Tabelas | 8/8 presentes, RLS habilitado |
 | Migration ledger | 8/8 versões remotas correspondem ao diretório local |
 | Branch Supabase `main` | `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY` |
-| Vercel Production | `READY` no commit `2d47bb7` |
+| Vercel Production | `READY` no commit `24dc0f4` |
 | CI Quality #280 | Success, incluindo `npm run check` e Playwright E2E |
 | Runtime errors Vercel | Nenhum cluster retornado na janela de 24h |
 
@@ -46,7 +46,7 @@
 
 As variáveis essenciais `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` constam configuradas para Production. Os valores não foram descriptografados, lidos ou exibidos.
 
-O deployment de produção `dpl_AVfh1ECGCZHLxteJzD9xC3ii2Ff2` está `READY`, associado ao commit `2d47bb7`.
+O deployment de produção `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` está `READY`, associado ao commit `24dc0f4`.
 
 ## 5. Alteração preparada nesta branch
 
