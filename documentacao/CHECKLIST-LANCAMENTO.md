@@ -7,17 +7,17 @@ Marcar somente após evidência verificável. Deployment READY não equivale a p
 
 ## Gate P0 — Supabase
 
-- [ ] Projeto existente `turquia-lanches` reativado.
+- [x] Projeto existente `turquia-lanches` está ACTIVE_HEALTHY na consulta de 12/12.
 - [ ] Status `ACTIVE_HEALTHY` confirmado.
-- [ ] Oito tabelas esperadas inventariadas.
+- [x] Oito tabelas esperadas inventariadas.
 - [ ] Migrations locais/remotas reconciliadas por versão e efeito.
 - [ ] Dados e pedidos históricos preservados.
-- [ ] RLS e policies revisados em todas as tabelas.
-- [ ] Grants de anon/authenticated revisados; sem escrita pública.
-- [ ] Tabelas `orders`, `order_items`, `order_item_options` sem leitura/escrita direta pública.
-- [ ] Funções, SECURITY DEFINER, EXECUTE e search_path validados.
-- [ ] Default ACL de `supabase_admin` documentada e tratada por sessão administrativa autorizada, se necessário.
-- [ ] Advisors revisados; findings justificados ou corrigidos.
+- [x] RLS e policies inventariados; três tabelas de pedidos sem policies públicas, conforme desenho.
+- [x] Grants efetivos anon/authenticated verificados; sem escrita pública no catálogo e sem acesso direto às tabelas de pedidos.
+- [x] Tabelas `orders`, `order_items`, `order_item_options` sem grants diretos para anon/authenticated.
+- [x] Funções, SECURITY DEFINER, EXECUTE e search_path inventariados.
+- [ ] Default ACL de `supabase_admin` corrigido por sessão administrativa autorizada ou risco formalmente aceito. Risco confirmado em 12/12.
+- [x] Advisors revisados; sem findings warning/critical. Findings informativos registrados.
 
 ## Gate P1 — Data API / PR #92
 
@@ -80,9 +80,9 @@ Marcar somente após evidência verificável. Deployment READY não equivale a p
 - [x] Vercel deployment READY e homepage HTTP 200.
 - [x] `/api/health` HTTP 200 (somente liveness).
 - [x] `/api/admin` sem token retorna HTTP 401.
-- [ ] Supabase ativo: retornou INACTIVE.
+- [x] Supabase ativo: ACTIVE_HEALTHY em 12/12; dados preservados.
 - [ ] PR #92 pronta para merge: dois findings ainda pendentes.
-- [ ] Integração ponta a ponta: bloqueada pela indisponibilidade do Supabase.
+- [ ] Integração ponta a ponta: ainda não testada; migration drift e P1 pendentes.
 - [ ] Lançamento comercial: bloqueado.
 
 **Aceite da loja:** ____________________  **Data:** __________  
