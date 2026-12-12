@@ -4,6 +4,8 @@
 **Base de análise:** branch `main`, consultada em 21/11/2026  
 **Status deste documento:** proposta técnica; não representa código implantado.
 
+> **Atualização de escopo em 12/12/2026:** este documento é uma proposta histórica. O código atual já possui catálogo remoto, sacola, checkout bloqueado por kill switch e painel de edição de preço único. A decisão vigente é `products.price_cents` como fonte única, sem fallback local de produtos/preços e sem estados de aprovação comercial. Consulte `GUIA.md` e `documentacao/IMPLEMENTACAO-CATALOGO-PRECO-UNICO-2026-12-12.md` para o estado atual.
+
 ## 1. Resultado esperado
 
 Construir uma plataforma de pedidos própria integrada ao site institucional. O catálogo, preços e pedidos serão persistidos no Supabase. A finalização do pedido deve ocorrer no servidor, e o WhatsApp será oferecido depois da gravação como canal complementar.
