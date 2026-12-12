@@ -270,33 +270,26 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Atualização CI main pós-merge PR #99: Quality #293 success; npm run check e Playwright E2E concluídos com sucesso.
 
 
-## Sessão 12/12/2026 — planejamento de preços de mercado e auditoria do painel
+## Sessão 12/12/2026 — pesquisa de mercado e decisão de preço único
 
 ### O que foi feito
 
-1. Auditados `src/pages/AdminPage.jsx` e `api/admin.js`: a edição básica de preço já está implementada. O painel envia PATCH autenticado e o backend valida centavos e atualiza `products.price_cents` no Supabase.
-2. Confirmada a necessidade de evoluir o fluxo com estados de preço provisório/aprovado/pendente, fonte/motivo e histórico de auditoria imutável.
-3. Identificada divergência de escopo: o histórico do banco registra 18 produtos, enquanto `src/data/menu.js` contém 9 produtos. A matriz precisa reconciliar os registros antes da precificação.
-4. Pesquisa exploratória de cardápios públicos de Maricá: Bambuí Lanches, Elite Burger e Cia, Cantina Burger e Garagem da Massas. Os valores e limites de comparabilidade estão documentados no plano dedicado.
-5. Criado `documentacao/PLANO-PRECOS-MERCADO-ADMIN-2026-12-12.md`, com arquitetura, fases, critérios de aceite, fontes e salvaguardas.
-6. Atualizados este registro, `PRECOS-FONTE-UNICA-E-HANDOFF.md` e `TURQUIA_AI_CONTEXT.md` na branch `docs/market-pricing-admin-plan-2026-12-12`.
+1. Auditoria do fluxo existente `/admin` → PATCH autenticado `/api/admin` → `products.price_cents`.
+2. Pesquisa exploratória de cardápios públicos de Maricá, registrada como contexto, sem transformar comparáveis em preços comerciais.
+3. Corrigida a referência da Cantina Burger: Bacon Supremo 170 g a R$ 49,90; R$ 57,85 refere-se ao burger Sertão, não ao mínimo da categoria.
+4. Alinhada a documentação à decisão explícita do responsável: um único preço vigente por produto; sem estados provisório/aprovado/pendente, sem múltiplos preços e sem histórico comercial novo.
+5. Preservado o contexto operacional canônico, com a decisão de preço único acrescentada ao final.
 
 ### O que não foi feito
 
-- Nenhum preço ou produto foi alterado no Supabase.
-- Nenhuma migration/DDL foi aplicada.
-- Nenhuma alteração de frontend/API foi implementada nesta entrega documental.
-- Nenhum pedido foi criado ou alterado.
-- Nenhum secret foi lido ou alterado.
-- Checkout permanece desativado.
+- Nenhum preço, produto, pedido ou snapshot foi alterado no Supabase.
+- Nenhuma migration ou DDL foi criada/aplicada.
+- Nenhuma credencial foi lida ou alterada.
+- Nenhuma alteração de checkout; continua desativado.
+- Pesquisa de mercado não foi usada para precificar automaticamente nenhum produto.
 
-### Próximos passos
+### Próximo passo
 
-1. Reconciliar os 18 produtos do banco com os 9 itens do fallback e identificar itens de demonstração.
-2. Completar composição, peso/tamanho e custo quando a loja fornecer esses dados.
-3. Produzir matriz comparativa por item, com pelo menos dois comparáveis locais quando houver.
-4. Implementar migration de metadados e histórico protegido, API PATCH validada e interface de revisão/aprovação.
-5. Testar edição real com token administrativo autorizado, conferindo Supabase e catálogo público sem deploy.
-6. Manter checkout bloqueado até aceite comercial explícito.
+Validar e integrar a PR #105, que trata da sincronização técnica do catálogo. A documentação de mercado permanece apenas como referência contextual.
 
-**Base auditada:** `main` em `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. **Commit documental inicial:** `b2658cd2e5e1d49563b4c8ed0dff1b62c79d51c8`.
+**Base auditada originalmente:** `main` em `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. **Estado atual:** decisões e estado técnico devem ser revalidados contra `main` antes de merge.
