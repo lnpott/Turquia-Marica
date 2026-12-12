@@ -220,3 +220,15 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - A pesquisa local em `documentacao/PLANO-PRECOS-MERCADO-ADMIN-2026-12-12.md` é somente contextual. Não copiar referências de mercado para o banco sem decisão explícita da loja.
 - PR #105 foi integrada no commit `7a8e96f`; Quality #332 passou. Deployment Production ainda pendente pelo limite diário da Vercel; conferir smoke test antes de declarar publicada.
 - Checkout permanece desativado.
+
+
+## Estado pós-PR #106 e gate pré-deploy — 12/12/2026
+
+- `main` atual: `385cd7695b721e8272b73719a65c45f1157aa9c5` (PR #106).
+- PR #105 merged em `7a8e96f2cf00cc587e064f09d9214d934deb5f02`; PR #106 merged em `385cd7695b721e8272b73719a65c45f1157aa9c5`; PR #104 encerrada como supersedida, conteúdo útil incorporado à #105.
+- Quality #332 e #334 success; `npm run check` e Playwright E2E aprovados.
+- Supabase somente leitura: 18 produtos, 0 preços nulos, 5 categorias. Nenhuma escrita/migration/dado comercial alterado.
+- Vercel Production ainda no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; deployment do novo `main` bloqueado pela cota diária Hobby. Não declarar o código novo publicado.
+- PATCH administrativo autenticado com token válido ainda não testado. Nenhum token foi lido ou exposto.
+- Próximo gate obrigatório: integrar o registro operacional pré-deploy à main; depois revalidar cota, publicar o SHA atual quando permitido e executar smoke read-only. Não contornar limite, não promover Preview de SHA diferente, não criar pedidos e não ativar checkout.
+- Regra permanente: atualizar `documentacao/REGISTRO-OPERACIONAL.md` em cada sessão, antes de avançar para nova fase, registrando ações, não-ações, evidências e bloqueios.
