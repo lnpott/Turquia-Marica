@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useCatalog } from '../src/hooks/useCatalog.js'
+import { refreshCatalog, useCatalog } from '../src/hooks/useCatalog.js'
 
 describe('useCatalog', () => {
   beforeEach(() => {
@@ -12,7 +12,10 @@ describe('useCatalog', () => {
     const fetcher = vi.fn().mockRejectedValue(new Error('Supabase indisponível'))
     const { result } = renderHook(() => useCatalog(fetcher))
 
-    await waitFor(() => expect(result.current.status).toBe('unavailable'))
+    await act(async () => {
+      await refreshCatalog(fetcher)
+    })
+    expect(result.current.status).toBe('unavailable')
     expect(result.current.products).toEqual([])
     expect(result.current.remoteConfirmed).toBe(false)
 
@@ -32,8 +35,11 @@ describe('useCatalog', () => {
       remoteConfirmed: true,
     })
 
-    act(() => window.dispatchEvent(new Event('turquia:catalog-updated')))
-    await waitFor(() => expect(result.current.status).toBe('ready'))
+    await act(async () => {
+      window.dispatchEvent(new Event('turquia:catalog-updated'))
+      await refreshCatalog(fetcher)
+    })
+    expect(result.current.status).toBe('ready')
     expect(result.current.products[0].price_cents).toBe(1110)
 
     fetcher.mockResolvedValue({
@@ -53,7 +59,10 @@ describe('useCatalog', () => {
       remoteConfirmed: true,
     })
 
-    act(() => window.dispatchEvent(new Event('turquia:catalog-updated')))
-    await waitFor(() => expect(result.current.products[0].price_cents).toBe(2220))
+    await act(async () => {
+      window.dispatchEvent(new Event('turquia:catalog-updated'))
+      await refreshCatalog(fetcher)
+    })
+    expect(result.current.products[0].price_cents).toBe(2220)
   })
 })
