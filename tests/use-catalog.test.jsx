@@ -29,7 +29,6 @@ describe('useCatalog', () => {
       }],
       deliveryZones: [],
       error: null,
-      provisional: false,
       remoteConfirmed: true,
     })
 
@@ -55,6 +54,6 @@ describe('useCatalog', () => {
     })
 
     act(() => window.dispatchEvent(new Event('turquia:catalog-updated')))
-    await waitFor(() => expect(result.current.products[0].price_cents).toBe(2220)
+    await waitFor(() => expect(result.current.products[0].price_cents).toBe(2220))
   })
 })
