@@ -54,7 +54,7 @@ export default async function handler(request, response) {
 
   const authorization = request.headers?.authorization
   const token = typeof authorization === 'string'
-    ? authorization.replace(/^Bearer\\s+/i, '').trim()
+    ? authorization.replace(/^Bearer\s+/i, '').trim()
     : ''
   if (!isValidAdminToken(token, adminToken)) return sendJson(response, 401, { error: 'UNAUTHORIZED' })
 
