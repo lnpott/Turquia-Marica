@@ -313,3 +313,28 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 ### Critério para concluir
 
 CI verde, preview validado sem criar pedidos, PR integrada e deployment Production READY no commit integrado. Se o limite de builds Hobby impedir o deploy, registrar o bloqueio e não promover preview antigo.
+
+
+## Sessão 12/12/2026 — pesquisa de mercado e decisão de preço único
+
+### O que foi feito
+
+1. Auditoria do fluxo existente `/admin` → PATCH autenticado `/api/admin` → `products.price_cents`.
+2. Pesquisa exploratória de cardápios públicos de Maricá, registrada como contexto, sem transformar comparáveis em preços comerciais.
+3. Corrigida a referência da Cantina Burger: Bacon Supremo 170 g a R$ 49,90; R$ 57,85 refere-se ao burger Sertão, não ao mínimo da categoria.
+4. Alinhada a documentação à decisão explícita do responsável: um único preço vigente por produto; sem estados provisório/aprovado/pendente, sem múltiplos preços e sem histórico comercial novo.
+5. Preservado o contexto operacional canônico, com a decisão de preço único acrescentada ao final.
+
+### O que não foi feito
+
+- Nenhum preço, produto, pedido ou snapshot foi alterado no Supabase.
+- Nenhuma migration ou DDL foi criada/aplicada.
+- Nenhuma credencial foi lida ou alterada.
+- Nenhuma alteração de checkout; continua desativado.
+- Pesquisa de mercado não foi usada para precificar automaticamente nenhum produto.
+
+### Próximo passo
+
+Validar e integrar a PR #105, que trata da sincronização técnica do catálogo. A documentação de mercado permanece apenas como referência contextual.
+
+**Base auditada originalmente:** `main` em `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. **Estado atual:** decisões e estado técnico devem ser revalidados contra `main` antes de merge.
