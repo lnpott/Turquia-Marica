@@ -34,6 +34,7 @@ const product = {
       product_options: [
         { id: 'extra-a', name: 'Bacon', price_cents: 300, status: 'active' },
         { id: 'extra-b', name: 'Queijo', price_cents: 250, status: 'active' },
+        { id: 'extra-c', name: 'Molho', price_cents: 100, status: 'active' },
         { id: 'extra-hidden', name: 'Indisponível', price_cents: 100, status: 'hidden' },
       ],
     },
@@ -74,7 +75,8 @@ describe('ProductCard option selection', () => {
     await user.click(within(dialog).getByRole('checkbox', { name: /Bacon/ }))
     await user.click(within(dialog).getByRole('checkbox', { name: /Queijo/ }))
 
-    expect(within(dialog).getByRole('checkbox', { name: /Indisponível/ })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('checkbox', { name: /Indisponível/ })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('checkbox', { name: /Molho/ })).toBeDisabled()
     expect(within(dialog).getByRole('button', { name: 'Adicionar à sacola' })).toBeEnabled()
   })
 
