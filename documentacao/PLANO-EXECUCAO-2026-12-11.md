@@ -373,3 +373,20 @@ Esta seção é a referência mais recente e prevalece sobre os status históric
 
 **Próxima ordem de execução:** validar painel autenticado e PATCH controlado; comprovar persistência e sincronização; obter aceite comercial; revisar ACL pela via administrativa suportada; verificar configuração efetiva de região em deployment permitido. Evidências e limites estão detalhados em `STATUS-OPERACIONAL-2026-12-12.md`.
 
+
+ 
+## Auditoria complementar — estado real após migration de reativação — 12/12/2026
+
+Esta atualização prevalece sobre os estados históricos anteriores em caso de divergência.
+
+- Supabase está ACTIVE_HEALTHY, com 11 migrations, 18 produtos, 5 categorias, 3 zonas e 1 pedido.
+- create_order(jsonb) voltou a conceder EXECUTE apenas a service_role pela migration 20261212063819_enable_order_creation_rpc. A função permanece SECURITY DEFINER e search_path vazio. Anon/authenticated não têm EXECUTE nem grants nas tabelas de pedidos.
+- service_role tem SELECT/UPDATE/DELETE/TRUNCATE nas tabelas de pedidos, sem INSERT direto. Avaliar menor privilégio.
+- Default ACL de supabase_admin permanece amplo para objetos futuros em public; sem membership administrativo, não alterar por bypass.
+- Production Vercel mantém VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false; deployment dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a READY no commit ca475dd, região iad1.
+- Preview está com ambos os gates de checkout true, possui credenciais Supabase no ambiente e deployment da PR #111 READY em gru1. O destino do banco Preview não foi verificado: bloquear testes que criem pedidos até confirmar isolamento.
+- PR #111 check Vercel success; revisão Codex encontrou finding P2 de handoff desatualizado, endereçado pela atualização de TURQUIA_AI_CONTEXT.md nesta branch.
+- Advisors: Health vazio; Security somente INFO para tabelas de pedidos com RLS sem policy; Performance cinco índices não utilizados (INFO).
+- Sem alteração de dados, preço, pedido, migration, secret ou variável nesta auditoria.
+
+Gate P1: isolar e verificar o Supabase de Preview e corrigir default ACL pela via administrativa suportada. P2: menor privilégio service_role e validação autenticada do painel. P3: aceite comercial. Checkout Production continua bloqueado.
