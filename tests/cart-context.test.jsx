@@ -13,6 +13,7 @@ describe('CartContext persisted line validation', () => {
       { productId: 'valid', quantity: 1, optionIds: ['a'] },
       { productId: 'fraction', quantity: 1.5, optionIds: [] },
       { productId: 'duplicate', quantity: 1, optionIds: ['a', 'a'] },
+      { productId: 'duplicate-trimmed', quantity: 1, optionIds: ['a', ' a '] },
     ]))
     render(<CartProvider><CartProbe /></CartProvider>)
     expect(JSON.parse(screen.getByTestId('cart').textContent)).toEqual([
