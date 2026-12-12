@@ -253,3 +253,11 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - Nenhuma migration/SQL aplicada; nenhum pedido criado/alterado; nenhum preço, dado comercial ou secret alterado.
 
 **Estado P2:** endurecimento do código e CI concluídos; integração funcional em produção ainda não concluída. Próximo: recuperar a capacidade de deployment sem custo (aguardar janela de quota/usar deployment já pronto somente se elegível), confirmar Preview/Production e executar testes integrados de checkout/RPC/idempotência/admin autenticado sem gravar pedido comercial.
+
+### Complemento de validação integrada read-only — 12/12/2026
+
+- Supabase create_order(jsonb) foi exercitada com casos negativos controlados dentro de bloco PL/pgSQL: chave de idempotência inválida, campos obrigatórios ausentes, método de pagamento inválido, carrinho vazio, zona inválida, quantidade fracionária e opcionais duplicados.
+- Cada chamada foi obrigada a retornar o SQLSTATE/código de validação esperado. O bloco terminou sem exceções de teste.
+- Contagens antes/depois permanecem iguais: orders 1, order_items 1, order_item_options 0. Nenhum pedido foi inserido.
+- /api/ready em Production respondeu HTTP 200: catálogo público ok, pedidos bloqueados para anon e relações administrativas ok.
+- Limite: ainda não foi exercitado o caminho de sucesso da RPC nem o replay/idempotência com uma ordem transacional válida, porque isso exige criar uma linha de pedido ou uma estratégia isolada com rollback comprovado. Admin autenticado também não foi testado.
