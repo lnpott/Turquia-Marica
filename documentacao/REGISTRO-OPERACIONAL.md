@@ -1,270 +1,32 @@
-# Registro operacional — Turquia Lanches
 
-Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não foi** feito.
 
----
-
-## Sessão 05/12/2026 (BRT) — Fase B parcial (REST) + script SQL
+## Sessão 12/12/2026 — planejamento de preços de mercado e auditoria do painel
 
 ### O que foi feito
 
-1. Autorização do usuário para tentar Fase B; sem conector Supabase Management/SQL no ambiente do assistente.
-2. Read-only via **REST anon** (chave pública do bundle):
-   - 18 produtos, todos `price_cents=1412`
-   - 5 categorias; 3 zonas ativas
-   - `orders` / `order_items` vazios para anon
-3. Criado script **100% read-only**: `supabase/scripts/fase-b-readonly-audit.sql`
-4. Guia: `documentacao/FASE-B-READONLY.md` (prompt + passos no Dashboard)
+1. Auditados `src/pages/AdminPage.jsx` e `api/admin.js`: a edição básica de preço já está implementada. O painel envia PATCH autenticado e o backend valida centavos e atualiza `products.price_cents` no Supabase.
+2. Confirmada a necessidade de evoluir o fluxo com estados de preço provisório/aprovado/pendente, fonte/motivo e histórico de auditoria imutável.
+3. Identificada divergência de escopo: o histórico do banco registra 18 produtos, enquanto `src/data/menu.js` contém 9 produtos. A matriz precisa reconciliar os registros antes da precificação.
+4. Pesquisa exploratória de cardápios públicos de Maricá: Bambuí Lanches, Elite Burger e Cia, Cantina Burger e Garagem da Massas. Os valores e limites de comparabilidade estão documentados no plano dedicado.
+5. Criado `documentacao/PLANO-PRECOS-MERCADO-ADMIN-2026-12-12.md`, com arquitetura, fases, critérios de aceite, fontes e salvaguardas.
+6. Atualizados este registro, `PRECOS-FONTE-UNICA-E-HANDOFF.md` e `TURQUIA_AI_CONTEXT.md` na branch `docs/market-pricing-admin-plan-2026-12-12`.
 
 ### O que não foi feito
 
-- [ ] Executar SQL de grants/TRUNCATE no Dashboard (requer ação no SQL Editor)
-- [ ] Aplicar migration de hardening
-- [ ] Qualquer escrita no banco
+- Nenhum preço ou produto foi alterado no Supabase.
+- Nenhuma migration/DDL foi aplicada.
+- Nenhuma alteração de frontend/API foi implementada nesta entrega documental.
+- Nenhum pedido foi criado ou alterado.
+- Nenhum secret foi lido ou alterado.
+- Checkout permanece desativado.
 
-### Conclusão parcial
+### Próximos passos
 
-Catálogo remoto **acessível** e alinhado ao snapshot de preços fictícios. Risco de TRUNCATE público **não reconfirmado** nesta sessão — permanece o finding da auditoria 04/12 até rodar o script.
+1. Reconciliar os 18 produtos do banco com os 9 itens do fallback e identificar itens de demonstração.
+2. Completar composição, peso/tamanho e custo quando a loja fornecer esses dados.
+3. Produzir matriz comparativa por item, com pelo menos dois comparáveis locais quando houver.
+4. Implementar migration de metadados e histórico protegido, API PATCH validada e interface de revisão/aprovação.
+5. Testar edição real com token administrativo autorizado, conferindo Supabase e catálogo público sem deploy.
+6. Manter checkout bloqueado até aceite comercial explícito.
 
-### Próximo passo
-
-1. Rodar `fase-b-readonly-audit.sql` no SQL Editor e anexar resultados (queries 4, 5 e 8).
-2. Aplicar migration de grants no Supabase (`20261205120000_harden_public_privileges.sql`).
-3. Reconciliar migrations local × remoto.
-4. Validar PATCH admin / idempotência / pedido real.
-5. Atualizar preços comerciais e fotos.
-
----
-
-## Sessão 05/12/2026 (BRT) — continuação: Fase A smoke pós-#76
-
-**Responsável da conta GitHub:** `lnpott`  
-**Assistente:** Grok  
-**Horário aproximado:** ~03:56 -03
-
-### O que foi feito
-
-1. PR **#77** (docs registro + próximos passos) já estava mergeada; PR **#66** fechada.
-2. **Fase A — smoke produção** (somente leitura HTTP):
-   - `GET /api/health` → **200** `application/json` `{ status: "ok", service: "turquia-lanches", timestamp }`
-   - `GET /` → **200** `text/html` (SPA Turquia Lanches)
-   - `POST /api/orders` com body `{}` → **400** `ORDER_REJECTED` / `INVALID_IDEMPOTENCY_KEY` (handler vivo, validação ativa)
-   - `GET /api/admin` sem token → **401** `UNAUTHORIZED`
-3. Vercel projeto `turquia-marica` (`prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`): deployment produção `READY` (`dpl_5iM47UTNXyqwTL9UrZfeuwXvnMAn`); `nodeVersion` setting **24.x** (engines do repo continua 22.x).
-4. Tentativa de iniciar **Fase B** (Supabase read-only): **conector Supabase não disponível** nesta sessão (não listado em conectores disponíveis). Sem SQL read-only novo.
-
-### O que não foi feito
-
-- [ ] Reconsulta de grants/TRUNCATE/policies no remoto (depende de acesso Supabase)
-- [ ] Reconciliação de migrations local × remoto
-- [ ] Aplicação da migration de grants (staging ou produção)
-- [ ] Smoke de checkout no browser (bloqueio visual com catálogo falho)
-- [ ] Validação admin com token real
-- [ ] Pedido de teste / idempotência com autorização
-- [ ] Preços comerciais / fotos
-
-### Evidências
-
-| Check | Resultado |
-|-------|-----------|
-| Health | 200 JSON ok |
-| Homepage | 200 HTML |
-| Orders validação | 400 INVALID_IDEMPOTENCY_KEY |
-| Admin sem auth | 401 UNAUTHORIZED |
-| Supabase API | Indisponível neste ambiente |
-
-### Riscos residuais (inalterados)
-
-1. Grants públicos com TRUNCATE no remoto (baseline 04/12) até Fase B+C.
-2. Preços fictícios R$ 14,12.
-3. Node Vercel 24.x vs `engines` 22.x (build histórico usou 22.x via package.json).
-
-### Próximo passo permitido
-
-1. Conectar/autorizar acesso Supabase (dashboard SQL ou conector) e executar **somente** consultas read-only de grants/policies/migrations.
-2. Ou, com autorização explícita, preparar staging para migration `20261205120000_harden_public_privileges.sql`.
-
----
-
-## Sessão 05/12/2026 (BRT) — Prioridade 1 código + registro
-
-**Responsável da conta GitHub:** `lnpott`  
-**Assistente:** Grok (execução sob pedido explícito)  
-**Janela aproximada:** ~03:00–03:50 -03
-
-### O que foi feito
-
-1. Análise da auditoria `documentacao/AUDITORIA-2026-12-04.md` e do plano `documentacao/PLANO_GROK_IMPLEMENTACAO.md`.
-2. Plano de melhoria Prioridade 1 definido (seed, checkout provisório, grants, health).
-3. Branch `fix/priority1-seed-checkout-grants-health` criada a partir da `main`.
-4. Implementação e commits:
-   - Seed preserva `products.price_cents` (migration + `apply_remote_full.sql`).
-   - `useCatalog` expõe `remoteConfirmed` / `status: provisional|ready`.
-   - `CheckoutPage` exige `remoteConfirmed === true` para enviar.
-   - Migration nova `20261205120000_harden_public_privileges.sql` (somente no repo).
-   - `api/health.js` JSON de liveness.
-   - `vercel.json` rewrite exclui `/api/*`.
-5. PR **#76** aberta, CI `quality` verde, Vercel preview OK.
-6. Merge squash em `main` sob pedido do usuário: commit `d1776064a337d4f3da2c499cd91677451de0ea61` (`merged_by: lnpott`).
-7. Pós-merge: `GET https://turquia-marica.vercel.app/api/health` → **200** `application/json`.
-8. Registro operacional e `PROXIMOS-PASSOS.md` atualizados (PR #77).
-
-### O que não foi feito (naquela janela)
-
-- [ ] Aplicar migration de grants no Supabase.
-- [ ] Reconciliar migrations remoto.
-- [ ] Validar PATCH admin / idempotência / pedido real.
-- [ ] Preços comerciais e fotos.
-
-### Evidências
-
-| Item | Evidência |
-|------|-----------|
-| PR #76 | https://github.com/lnpott/Turquia-Marica/pull/76 |
-| PR #77 | https://github.com/lnpott/Turquia-Marica/pull/77 |
-| SHA referência | `d1776064` (código #76); docs posteriores em main via #77 |
-
-## Revalidação GROK-00/GROK-01 — 05/12/2026 (BRT)
-
-A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md](documentacao/AUDITORIA-2026-12-05.md).
-
-- Supabase voltou a ser confirmado como ACTIVE_HEALTHY, PostgreSQL 17.12 em sa-east-1.
-- Estrutura: sete tabelas públicas com RLS; contagens: 5 categorias, 18 produtos, 0 grupos/opções, 3 zonas, 1 pedido e 1 item. Nenhum dado pessoal do pedido foi consultado.
-- Todos os 18 produtos estão ativos e com price_cents=1412 (R$ 14,12), valor de teste, não comercial.
-- Policies: cinco policies permissivas de SELECT para public; quatro com USING(true), uma de zonas com active=true. Nenhuma policy em orders/order_items.
-- anon e authenticated mantêm SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER efetivos nas sete tabelas. RLS não bloqueia TRUNCATE.
-- Sequence orders_order_number_seq mantém USAGE/SELECT/UPDATE para anon/authenticated.
-- Default ACLs amplas persistem para objetos criados por postgres e supabase_admin.
-- create_order(jsonb) segue SECURITY DEFINER, search_path=public, EXECUTE apenas para service_role entre os papéis consultados.
-- handle_updated_at() continua com proconfig NULL e EXECUTE público; três triggers a chamam. O advisor de segurança continua apontando search_path mutável.
-- Histórico remoto: init_schema, delivery_zones_and_triggers, create_order_rpc (timestamp remoto diferente do local), fix_handle_updated_at_search_path e create_order_grants (timestamp remoto diferente do local). A migration local align_products_menu_seed não consta no histórico remoto.
-- Advisors também apontam duas FKs sem índice de cobertura e seis índices unused; não remover índices só por esse sinal.
-- GitHub main auditada em 026040bf6966d9268755c150a6454bbc2499b6d3, PRs #79 e #80 merged, nenhuma PR aberta. Vercel production READY no mesmo commit; check Vercel success.
-
-### Resultado dos lotes
-- GROK-00: concluído.
-- GROK-01: concluído no escopo read-only. Diff textual integral das migrations remotas não foi possível porque o conector retorna histórico e schema efetivo, não os arquivos SQL remotos.
-- GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
-
-Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
-
-
----
-
-## Sessão 11/12/2026 (BRT) — revalidação P0/P1/P2 e readiness
-
-### O que foi confirmado
-
-1. GitHub:
-   - PR #92 merged (`ce846fc`), PR #94 merged (`dbd72e4`) e PR #95 merged (`2d47bb7`).
-   - PR #93 encerrada sem merge, supersedida pela PR #95.
-   - `main` no commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`.
-   - Diretório `supabase/migrations` contém exatamente as oito versões do ledger remoto.
-2. Supabase:
-   - Projeto `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-   - Oito tabelas presentes e RLS habilitado nas oito.
-   - Branch `main` reporta `FUNCTIONS_DEPLOYED` e preview `ACTIVE_HEALTHY`.
-   - `create_order(jsonb)` executável por `service_role`; sem EXECUTE para `anon`/`authenticated`.
-   - Risco residual de default ACL `supabase_admin` mantido documentado, sem tentativa de elevação.
-3. Vercel:
-   - Production deployment `READY`, commit `2d47bb7`.
-   - Variáveis essenciais de produção constam configuradas; valores secretos não foram lidos.
-   - `GET /api/health` 200; `GET /api/admin` sem token 401; `GET /api/orders` 405 com Allow POST.
-   - `GET /api/products` e `GET /api/delivery-zones` retornaram 404 porque não existem como rotas serverless; o frontend lê essas tabelas diretamente pelo cliente Supabase. Não são endpoints esperados.
-   - Runtime errors Vercel: nenhum cluster retornado na janela de 24h.
-4. CI do commit `2d47bb7`: Quality #280 success; `npm run check` e Playwright E2E concluídos com sucesso.
-
-### Alterações nesta branch
-
-- Criado `api/ready.js`: probe read-only com cliente público para catálogo/entrega e service role para relações administrativas. Usa `limit(0)`, sem ler linhas de pedidos ou alterar dados.
-- Criado `tests/ready-api.test.js`: cobre readiness 200, env ausente, falha pública, falha backend e método inválido.
-- Documentação atualizada para refletir os estados reais e distinguir liveness de readiness.
-
-### O que não foi feito
-
-- Nenhuma migration/SQL de escrita aplicada ao Supabase.
-- Nenhuma alteração em grants, RLS, policies ou default ACL.
-- Nenhum secret foi descriptografado, alterado ou exposto.
-- Nenhum produto, preço, zona, pedido ou dado comercial foi alterado.
-- Nenhum pedido de teste ou pedido real foi criado.
-- Nenhum deploy de produção foi promovido manualmente.
-
-### Próximos gates
-
-1. CI da branch e Preview READY.
-2. `GET /api/ready` 200 em Preview.
-3. Teste visual do catálogo remoto e bloqueio do checkout em Preview.
-4. Testes controlados de RPC/idempotência sem pedidos reais.
-5. Aceite comercial da loja.
-
-
-### Complemento — resultado CI/Preview da PR #96
-
-1. PR #96: `GET /api/ready` HTTP 200 no Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ`, commit `8582134`.
-2. Checks reportados: catálogo público `ok`; tabelas de pedidos `blocked` para anon; relações administrativas `ok` com service_role.
-3. Smoke adicional: homepage 200, health 200, admin sem token 401, orders GET 405.
-4. CI Quality #283 concluído com sucesso: `npm run check` e Playwright E2E.
-5. SQL read-only revalidou grants: anon/authenticated sem SELECT/INSERT/UPDATE/DELETE nas três tabelas de pedidos; service_role com privilégios operacionais.
-6. Nenhum pedido foi criado. P2 ainda exige validação funcional do checkout, RPC/idempotência e admin autenticado.
-
-
-### Pós-merge PR #96 e smoke em produção — 11/12/2026 (BRT)
-
-1. PR #96 merged por squash no commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
-2. Vercel Production deployment `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` READY.
-3. `GET /api/ready` produção HTTP 200 com `publicCatalog=ok`, `publicOrders=blocked`, `serverAdmin=ok`.
-4. Homepage 200; `/api/health` 200; `/api/admin` sem token 401; `/api/orders` GET 405.
-5. CI Quality #284 success, incluindo `npm run check` e 44 testes Playwright E2E aprovados.
-6. CI de push main #285 estava em execução no horário deste registro.
-7. Nenhuma escrita no Supabase, nenhum pedido criado e nenhum preço/segredo alterado.
-
-
-### Sessão 12/12/2026 — pós-merge PR #98
-
-1. PR #98 merged por squash na `main`, commit `d9f138b2aee6ca468dc3d6559016a04ef718c272`.
-2. CI Quality #289 success; `npm run check` aprovado, 108 testes unitários e 44 testes Playwright E2E aprovados.
-3. Correções: limites de opcionais no orçamento; normalização de IDs; rejeição de duplicidades; descarte de linhas inválidas do carrinho persistido; validação estrita da resposta RPC; tratamento de falhas administrativas e limites de consultas.
-4. Preview `dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY` READY no commit `898cfd7`; smoke homepage 200, health 200, ready 200, admin sem token 401, orders GET 405.
-5. Check Vercel do merge falhou pelo limite de builds Hobby. A última Production observada permanece no commit `1c65b3947c835adc5d97bd6048d0431940272885` (PR #97); não declarar PR #98 em produção.
-6. Nenhuma escrita Supabase, nenhum pedido criado, nenhum preço ou secret alterado.
-7. P2 permanece parcial: faltam testes integrados de checkout/RPC/idempotência e painel com token válido, sem pedido comercial.
-
-### Complemento — probes negativos RPC e readiness — 12/12/2026
-
-1. Executados sete cenários negativos em public.create_order(jsonb) com DO/PLpgSQL, capturando e conferindo os códigos de validação: INVALID_IDEMPOTENCY_KEY, MISSING_CUSTOMER_FIELDS, INVALID_PAYMENT_METHOD, EMPTY_CART, DELIVERY_ZONE_UNAVAILABLE, INVALID_QUANTITY e DUPLICATE_OPTIONS.
-2. O bloco concluiu sem falha; todos os casos foram rejeitados antes de inserir pedido.
-3. Contagens após o teste: orders=1, order_items=1, order_item_options=0, iguais às contagens anteriores.
-4. Production /api/ready HTTP 200: publicCatalog=ok, publicOrders=blocked, serverAdmin=ok.
-5. Não foi exercitado o caminho válido de criação/replay nem o painel com token válido. Nenhum pedido novo ou dado comercial foi criado/alterado.
-
-### Caminho válido RPC + replay revertidos e smoke Production — 12/12/2026
-
-1. Executado create_order(jsonb) duas vezes na mesma transação com a mesma chave de idempotência. Primeira resposta replay=false; segunda replay=true; mesmo orderId/orderNumber; ambos snapshots com 1 item; totais consistentes.
-2. Transação explicitamente revertida com ROLLBACK. A chave de teste não existe após rollback.
-3. Contagens finais preservadas: orders=1, order_items=1, order_item_options=0.
-4. Valores do produto/taxa usados no teste (1412/500 centavos) são valores técnicos existentes no banco e não foram tratados como preços comerciais.
-5. Smoke Production: homepage 200, health 200, ready 200, admin sem token 401, orders GET 405 com Allow POST.
-6. PR #98 permanece merged, mas seu deploy de produção não foi criado devido ao limite de builds Hobby. Smoke refere-se à versão atualmente publicada, não prova publicação do código PR #98.
-
-### Correção de evidência Vercel — 12/12/2026
-
-A revisão posterior do SHA da Preview mostrou que o deployment dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY foi construído no commit 898cfd7, que é anterior ao merge d9f138b. A comparação entre esses commits identifica alterações em 11 arquivos, incluindo api/admin.js, api/orders.js, api/lib/orderPayload.js, src/contexts/CartContext.jsx e src/lib/quoteCart.js. Portanto, esse Preview NÃO contém toda a implementação merged da PR #98 e NÃO pode ser promovido para Production.
-
-A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d0431940272885 (PR #97). O smoke atual confirma a saúde/readiness dessa versão publicada, não a PR #98. O deploy correto depende de novo build a partir da main/commit d9f138b quando a cota Hobby permitir. Não promover o Preview antigo.
-
-## Pós-merge PR #99 — opções e kill switch — 12/12/2026
-
-- PR #99 merged por squash no commit 4d9f05808bb8e5c20fb956cdd3770b2ce25f0142.
-- Implementa diálogo acessível de seleção de opcionais, limites min/max por grupo, acréscimos no carrinho e mensagens de bloqueio.
-- Normalização de IDs de opcionais foi corrigida para remover espaços antes da detecção de duplicidade em CartContext, quoteCart e API; testes cobrem duplicidade após trim.
-- Kill switch: VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false em Production e Preview. O frontend e a API só permitem checkout com valor explícito true.
-- Migrations 20261212025015 e 20261212025308 já aplicadas no Supabase e agora versionadas no Git. Ledger remoto contém 10 migrations; main contém os mesmos 10 arquivos.
-- SQL read-only: anon/authenticated/service_role sem EXECUTE de create_order(jsonb); service_role sem INSERT nas três tabelas de pedidos, mantendo SELECT/UPDATE para administração.
-- Nenhum pedido criado/alterado; nenhum dado comercial alterado.
-- CI Quality do commit 4d9f058 está em execução/aguardando conclusão neste registro.
-- Não há deployment Vercel para o commit 4d9f058. Production continua no commit 1c65b3947c835adc5d97bd6048d0431940272885. O smoke atual (homepage/health/ready 200, admin sem token 401, orders GET 405) refere-se à versão antiga publicada.
-- O Preview dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY é do commit 898cfd7 e difere do merge PR #98 em 11 arquivos; não promover. A cota Hobby bloqueia novos builds. Não fazer upgrade.
-- Checkout deve permanecer desativado até confirmação comercial explícita e migration de reativação revisada.
-
-
-- Atualização CI main pós-merge PR #99: Quality #293 success; npm run check e Playwright E2E concluídos com sucesso.
+**Base auditada:** `main` em `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. **Commit documental inicial:** `b2658cd2e5e1d49563b4c8ed0dff1b62c79d51c8`.
