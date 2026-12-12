@@ -59,3 +59,10 @@ Meta de custo adicional permanece R$ 0 / US$ 0. Não criar projetos/branches pag
 - Vercel Production não foi atualizado com a PR #98: check de deployment falhou por limite de builds do plano Hobby. Última Production observada: commit `1c65b39` (PR #97). Não fazer upgrade.
 - Continuar P2 com testes integrados de checkout, RPC/idempotência e painel autenticado, sem criar pedidos comerciais.
 - Não alterar migrations, pedidos, preços, dados comerciais ou secrets nesta etapa.
+
+## Resultado adicional de integração — 12/12/2026
+
+- Sete cenários inválidos da RPC create_order(jsonb) rejeitados com os códigos esperados; nenhuma linha foi criada.
+- Contagens preservadas: 1 pedido, 1 item de pedido, 0 snapshots de opcionais.
+- Production /api/ready 200 com catálogo público ok, pedidos bloqueados para anon e admin backend ok.
+- Pendentes: caminho válido da RPC e replay/idempotência em transação descartável comprovadamente revertida; painel com token válido; confirmação comercial da loja.
