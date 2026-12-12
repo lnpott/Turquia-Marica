@@ -199,3 +199,13 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 4. Configuração efetiva de exposição Data API ainda precisa ser confirmada.
 
 **Estado:** P0 em andamento, não concluído. Nenhuma escrita foi feita no banco. A próxima ação é reconciliar a sequência de migrations e investigar a branch, preservando o ledger e os dados.
+
+
+## Atualização operacional — 12/12/2026
+
+- Supabase produção confirmado `ACTIVE_HEALTHY`, PostgreSQL 17.12; 8 tabelas com RLS e dados preservados.
+- PR #92 merged com allowlist correta para as oito tabelas e RPC `create_order(jsonb)`. Ainda falta o proprietário salvar os toggles no Dashboard.
+- PR #94 aberta para alinhar o histórico local às oito migrations remotas; nenhum SQL foi executado. CI unitário/lint/build passou; Playwright E2E ainda em execução no último estado consultado.
+- Vercel Production redeploy do commit `ce846fc` ficou READY; `/api/health` 200. Isso não prova readiness do Supabase/Data API.
+- A branch Supabase `main` segue `MIGRATIONS_FAILED`; investigar após merge da reconciliação, sem reset ou rebase cego.
+- O catálogo segue sem aceite comercial: preço teste e nenhum grupo/opção configurado. Não criar pedidos reais nem publicar valores sem confirmação da loja.
