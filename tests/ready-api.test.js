@@ -16,14 +16,18 @@ function createResponse() {
   }
 }
 
-function createSupabaseMock(failedTable = null) {
+function createSupabaseMock({ failedTable = null, deniedTables = [] } = {}) {
   return {
     from: vi.fn((table) => {
       const builder = {
         select: vi.fn(() => builder),
         limit: vi.fn(async () => ({
           data: [],
-          error: table === failedTable ? { code: 'PGRST205' } : null,
+          error: table === failedTable
+            ? { code: 'PGRST205' }
+            : deniedTables.includes(table)
+              ? { code: '42501' }
+              : null,
         })),
       }
       return builder
@@ -40,8 +44,9 @@ describe('GET /api/ready', () => {
   })
 
   it('confirma acesso público ao catálogo e acesso backend às relações administrativas', async () => {
-    const client = createSupabaseMock()
-    createClientMock.mockReturnValue(client)
+    const publicClient = createSupabaseMock({ deniedTables: ['orders', 'order_items', 'order_item_options'] })
+    const serverClient = createSupabaseMock()
+    createClientMock.mockImplementation((_url, key) => key === 'anon-test-key' ? publicClient : serverClient)
     const response = createResponse()
 
     await handler({ method: 'GET' }, response)
@@ -49,13 +54,16 @@ describe('GET /api/ready', () => {
     expect(response.statusCode).toBe(200)
     expect(response.body).toMatchObject({
       status: 'ready',
-      checks: { publicCatalog: 'ok', serverAdmin: 'ok' },
+      checks: { publicCatalog: 'ok', publicOrders: 'blocked', serverAdmin: 'ok' },
     })
     expect(createClientMock).toHaveBeenCalledTimes(2)
-    expect(client.from).toHaveBeenCalledWith('categories')
-    expect(client.from).toHaveBeenCalledWith('products')
-    expect(client.from).toHaveBeenCalledWith('delivery_zones')
-    expect(client.from).toHaveBeenCalledWith('orders')
+    expect(publicClient.from).toHaveBeenCalledWith('categories')
+    expect(publicClient.from).toHaveBeenCalledWith('products')
+    expect(publicClient.from).toHaveBeenCalledWith('delivery_zones')
+    expect(publicClient.from).toHaveBeenCalledWith('orders')
+    expect(publicClient.from).toHaveBeenCalledWith('order_items')
+    expect(publicClient.from).toHaveBeenCalledWith('order_item_options')
+    expect(serverClient.from).toHaveBeenCalledWith('orders')
   })
 
   it('retorna 503 sem configuração Supabase e não cria clientes', async () => {
@@ -70,7 +78,7 @@ describe('GET /api/ready', () => {
   })
 
   it('identifica indisponibilidade da Data API pública sem expor detalhes internos', async () => {
-    const publicClient = createSupabaseMock('categories')
+    const publicClient = createSupabaseMock({ failedTable: 'categories', deniedTables: ['orders', 'order_items', 'order_item_options'] })
     const serverClient = createSupabaseMock()
     createClientMock.mockImplementation((_url, key) => key === 'anon-test-key' ? publicClient : serverClient)
     const response = createResponse()
@@ -81,9 +89,21 @@ describe('GET /api/ready', () => {
     expect(response.body).toEqual({ status: 'not_ready', reason: 'PUBLIC_DATA_API_UNAVAILABLE' })
   })
 
-  it('identifica indisponibilidade das tabelas administrativas backend-only', async () => {
+  it('falha se o cliente anônimo conseguir acessar qualquer tabela de pedidos', async () => {
     const publicClient = createSupabaseMock()
-    const serverClient = createSupabaseMock('orders')
+    const serverClient = createSupabaseMock()
+    createClientMock.mockImplementation((_url, key) => key === 'anon-test-key' ? publicClient : serverClient)
+    const response = createResponse()
+
+    await handler({ method: 'GET' }, response)
+
+    expect(response.statusCode).toBe(503)
+    expect(response.body).toEqual({ status: 'not_ready', reason: 'PUBLIC_ORDER_ACCESS_NOT_RESTRICTED' })
+  })
+
+  it('identifica indisponibilidade das tabelas administrativas backend-only', async () => {
+    const publicClient = createSupabaseMock({ deniedTables: ['orders', 'order_items', 'order_item_options'] })
+    const serverClient = createSupabaseMock({ failedTable: 'orders' })
     createClientMock.mockImplementation((_url, key) => key === 'anon-test-key' ? publicClient : serverClient)
     const response = createResponse()
 
