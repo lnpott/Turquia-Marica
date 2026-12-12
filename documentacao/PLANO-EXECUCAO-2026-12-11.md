@@ -62,7 +62,7 @@ Esses itens representam implementação no código e evidências históricas. Pr
 
 ### P1 — Corrigir e concluir a PR #92 (Data API)
 
-**Estado:** PR #92 merged; readiness validada em Preview pela PR #96. A PR #96 segue aberta aguardando merge.
+**Estado:** PR #92 merged; readiness validada em Preview pela PR #96. A PR #96 merged no commit `24dc0f4`; deployment Production READY e readiness HTTP 200 confirmada.
 
 1. A configuração funcional contempla as oito tabelas: catálogo/entrega (`categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`) e administração backend-only (`orders`, `order_items`, `order_item_options`).
 2. A RPC necessária é `create_order(jsonb)`; `handle_updated_at()` é função de trigger e não deve ser usada como endpoint.
@@ -229,3 +229,14 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - CI Quality #283 success; `npm run check` e Playwright E2E passaram.
 - SQL read-only confirmou que anon/authenticated não possuem SELECT/INSERT/UPDATE/DELETE nas tabelas de pedidos; service_role mantém acesso operacional.
 - P1 readiness validada. P2 segue parcial até testes de checkout, RPC/idempotência e painel com token válido. Nenhum pedido foi criado.
+
+
+## Pós-merge e validação em produção — 11/12/2026 (BRT)
+
+- PR #96 merged por squash no commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
+- Vercel Production deployment `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` READY.
+- `GET /api/ready` produção 200: `publicCatalog=ok`, `publicOrders=blocked`, `serverAdmin=ok`.
+- Smoke produção: homepage 200, health 200, admin sem token 401 e orders GET 405.
+- CI Quality #284 da PR #96 passou; `npm run check` e Playwright E2E concluídos (44 testes passaram).
+- CI de push da main #285 estava em execução no momento deste registro.
+- Nenhuma escrita SQL/migration, pedido ou alteração comercial foi feita.
