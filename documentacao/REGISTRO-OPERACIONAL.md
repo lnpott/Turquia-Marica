@@ -398,3 +398,41 @@ Aguardar a liberação da cota Vercel, publicar o commit `7a8e96f` e validar hom
 6. Não criar pedido de teste ou real. Não ativar checkout.
 
 **Regra permanente reforçada:** registrar em documentação versionada o que foi feito, o que não foi feito, evidências, bloqueios e próximo gate antes de avançar para a etapa seguinte. Nenhuma fase será declarada concluída sem evidência.
+
+
+---
+
+## Sessão 12/12/2026 (BRT) — merge do registro e tentativa de deploy
+
+### Commit e integração documental
+
+- PR #107 merged por squash; commit na `main`: `f63a711b1b0320b028496798edb041875727fe04`.
+- Quality #336 (PR): success.
+- Quality #337 (push/main): estava `in_progress` na última consulta desta sessão; não declarar concluído sem nova evidência.
+- Os três arquivos documentais da etapa anterior foram integrados à `main`.
+
+### Tentativa de publicação
+
+- Tentativa de criar deployment Production para o projeto `turquia-marica`, explicitamente no SHA `f63a711b1b0320b028496798edb041875727fe04`.
+- API Vercel recusou com HTTP 402 `payment_required`, código `api-deployments-free-per-day`: limite de mais de 100 deployments/dia; resposta informou retry após 86400 segundos (24 horas).
+- Fallback pelo Vercel CLI foi tentado em sandbox descartável, no repositório clonado no SHA exato. CLI 69.1.0 recusou porque o token disponível no ambiente não é válido. Nenhum token foi exibido, copiado para documentação ou solicitado no chat.
+- Sandbox de deploy foi parado após a tentativa. Não houve deployment novo nem publicação por caminho alternativo.
+- Production continua no deployment anterior, commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; não declarar `f63a711` publicado.
+
+### Não executado / integridade
+
+- Nenhum smoke test da nova versão em Production.
+- Nenhuma alteração no Supabase, produtos, preços, categorias, pedidos ou snapshots; nenhum pedido criado.
+- Nenhuma migration ou alteração de configuração comercial.
+- Checkout continua desativado.
+
+### Próximos gates
+
+1. Revalidar Quality #337 no SHA da main e registrar seu resultado.
+2. Aguardar o fim da janela de 24h indicada pela Vercel; não contornar a cota nem fazer upgrade automaticamente.
+3. Reautorizar a conexão/credencial Vercel usada pelo CLI em ambiente seguro, sem enviar token pelo chat.
+4. Quando cota e autenticação estiverem válidas, publicar exatamente o SHA atual da `main` e confirmar `READY` e SHA.
+5. Só após publicação confirmada executar smoke read-only de homepage, `/api/health`, `/api/ready`, catálogo e `/admin` sem token (401 esperado).
+6. PATCH autenticado continua pendente de credencial válida autorizada. Não alterar preço real, criar pedido ou ativar checkout.
+
+**Regra permanente:** cada tentativa, inclusive bloqueio ou falha, deve ser registrada em documentação versionada antes da próxima etapa.
