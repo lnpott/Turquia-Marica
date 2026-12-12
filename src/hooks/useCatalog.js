@@ -3,10 +3,10 @@ import { getActiveCategories, getActiveProducts, getDeliveryZones } from '../ser
 import { formatCents } from '../lib/money'
 import { categories as localCategories, products as localProducts } from '../data/menu'
 
-const PROVISIONAL_CENTS = 2990
 const REMOTE_TIMEOUT_MS = 2500
+const CATALOG_REFRESH_MS = 15000
 
-/** Fotos provisórias do menu local, indexadas por id do produto. */
+/** Fotos locais são apenas apresentação; nomes e preços vêm do Supabase. */
 const localImageById = Object.fromEntries(
   localProducts
     .filter((product) => product.id && product.image)
@@ -29,31 +29,14 @@ const localCategoryImageById = Object.fromEntries(
     ]),
 )
 
-function localCatalog() {
-  return {
-    categories: localCategories,
-    products: localProducts.map((product) => ({
-      ...product,
-      price_cents: PROVISIONAL_CENTS,
-      price: product.price || formatCents(PROVISIONAL_CENTS),
-      status: 'active',
-      image: product.image || null,
-      imageAlt: product.imageAlt || product.name,
-      priceProvisional: true,
-    })),
-  }
-}
-
 function mapRemoteProduct(product) {
   const local = localImageById[product.id]
-  const remoteImage = product.image_url || null
   return {
     ...product,
     categoryId: product.category_id,
     price: formatCents(product.price_cents),
-    image: remoteImage || local?.image || null,
+    image: product.image_url || local?.image || null,
     imageAlt: product.image_alt || local?.imageAlt || product.name,
-    priceProvisional: false,
   }
 }
 
@@ -69,9 +52,7 @@ function mapRemoteCategory(category) {
 
 function withTimeout(promise, ms) {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => {
-      resolve({ timedOut: true })
-    }, ms)
+    const timer = setTimeout(() => resolve({ timedOut: true }), ms)
     promise
       .then((value) => {
         clearTimeout(timer)
@@ -84,21 +65,22 @@ function withTimeout(promise, ms) {
   })
 }
 
-/** Estado compartilhado: uma carga para toda a app (home + sacola + checkout). */
-const fallback = localCatalog()
+/** Estado único compartilhado por vitrine, sacola e checkout. */
 let catalogState = {
-  categories: fallback.categories,
-  products: fallback.products,
+  categories: [],
+  products: [],
   deliveryZones: [],
   loading: true,
   refreshing: false,
   error: null,
-  provisional: true,
-  status: 'provisional',
+  provisional: false,
+  status: 'loading',
   remoteConfirmed: false,
 }
 const listeners = new Set()
 let loadPromise = null
+let backgroundRefresh = null
+let syncStarted = false
 
 function emit() {
   listeners.forEach((listener) => listener())
@@ -117,108 +99,93 @@ async function fetchRemoteCatalog() {
   ])
 
   const failure = catRes.error || prodRes.error
-  if (failure) {
-    return {
-      categories: fallback.categories,
-      products: fallback.products,
-      deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
-      error: failure,
-      provisional: true,
-      remoteConfirmed: false,
-    }
-  }
-
-  const remoteProducts = (prodRes.data || []).map(mapRemoteProduct)
-
-  // Catálogo oficial é o Supabase. Sem produtos remotos, mantém o menu local.
-  // Foto do banco prevalece; se vazia, reaproveita a do menu.js pelo mesmo id.
-  if (remoteProducts.length === 0) {
-    return {
-      categories: fallback.categories,
-      products: fallback.products,
-      deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
-      error: null,
-      provisional: true,
-      remoteConfirmed: false,
-    }
-  }
+  if (failure) throw failure
 
   return {
     categories: (catRes.data || []).map(mapRemoteCategory),
-    products: remoteProducts,
+    products: (prodRes.data || []).map(mapRemoteProduct),
     deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
-    error: null,
+    error: zonesRes.error || null,
     provisional: false,
     remoteConfirmed: true,
   }
 }
 
-function ensureCatalogLoaded() {
+function applyRemoteCatalog(remote) {
+  setCatalogState({
+    ...remote,
+    loading: false,
+    refreshing: false,
+    status: 'ready',
+  })
+}
+
+function markCatalogUnavailable(error) {
+  setCatalogState({
+    categories: [],
+    products: [],
+    deliveryZones: [],
+    loading: false,
+    refreshing: false,
+    error: error || new Error('Catálogo remoto indisponível'),
+    provisional: false,
+    remoteConfirmed: false,
+    status: 'unavailable',
+  })
+}
+
+/** Atualiza sem permitir que chamadas concorrentes disputem o estado global. */
+export function refreshCatalog() {
   if (loadPromise) return loadPromise
+  if (backgroundRefresh) return backgroundRefresh
+
+  setCatalogState({
+    loading: catalogState.status === 'loading',
+    refreshing: true,
+    error: null,
+  })
 
   loadPromise = (async () => {
-    setCatalogState({ loading: true, refreshing: true })
-
     const result = await withTimeout(fetchRemoteCatalog(), REMOTE_TIMEOUT_MS)
 
     if (result.timedOut) {
-      // Mantém vitrine local imediata; não bloqueia a UI.
-      setCatalogState({
-        loading: false,
-        refreshing: false,
-        provisional: true,
-        remoteConfirmed: false,
-        error: new Error('Timeout ao consultar o catálogo remoto'),
-        status: 'provisional',
-      })
-      // Continua a promessa em background sem travar de novo a UI.
-      fetchRemoteCatalog()
-        .then((remote) => {
-          setCatalogState({
-            ...remote,
-            loading: false,
-            refreshing: false,
-            status: remote.remoteConfirmed ? 'ready' : 'provisional',
-          })
-        })
-        .catch(() => {
-          setCatalogState({
-            loading: false,
-            refreshing: false,
-            remoteConfirmed: false,
-            provisional: true,
-            status: 'provisional',
-          })
+      markCatalogUnavailable(new Error('Tempo esgotado ao consultar o catálogo remoto.'))
+      backgroundRefresh = fetchRemoteCatalog()
+        .then(applyRemoteCatalog)
+        .catch(markCatalogUnavailable)
+        .finally(() => {
+          backgroundRefresh = null
         })
       return catalogState
     }
 
     if (result.error) {
-      setCatalogState({
-        categories: fallback.categories,
-        products: fallback.products,
-        deliveryZones: [],
-        loading: false,
-        refreshing: false,
-        error: result.error,
-        provisional: true,
-        remoteConfirmed: false,
-        status: 'provisional',
-      })
+      markCatalogUnavailable(result.error)
       return catalogState
     }
 
-    const remote = result.value
-    setCatalogState({
-      ...remote,
-      loading: false,
-      refreshing: false,
-      status: remote.remoteConfirmed ? 'ready' : 'provisional',
-    })
+    applyRemoteCatalog(result.value)
     return catalogState
-  })()
+  })().finally(() => {
+    loadPromise = null
+  })
 
   return loadPromise
+}
+
+function startCatalogSync() {
+  if (syncStarted || typeof window === 'undefined') return
+  syncStarted = true
+
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') refreshCatalog()
+  }, CATALOG_REFRESH_MS)
+
+  window.addEventListener('focus', refreshCatalog)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshCatalog()
+  })
+  window.addEventListener('turquia:catalog-updated', refreshCatalog)
 }
 
 function subscribe(listener) {
@@ -231,16 +198,16 @@ function getSnapshot() {
 }
 
 /**
- * Prefere o catálogo do Supabase quando há produtos ativos.
- * Preço e lista vêm do banco; foto local preenche quando image_url está vazio.
- * Cache compartilhado evita refetch ao abrir a sacola.
- * Checkout deve exigir remoteConfirmed === true.
+ * O Supabase é a única fonte de produtos e preços.
+ * Imagens locais podem completar a apresentação, nunca substituir dados comerciais.
+ * Atualiza a cada 15s, ao voltar para a aba e após uma gravação no painel.
  */
 export function useCatalog() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
   useEffect(() => {
-    ensureCatalogLoaded()
+    startCatalogSync()
+    refreshCatalog()
   }, [])
 
   return state
