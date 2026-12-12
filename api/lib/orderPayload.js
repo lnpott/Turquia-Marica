@@ -1,4 +1,6 @@
 const PAYMENTS = new Set(['card_delivery', 'cash_delivery', 'pix_delivery'])
+const MAX_ITEMS = 30
+const MAX_OPTION_IDS_PER_ITEM = 30
 
 /**
  * Valida e normaliza o body de POST /api/orders antes da RPC.
@@ -33,11 +35,11 @@ export function validateOrderPayload(body) {
   }
 
   const zoneId = typeof body.zoneId === 'string' ? body.zoneId.trim() : ''
-  if (!zoneId) {
+  if (!zoneId || zoneId.length > 80) {
     return { ok: false, code: 'DELIVERY_ZONE_UNAVAILABLE' }
   }
 
-  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 30) {
+  if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > MAX_ITEMS) {
     return { ok: false, code: 'EMPTY_CART' }
   }
 
@@ -48,10 +50,10 @@ export function validateOrderPayload(body) {
     }
 
     const productId = typeof item.productId === 'string' ? item.productId.trim() : ''
-    if (!productId) return { ok: false, code: 'PRODUCT_UNAVAILABLE' }
+    if (!productId || productId.length > 80) return { ok: false, code: 'PRODUCT_UNAVAILABLE' }
 
-    const quantity = Number(item.quantity)
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+    const quantity = item.quantity
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) {
       return { ok: false, code: 'INVALID_QUANTITY' }
     }
 
@@ -59,18 +61,34 @@ export function validateOrderPayload(body) {
       return { ok: false, code: 'INVALID_OPTIONS' }
     }
 
-    const optionIds = (item.optionIds ?? []).map((id) => (
-      typeof id === 'string' ? id.trim() : ''
-    ))
-    if (optionIds.some((id) => !id)) {
+    const optionIds = item.optionIds ?? []
+    if (optionIds.length > MAX_OPTION_IDS_PER_ITEM) {
       return { ok: false, code: 'INVALID_OPTIONS' }
     }
+    if (optionIds.some((id) => typeof id !== 'string' || !id.trim() || id.length > 80)) {
+      return { ok: false, code: 'INVALID_OPTIONS' }
+    }
+    if (new Set(optionIds).size !== optionIds.length) {
+      return { ok: false, code: 'DUPLICATE_OPTIONS' }
+    }
 
-    items.push({ productId, quantity, optionIds })
+    items.push({ productId, quantity, optionIds: optionIds.map((id) => id.trim()) })
   }
 
-  const paymentChangeFor = body.paymentChangeFor == null ? null : String(body.paymentChangeFor).trim()
-  const notes = body.notes == null ? null : String(body.notes).trim()
+  if (
+    (body.paymentChangeFor != null && typeof body.paymentChangeFor !== 'string') ||
+    (body.notes != null && typeof body.notes !== 'string')
+  ) {
+    return { ok: false, code: 'INVALID_ORDER_PAYLOAD' }
+  }
+
+  const paymentChangeFor = body.paymentMethod === 'cash_delivery'
+    ? (body.paymentChangeFor ?? '').trim()
+    : ''
+  const notes = (body.notes ?? '').trim()
+  if (paymentChangeFor.length > 40 || notes.length > 400) {
+    return { ok: false, code: 'INVALID_ORDER_PAYLOAD' }
+  }
 
   return {
     ok: true,

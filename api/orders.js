@@ -112,6 +112,37 @@ export function mapRpcError(error) {
   }
 }
 
+export function normalizeRpcResult(data) {
+  let result = data
+  if (typeof result === 'string') {
+    try {
+      result = JSON.parse(result)
+    } catch {
+      return null
+    }
+  }
+
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return null
+
+  const { orderId, orderNumber, subtotalCents, deliveryFeeCents, totalCents, createdAt, items } = result
+  const validCents = (value) => Number.isSafeInteger(value) && value >= 0
+  if (
+    typeof orderId !== 'string' || !orderId.trim() ||
+    !Number.isSafeInteger(orderNumber) || orderNumber < 1 ||
+    !validCents(subtotalCents) || !validCents(deliveryFeeCents) || !validCents(totalCents) ||
+    !Number.isSafeInteger(subtotalCents + deliveryFeeCents) ||
+    totalCents !== subtotalCents + deliveryFeeCents ||
+    typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
+    !Array.isArray(items) ||
+    items.some((item) => !item || typeof item !== 'object' || Array.isArray(item)) ||
+    typeof result.replay !== 'boolean'
+  ) {
+    return null
+  }
+
+  return { ...result, replay: Boolean(result.replay) }
+}
+
 export function normalizeOrderItem(item = {}) {
   const snapshots = item.option_snapshots ?? item.optionSnapshots ?? item.order_item_options ?? []
   return {
@@ -198,11 +229,19 @@ export default async function handler(request, response) {
     })
   }
 
-  const result = typeof data === 'string' ? JSON.parse(data) : data
+  const result = normalizeRpcResult(data)
+  if (!result) {
+    process.stderr.write('[orders] Supabase RPC returned an invalid response\\n')
+    return sendJson(response, 502, {
+      error: 'ORDER_REJECTED',
+      message: 'O pedido foi processado, mas não foi possível confirmar a resposta do servidor. Consulte a loja antes de tentar novamente.',
+      reason: 'INVALID_RPC_RESPONSE',
+    })
+  }
 
-  const items = Array.isArray(result?.items) ? result.items.map(normalizeOrderItem) : []
+  const items = result.items.map(normalizeOrderItem)
 
-  return sendJson(response, result?.replay ? 200 : 201, {
+  return sendJson(response, result.replay ? 200 : 201, {
     success: true,
     replay: Boolean(result?.replay),
     orderId: result.orderId,

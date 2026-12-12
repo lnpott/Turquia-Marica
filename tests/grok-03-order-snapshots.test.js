@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapRpcError, normalizeOrderItem } from '../api/orders.js'
+import { mapRpcError, normalizeOrderItem, normalizeRpcResult } from '../api/orders.js'
 import { buildOrderWhatsAppUrl } from '../src/services/whatsappOrder.js'
 
 describe('GROK-03 order option snapshots', () => {
@@ -97,5 +97,47 @@ describe('GROK-03 order option snapshots', () => {
     const message = decodeURIComponent(url.split('?text=')[1])
     expect(message).toContain('+ 1x Bacon extra')
     expect(message).toContain('R$ 4,00')
+  })
+})
+
+
+describe('RPC response contract', () => {
+  it('accepts a valid object response and preserves replay metadata', () => {
+    const result = normalizeRpcResult({
+      replay: true,
+      orderId: 'order-123',
+      orderNumber: 42,
+      subtotalCents: 2000,
+      deliveryFeeCents: 500,
+      totalCents: 2500,
+      createdAt: '2026-12-12T12:00:00.000Z',
+      items: [],
+    })
+    expect(result).toMatchObject({ replay: true, orderNumber: 42, totalCents: 2500 })
+  })
+
+  it('parses JSON string responses from PostgREST', () => {
+    const payload = {
+      replay: false,
+      orderId: 'order-123',
+      orderNumber: 42,
+      subtotalCents: 2000,
+      deliveryFeeCents: 500,
+      totalCents: 2500,
+      createdAt: '2026-12-12T12:00:00.000Z',
+      items: [],
+    }
+    expect(normalizeRpcResult(JSON.stringify(payload))).toMatchObject(payload)
+  })
+
+  it.each([
+    null,
+    'not-json',
+    {},
+    { orderId: 'x', orderNumber: 1, subtotalCents: 100, deliveryFeeCents: 50, totalCents: 151, createdAt: '2026-12-12T12:00:00.000Z', items: [] },
+    { orderId: 'x', orderNumber: 1, subtotalCents: 100, deliveryFeeCents: 50, totalCents: 150, createdAt: 'invalid', items: [] },
+    { orderId: 'x', orderNumber: 1, subtotalCents: 100, deliveryFeeCents: 50, totalCents: 150, createdAt: '2026-12-12T12:00:00.000Z', items: {} },
+  ])('rejects malformed RPC result %#', (data) => {
+    expect(normalizeRpcResult(data)).toBeNull()
   })
 })

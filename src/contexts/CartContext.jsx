@@ -4,13 +4,29 @@ const CartContext = createContext(null)
 const CART_STORAGE_KEY = 'turquia_cart_items_v1'
 
 function normalizeLine(raw) {
-  if (!raw || typeof raw.productId !== 'string' || !raw.productId) return null
-  const quantity = Math.floor(Number(raw.quantity))
-  if (!Number.isFinite(quantity) || quantity < 1 || quantity > 20) return null
-  const optionIds = Array.isArray(raw.optionIds)
-    ? raw.optionIds.filter((id) => typeof id === 'string')
-    : (raw.options || []).map((option) => option?.id).filter((id) => typeof id === 'string')
-  return { productId: raw.productId, quantity, optionIds }
+  if (!raw || typeof raw.productId !== 'string' || !raw.productId.trim()) return null
+  const quantity = Number(raw.quantity)
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) return null
+
+  let optionIds
+  if (Array.isArray(raw.optionIds)) {
+    optionIds = raw.optionIds
+  } else if (raw.optionIds == null && Array.isArray(raw.options)) {
+    optionIds = raw.options.map((option) => option?.id)
+  } else if (raw.optionIds == null && raw.options == null) {
+    optionIds = []
+  } else {
+    return null
+  }
+
+  if (optionIds.some((id) => typeof id !== 'string' || !id.trim())) return null
+  if (new Set(optionIds).size !== optionIds.length) return null
+
+  return {
+    productId: raw.productId.trim(),
+    quantity,
+    optionIds: optionIds.map((id) => id.trim()),
+  }
 }
 
 function readStoredLines() {
