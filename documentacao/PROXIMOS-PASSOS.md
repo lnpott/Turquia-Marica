@@ -73,3 +73,9 @@ Meta de custo adicional permanece R$ 0 / US$ 0. Não criar projetos/branches pag
 - ROLLBACK confirmado: chave do teste inexistente e contagens comerciais inalteradas (1 pedido, 1 item, 0 opções).
 - Production smoke: homepage/health/ready 200, admin sem token 401, orders GET 405.
 - PR #98 ainda não está comprovadamente em Production devido ao limite de builds Hobby; não confundir readiness da versão publicada com deploy do último merge.
+
+### Correção de evidência Vercel — 12/12/2026
+
+A revisão posterior do SHA da Preview mostrou que o deployment dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY foi construído no commit 898cfd7, que é anterior ao merge d9f138b. A comparação entre esses commits identifica alterações em 11 arquivos, incluindo api/admin.js, api/orders.js, api/lib/orderPayload.js, src/contexts/CartContext.jsx e src/lib/quoteCart.js. Portanto, esse Preview NÃO contém toda a implementação merged da PR #98 e NÃO pode ser promovido para Production.
+
+A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d0431940272885 (PR #97). O smoke atual confirma a saúde/readiness dessa versão publicada, não a PR #98. O deploy correto depende de novo build a partir da main/commit d9f138b quando a cota Hobby permitir. Não promover o Preview antigo.
