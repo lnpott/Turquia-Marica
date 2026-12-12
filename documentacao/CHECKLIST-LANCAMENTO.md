@@ -1,41 +1,57 @@
-# Checklist de lançamento (Fase 8)
+# Checklist de lançamento — Turquia Lanches
 
-Marcar só com evidência. Assinatura da loja é obrigatória para “aceito em produção”.
+> Atualizado em 11/12/2026 (BRT). Marcar somente com evidência. Assinatura da loja é obrigatória para aceite comercial.
 
-> Atualizado em 23/11/2026 — alinhado com `documentacao/PROXIMOS-PASSOS.md`.
+## Infraestrutura e segurança
 
-## Técnico
+- [x] Supabase principal `ACTIVE_HEALTHY`, PostgreSQL 17.12
+- [x] Oito tabelas esperadas presentes e RLS habilitado nas oito
+- [x] Migration ledger remoto alinhado aos oito arquivos em `supabase/migrations`
+- [x] `create_order(jsonb)` com EXECUTE apenas para `service_role`
+- [x] Tabelas de pedidos sem grants/policies diretos para `anon`/`authenticated`
+- [x] Vercel Production deployment `READY` no commit `2d47bb7`
+- [x] Variáveis essenciais de produção constam configuradas (valores não lidos)
+- [ ] Corrigir default ACL interno de `supabase_admin` por via administrativa suportada
+- [ ] Validar `GET /api/ready` em Preview e Production
+- [ ] Confirmar acesso público somente ao catálogo/entrega pela Data API
+- [ ] Confirmar acesso backend-only às relações de pedidos pela service role
+- [ ] Confirmar que cliente anônimo não lê nem altera pedidos
 
-- [ ] Migration `create_order` aplicada no projeto Supabase de produção
-- [ ] Migration de grants `20261123024500_create_order_grants.sql` aplicada (EXECUTE para service_role)
-- [ ] `POST /api/orders` devolve `201` com `orderNumber` (não só 500 genérico)
-- [ ] `SUPABASE_URL` / `VITE_SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` só no server
-- [ ] `ADMIN_TOKEN` definido e diferente de qualquer valor de exemplo
-- [ ] `npm run check` verde na branch a publicar
-- [ ] `npm run test:e2e` sem falha crítica
-- [ ] Bundle sem vazamento de demo (`audit:demo-leak`)
-- [ ] Tentativa de preço adulterado no POST rejeitada (preço só do banco)
-- [ ] Retry com a mesma `idempotency_key` não duplica pedido
-- [ ] Produto indisponível bloqueia checkout
-- [ ] Zona de entrega inativa/ausente bloqueia envio
-- [ ] WhatsApp opcional: pedido permanece no banco sem abrir o link
-- [ ] Mobile ~390px e desktop ~1280px sem overflow horizontal crítico
+## Testes de aplicação
 
-## Comercial / loja
+- [x] CI Quality #280: `npm run check` e Playwright E2E success no commit atual de main
+- [ ] CI da branch de readiness aprovado
+- [ ] Preview da branch de readiness em estado READY
+- [ ] Catálogo remoto carregado no navegador, sem fallback provisório
+- [ ] Checkout bloqueia quando preço/catálogo remoto não está confirmado
+- [ ] Preço adulterado no payload é ignorado/rejeitado pelo servidor
+- [ ] Opcionais, limites e snapshots validados
+- [ ] Idempotência/replay sem duplicar pedidos
+- [ ] Painel administrativo validado com token válido
+- [ ] Atualização administrativa de status/preço validada em ambiente de teste
+- [ ] Erro/timeout do Supabase não gera falsa confirmação
+- [ ] Smoke visual mobile e desktop sem regressão crítica
 
-- [ ] Preços reais publicados (substituir seed R$ 29,90)
-- [ ] Fotos reais publicadas (`image_url` preenchido)
-- [ ] Zonas de raio e taxas conferidas
-- [ ] Operador treinado no WhatsApp e no status do pedido
-- [ ] Texto de D7 (aceite a qualquer hora + confirmação pela loja) revisado
-- [ ] Política mínima de dados (nome, telefone, endereço) aceita
+## Dados comerciais e operação
 
-## Pós-deploy
+- [ ] Preços oficiais confirmados pela loja (valores atuais do banco são dados de teste, R$ 14,12)
+- [ ] Produtos/categorias/descrições/fotos confirmados
+- [ ] Grupos e opcionais cadastrados e aprovados
+- [ ] Zonas, raios e taxas de entrega confirmados
+- [ ] Horários e dias de funcionamento confirmados
+- [ ] Fluxo de WhatsApp, pagamento e confirmação de pedidos aprovado
+- [ ] Política de privacidade e dados coletados aprovada
+- [ ] Operador treinado para painel e status de pedidos
 
-- [ ] Pedido de teste real gravado e localizado no Supabase
-- [ ] Pedido aparece corretamente no `/admin`
-- [ ] Rollback conhecido (redeploy do SHA anterior na Vercel)
-- [ ] Contato de emergência técnico e da loja
+## Piloto e lançamento
 
-**Assinatura loja:** _________________ **Data:** _______  
-**Assinatura técnico:** _________________ **Data:** _______
+- [ ] Teste controlado autorizado e registrado
+- [ ] Pedido de teste persistido e conferido no banco
+- [ ] Pedido aparece corretamente no painel administrativo
+- [ ] Rollback conhecido e validado
+- [ ] Aceite formal da loja registrado
+- [ ] Lançamento controlado autorizado
+
+**Assinatura loja:** ____________________  **Data:** __________
+
+**Responsável técnico:** ____________________  **Data:** __________
