@@ -133,8 +133,8 @@ describe('/api/orders', () => {
     const response = createResponse()
     await handler({ method: 'POST', body: validBody }, response)
     expect(response.statusCode).toBe(502)
+    expect(response.body).not.toHaveProperty('success')
     expect(response.body).toMatchObject({
-      success: undefined,
       error: 'ORDER_REJECTED',
       reason: 'INVALID_RPC_RESPONSE',
     })
