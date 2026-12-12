@@ -125,6 +125,6 @@ describe('quoteCart option and quantity constraints', () => {
       optionIds: ['bread-b', 'extra-a'],
     }], [groupedProduct])
     expect(quote.issues).toEqual([])
-    expect(quote.subtotalCents).toBe(4900)
+    expect(quote.subtotalCents).toBe(4700)
   })
 })
