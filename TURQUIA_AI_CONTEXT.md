@@ -23,6 +23,7 @@ Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navega
 | PR #92 | Merged | Allowlist corrigida em documentação; validação runtime pendente |
 | PR #94 | Merged | Oito migrations locais alinhadas ao ledger remoto |
 | PR #95 | Merged | Plano e auditoria P0 publicados |
+| PR #96 | Aberta | Readiness 200 em Preview; CI #283 success; aguardando merge |
 | PR #93 | Fechada sem merge | Supersedida pela PR #95 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS; ledger reconciliado |
 | Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Não resetar/rebasear sem diagnóstico |
@@ -30,6 +31,7 @@ Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navega
 | `/api/health` | HTTP 200 | Liveness apenas |
 | `/api/admin` sem token | HTTP 401 | Proteção observada |
 | `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
+| Preview PR #96 `/api/ready` | HTTP 200 | Catálogo ok; pedidos negados a anon; admin backend ok |
 | Vercel runtime errors | Nenhum na janela de 24h consultada | Sem cluster retornado |
 
 Consulta read-only confirmou oito tabelas com RLS, grants públicos de leitura somente no catálogo/entrega, tabelas de pedidos sem grants/policies para `anon`/`authenticated`, e `create_order(jsonb)` executável somente por `service_role`. Oito versões de migration remotas correspondem aos oito arquivos executáveis locais.
@@ -55,7 +57,7 @@ Leia e siga [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECU
 
 1. **P0:** reconciliação do ledger concluída no Git pela PR #94. Branch Supabase agora reporta `FUNCTIONS_DEPLOYED` e preview `ACTIVE_HEALTHY`. ACL de `supabase_admin` permanece como risco residual administrativo, sem tentativa de elevação.
 2. **P1:** PR #92 merged. A validação runtime deve comprovar o acesso real pela Data API: cliente anônimo somente ao catálogo/entrega e service role no backend às tabelas administrativas. A autorização é determinada por schema exposto, GRANTs e RLS, não apenas por um checklist visual de tabelas. Manter pedidos sem grants/policies públicos e `handle_updated_at()` sem exposição como endpoint.
-3. **P2:** validar catálogo, checkout, RPC, snapshots, idempotência e admin. A branch atual adiciona `/api/ready` para verificar, sem gravar dados, os caminhos de Data API usados pelo catálogo público e pela administração backend-only.
+3. **P2:** validar catálogo, checkout, RPC, snapshots, idempotência e admin. A PR #96 adiciona `/api/ready`; Preview respondeu 200, validando catálogo público, negação de pedidos para anon e relações administrativas com service_role. CI Quality #283 passou, incluindo `npm run check` e Playwright E2E.
 4. **P3:** confirmar dados comerciais e operacionais com a loja.
 5. **P4:** manter documentação sincronizada e evidências rastreáveis.
 6. **P5:** piloto controlado e lançamento após todos os gates e aceite da loja.
@@ -120,3 +122,12 @@ Atualização operacional: PR #92, #94 e #95 merged; PR #93 encerrada como super
 - A branch `fix/supabase-readiness-check-2026-12-11` implementa `/api/ready` e testes unitários read-only. A validação CI/Preview ainda é gate antes do merge.
 - Não foi criado pedido, nem alterado preço, catálogo, pedido histórico, segredo ou dado comercial.
 - Preços comerciais, grupos/opções e aceite operacional seguem pendentes da loja.
+
+
+### Resultado da validação PR #96 — 11/12/2026 (BRT)
+
+- Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ` READY no commit `8582134659590227e7a39329d67e06cc7f07c320`.
+- `GET /api/ready` HTTP 200: `publicCatalog=ok`, `publicOrders=blocked`, `serverAdmin=ok`.
+- Preview smoke: homepage 200, `/api/health` 200, `/api/admin` sem token 401 e `/api/orders` GET 405.
+- CI Quality #283 success; `npm run check` e Playwright E2E concluídos.
+- SQL read-only confirmou ausência de SELECT/INSERT/UPDATE/DELETE para `anon`/`authenticated` nas três tabelas de pedidos e privilégios operacionais para `service_role`.
