@@ -48,6 +48,16 @@ export default function CartPage() {
                 <li key={`${item.productId}-${index}`} className="flex items-center justify-between p-5">
                   <div className="flex-1">
                     <h3 className="font-title-md font-bold text-on-surface">{item.unavailable ? 'Item indisponível' : item.name}</h3>
+                    {!item.unavailable && item.options.length > 0 && (
+                      <ul aria-label="Opcionais selecionados" className="mt-1 space-y-1">
+                        {item.options.map((option) => (
+                          <li key={option.id} className="flex flex-wrap gap-x-2 text-xs text-on-surface-variant">
+                            <span>{option.name}</span>
+                            <span>{option.priceCents > 0 ? `+${formatCents(option.priceCents)} por unidade` : 'Incluso'}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <p className="text-sm font-semibold text-primary">
                       {loading ? '…' : item.unavailable ? 'Fora do catálogo atual' : formatCents(item.lineCents)}
                     </p>
