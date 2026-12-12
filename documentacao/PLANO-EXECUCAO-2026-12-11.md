@@ -2,28 +2,32 @@
 
 **Data-base:** 11/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
-**Branch-base auditada:** `main`, commit `164f67193f068573d0757ab8c9b67ab947aed46d`  
-**Estado:** plano aprovado para orientar a execução; nenhuma etapa técnica deste plano foi executada nesta atualização documental.  
+**Branch-base auditada:** `main`, commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`  
+**Estado:** execução técnica em andamento; P0 migration ledger concluído, P1 documental merged e P2 readiness check em validação por branch/PR.  
 **Orçamento-alvo:** R$ 0 / US$ 0 adicionais. Não contratar serviços, criar recursos pagos ou mudar de plano sem autorização.
 
 > Este é o plano operacional canônico a partir de 11/12/2026. Ele prevalece sobre status e próximos passos antigos encontrados em documentos históricos. Histórico técnico continua útil como evidência daquilo que já foi feito, mas não descreve automaticamente o estado atual.
 
 ## 1. Resumo executivo
 
-O projeto não precisa ser reconstruído. O frontend, o fluxo de catálogo/checkout, as APIs de pedidos e administração, a persistência transacional e os snapshots de opcionais já possuem implementação no repositório. A produção Vercel está publicada e o deployment auditado está READY.
+O projeto já possui frontend React/Vite, catálogo remoto, checkout protegido contra preço provisório, API de pedidos, RPC transacional e painel administrativo. A auditoria de 11/12/2026 confirmou que a infraestrutura está ativa e que a reconciliação do histórico de migrations foi concluída no Git.
 
-**Bloqueio prioritário:** o projeto Supabase `turquia-lanches` foi retornado como `INACTIVE` na consulta de 11/12/2026. Enquanto o banco não estiver ativo e revalidado, não se pode declarar a integração funcional nem liberar pedidos comerciais.
-
-| Área | Estado em 11/12/2026 | Interpretação |
+| Área | Estado atual | Interpretação |
 |---|---|---|
-| GitHub / `main` | Acessível; commit `164f671` | Código e documentação disponíveis |
-| Vercel | Production deployment `READY` | Publicação estática/serverless disponível; não prova saúde do banco |
-| Homepage | HTTP 200 | Smoke HTTP básico aprovado |
-| `/api/health` | HTTP 200 | Endpoint atual verifica liveness, não readiness do Supabase |
-| `/api/admin` sem token | HTTP 401 | Proteção básica de autenticação observada |
-| Supabase | `INACTIVE` | Bloqueio P0; dados e schema não puderam ser revalidados nesta auditoria |
-| PR #92 | Aberta, mergeable, com 2 findings pendentes | Não mesclar antes de resolver os findings |
-| Dados comerciais | Não confirmados para publicação | Não vender preços de teste nem inventar opcionais/entrega |
+| GitHub / `main` | Commit `2d47bb7`; PRs #92, #94 e #95 merged | Documentação e migrations reconciliadas |
+| PR #93 | Fechada sem merge | Supersedida pela PR #95 |
+| Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS e oito migrations alinhadas |
+| Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Sem reset/rebase automático |
+| Vercel | Production `READY` no commit `2d47bb7` | Deploy atual confirmado |
+| `/api/health` | HTTP 200 | Liveness, não readiness |
+| `/api/admin` sem token | HTTP 401 | Proteção observada |
+| `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
+| CI main #280 | Success | `npm run check` e Playwright E2E passaram |
+| Runtime errors Vercel | Nenhum na janela de 24h consultada | Sem erro agregado retornado |
+| Data API integrada | Ainda precisa de probe runtime | Nova rota `/api/ready` em branch de validação |
+| Dados comerciais | Não confirmados | Não liberar operação real |
+
+Risco residual: default ACL de objetos futuros criados por `supabase_admin` permanece amplo e exige intervenção administrativa própria. O conector atual não oferece operação para alterar essa ACL interna nem para editar as configurações de exposição no Dashboard. Não contornar privilégios.
 
 ## 2. O que já está implementado
 
@@ -45,51 +49,45 @@ Esses itens representam implementação no código e evidências históricas. Pr
 
 ### P0 — Recuperar e revalidar o Supabase
 
-**Estado:** bloqueado / primeira ação.
+**Estado:** auditoria e reconciliação do migration ledger concluídas; risco administrativo residual documentado.
 
-1. Reativar o projeto Supabase existente `turquia-lanches` (`sxpsewnfgpkppqivzvcc`), sem criar projeto substituto.
-2. Confirmar que o status passou a `ACTIVE_HEALTHY`.
-3. Executar inventário somente leitura: schema, tabelas, colunas, constraints, FKs, índices, funções, triggers, RLS, policies, grants, sequences e histórico de migrations.
-4. Confirmar presença das oito tabelas esperadas: `categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`, `orders`, `order_items`, `order_item_options`.
-5. Revalidar a migration `20261206192526_grok_audit_hardening_20261206160000` e a migration GROK-03 de snapshots.
-6. Verificar se o banco preserva registros e valores históricos; não alterar nem recriar dados.
-7. Revalidar advisors e default ACL do role interno `supabase_admin`. A pendência administrativa só pode ser resolvida com sessão e privilégio apropriados; não tentar contornar permissões.
+1. Projeto principal confirmado `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+2. Oito tabelas esperadas presentes, todas com RLS habilitado.
+3. Oito versões do histórico remoto correspondem exatamente aos oito arquivos em `supabase/migrations` após merge da PR #94.
+4. Branch Supabase `main` agora reporta `FUNCTIONS_DEPLOYED` e preview `ACTIVE_HEALTHY`; não executar reset, rebase ou merge automático.
+5. Grants/RLS confirmados: cliente anônimo lê apenas catálogo/entrega; tabelas de pedidos não concedem acesso direto a `anon`/`authenticated`; `create_order(jsonb)` só executável por `service_role`.
+6. Default ACL de `supabase_admin` continua amplo para objetos futuros. A sessão disponível não tem membership administrativo. Solicitar correção pela via administrativa suportada; não tentar elevação.
 
-**Aceite P0:** projeto ativo, schema e migrations inventariados, grants/RLS/funções confirmados e diferenças entre remoto e repositório registradas. Nenhuma escrita é necessária para concluir o diagnóstico.
+**Aceite P0:** ledger local/remoto alinhado, projeto ativo, schema/RLS/grants/funções verificados e risco residual explicitamente controlado.
 
 ### P1 — Corrigir e concluir a PR #92 (Data API)
 
-**Estado:** pendente; PR aberta e não deve ser mesclada como está.
+**Estado:** PR #92 merged. Falta comprovar o acesso runtime pelos papéis usados pela aplicação.
 
-1. Ler novamente o diff, checks e findings da PR #92 sobre exposição da Data API.
-2. Corrigir a allowlist proposta: ela omite tabelas de pedidos consultadas pelo backend administrativo.
-3. A configuração de exposição deve considerar as oito tabelas usadas pela aplicação: cinco tabelas de catálogo/entrega e três tabelas de pedido (`orders`, `order_items`, `order_item_options`).
-4. Expor somente a RPC necessária `create_order(jsonb)`; não expor `handle_updated_at()`.
-5. Manter `anon` e `authenticated` sem grants diretos nas tabelas de pedido e sem leitura pública dos pedidos. Exposição na Data API não equivale a conceder privilégios; validar separadamente schema exposure, grants e RLS.
-6. Manter auto-exposure desativada.
-7. Tratar o finding de default ACL do `supabase_admin` como risco residual/ação administrativa específica, sem fingir que uma alteração de allowlist o corrige.
-8. Reexecutar testes e revisão independente. Só então decidir merge.
+1. A configuração funcional contempla as oito tabelas: catálogo/entrega (`categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`) e administração backend-only (`orders`, `order_items`, `order_item_options`).
+2. A RPC necessária é `create_order(jsonb)`; `handle_updated_at()` é função de trigger e não deve ser usada como endpoint.
+3. Exposição de schema, GRANTs e RLS são controles distintos. A Data API só deve permitir ao cliente público ler o catálogo/entrega; tabelas de pedidos permanecem sem grants/policies públicos.
+4. A branch atual adiciona `/api/ready`, que consulta as relações necessárias com `anon` e `service_role`, usando `limit(0)` para validar o schema sem ler linhas nem alterar dados.
+5. Validar Preview e CI antes de merge. Se o probe público falhar, verificar Data API enabled/schema e GRANTs mínimos no Dashboard/SQL Editor; não conceder privilégios a pedidos para corrigir o catálogo.
+6. Manter auto-exposure de novos objetos sob controle e auditar default ACL após mudanças administrativas.
 
-**Aceite P1:** PR sem findings pendentes relevantes, allowlist coerente com o uso real da aplicação e prova de que visitante não consegue ler ou alterar pedidos.
+**Aceite P1:** `/api/ready` retorna 200 no Preview, provando o catálogo público e as relações administrativas backend-only; tentativas públicas em pedidos continuam negadas.
 
 ### P2 — Validar a integração ponta a ponta
 
-**Estado:** aguardando P0 e P1.
+**Estado:** testes unitários e E2E do commit atual de `main` passaram no CI #280; testes integrados Supabase/checkout/admin ainda pendentes.
 
-1. Confirmar catálogo remoto, categorias, produtos, disponibilidade, grupos/opções e zonas.
-2. Confirmar que o frontend bloqueia checkout se Supabase estiver indisponível ou catálogo/preços não forem confirmados.
-3. Testar cálculo de preços no servidor, inclusive tentativa de adulterar valores enviados pelo navegador.
-4. Testar seleção de opcionais, limites, snapshots e pedidos antigos sem opcionais.
-5. Testar idempotência e replay sem duplicação.
-6. Testar criação e leitura administrativa de pedidos, com autenticação válida.
-7. Testar atualização administrativa de preço e disponibilidade, confirmando persistência no banco.
-8. Testar erro/timeout de banco sem exibir falsa confirmação ao cliente.
-9. Fazer smoke HTTP e E2E em Preview antes de qualquer teste de produção.
-10. Pedido de teste em produção somente com autorização operacional explícita.
+1. Confirmar catálogo remoto, categorias, produtos, grupos/opções e zonas pela interface.
+2. Confirmar que o checkout bloqueia envio quando catálogo/preços remotos não estão confirmados.
+3. Testar cálculo de preços no servidor e adulteração de valores no payload.
+4. Testar seleção/limites de opcionais, snapshots e pedidos antigos sem opcionais.
+5. Testar idempotência/replay sem duplicação.
+6. Testar painel administrativo com token válido, leitura de pedidos e PATCH de status/preço, com autorização operacional.
+7. Testar indisponibilidade/timeout sem falsa confirmação.
+8. Usar `/api/ready` como readiness de Data API, mantendo `/api/health` como liveness.
+9. Não criar pedido real nesta etapa sem autorização operacional específica.
 
-**Melhoria necessária:** criar readiness check separado de `/api/health`. O endpoint atual é liveness e não consulta o Supabase; HTTP 200 não comprova disponibilidade do banco.
-
-**Aceite P2:** testes automatizados e integrados aprovados; nenhuma operação real ou dado comercial alterado sem autorização.
+**Aceite P2:** CI verde, readiness real aprovada e testes integrados de checkout/RPC/admin sem gravar pedidos comerciais.
 
 ### P3 — Confirmar os dados comerciais e operacionais
 
@@ -168,9 +166,9 @@ P3 pode avançar em paralelo como coleta de confirmação comercial, mas não au
 
 | Etapa | Estado inicial em 11/12/2026 | Evidência exigida para concluir |
 |---|---|---|
-| P0 Supabase | Bloqueada | Status ativo + auditoria read-only completa |
-| P1 Data API / PR #92 | Pendente | Findings resolvidos + checks + revisão |
-| P2 Integração | Pendente | Testes API, banco, admin, checkout e idempotência |
+| P0 Supabase | Concluída no Git e auditada; ACL residual documentada | Ledger alinhado + projeto ativo + RLS/grants verificados |
+| P1 Data API / PR #92 | PR merged; probe runtime em validação | `/api/ready` 200 em Preview e pedidos sem acesso público |
+| P2 Integração | Parcial | Testes integrados Supabase, checkout, admin e idempotência |
 | P3 Dados comerciais | Aguardando loja | Confirmação documentada |
 | P4 Documentação | Em atualização | Guias sincronizados e sem contradição vigente |
 | P5 Lançamento | Bloqueado | Checklist assinado + piloto autorizado |
@@ -209,3 +207,15 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - Vercel Production redeploy do commit `ce846fc` ficou READY; `/api/health` 200. Isso não prova readiness do Supabase/Data API.
 - A branch Supabase `main` avançou para `FUNCTIONS_DEPLOYED`, com preview `ACTIVE_HEALTHY`; aguardar estado final e investigar se permanecer travada, sem reset ou rebase cego.
 - O catálogo segue sem aceite comercial: preço teste e nenhum grupo/opção configurado. Não criar pedidos reais nem publicar valores sem confirmação da loja.
+
+
+## Atualização de execução — 11/12/2026 (BRT)
+
+- PR #92 merged (`ce846fc`), PR #94 merged (`dbd72e4`) e PR #95 merged (`2d47bb7`). PR #93 fechada sem merge por supersedência.
+- Supabase principal `ACTIVE_HEALTHY`; oito tabelas com RLS; ledger remoto alinhado aos oito arquivos de migration em `main`.
+- Branch Supabase `main`: `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY`.
+- Vercel Production `READY` no commit `2d47bb7`; CI Quality #280 success, incluindo `npm run check` e Playwright E2E.
+- Readiness check read-only `/api/ready` e testes unitários foram adicionados na branch `fix/supabase-readiness-check-2026-12-11`; aguardar CI e Preview antes do merge.
+- O conector não oferece operação para alterar toggles de Data API no Dashboard. A validação efetiva será feita por requisições reais via clientes `anon` e `service_role`, sem inferir sucesso apenas de config local.
+- Default ACL interno de `supabase_admin` permanece como risco residual; sem elevação de privilégios.
+- Nenhum dado comercial, preço, pedido, migration remota ou secret foi alterado.
