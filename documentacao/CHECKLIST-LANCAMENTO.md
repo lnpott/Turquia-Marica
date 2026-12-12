@@ -75,3 +75,21 @@
 
 **Bloqueio:** checkout permanece desativado até que os testes integrados e o aceite comercial estejam concluídos. Os valores atuais de R$ 14,12 são dados de teste e não podem ser tratados como preços oficiais.
 
+
+ 
+## Auditoria de segurança e ambientes — 12/12/2026
+
+- [x] Supabase ACTIVE_HEALTHY e ledger remoto com 11 migrations
+- [x] RLS habilitado nas oito tabelas
+- [x] anon/authenticated sem grants diretos nas tabelas de pedidos
+- [x] create_order EXECUTE restrito a service_role; SECURITY DEFINER com search_path vazio
+- [x] Production Vercel com gates de checkout false
+- [x] Preview Vercel com gates de checkout true identificado e documentado
+- [ ] Confirmar que Preview usa projeto Supabase isolado antes de permitir qualquer pedido de teste
+- [ ] Corrigir default ACL amplo de supabase_admin por via administrativa suportada
+- [ ] Revisar/remover DELETE/TRUNCATE desnecessários de service_role nas tabelas de pedidos
+- [ ] Validar PATCH autenticado e sincronização visual do catálogo
+- [ ] Confirmar região gru1 em deployment Production futuro
+- [ ] Confirmar preços e dados comerciais com a loja
+
+Atenção: não executar pedido de teste no Preview até verificar que o Supabase de destino não é a base principal. A RPC está habilitada para service_role; o bloqueio atual de Production depende dos gates de ambiente.
