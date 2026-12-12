@@ -130,10 +130,12 @@ export function normalizeRpcResult(data) {
     typeof orderId !== 'string' || !orderId.trim() ||
     !Number.isSafeInteger(orderNumber) || orderNumber < 1 ||
     !validCents(subtotalCents) || !validCents(deliveryFeeCents) || !validCents(totalCents) ||
+    !Number.isSafeInteger(subtotalCents + deliveryFeeCents) ||
     totalCents !== subtotalCents + deliveryFeeCents ||
     typeof createdAt !== 'string' || !Number.isFinite(Date.parse(createdAt)) ||
     !Array.isArray(items) ||
-    (result.replay != null && typeof result.replay !== 'boolean')
+    items.some((item) => !item || typeof item !== 'object' || Array.isArray(item)) ||
+    typeof result.replay !== 'boolean'
   ) {
     return null
   }
