@@ -1,33 +1,31 @@
 # Plano de execução e recuperação — Turquia Lanches
 
-**Data-base:** 11/12/2026 (BRT)  
+**Data-base:** 12/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
-**Branch-base auditada:** `main`, commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`  
-**Estado:** P0 e P1 concluídos; readiness em produção confirmada após merge da PR #96. P2 funcional segue parcial.  
+**Branch-base auditada:** `main`, commit `5bc841f2b0227e3ca8cfae0fb9bd26c10e5db51b`  
+**Estado:** P0 e P1 concluídos; Production em `dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq` (`6a3ebee`, anterior a `5bc841f`); novo deploy bloqueado por cota Hobby (`api-deployments-free-per-day`); P2 funcional parcial; P3 aguardando loja.  
 **Orçamento-alvo:** R$ 0 / US$ 0 adicionais. Não contratar serviços, criar recursos pagos ou mudar de plano sem autorização.
 
-> Este é o plano operacional canônico a partir de 11/12/2026. Ele prevalece sobre status e próximos passos antigos encontrados em documentos históricos. Histórico técnico continua útil como evidência daquilo que já foi feito, mas não descreve automaticamente o estado atual.
+> Este é o plano operacional canônico. O histórico cronológico completo fica em `documentacao/REGISTRO-OPERACIONAL.md` e a próxima ação imediata em `documentacao/PROXIMOS-PASSOS.md`.
 
-## 1. Resumo executivo
+## 1. Resumo executivo (auditado em 12/12/2026)
 
-O projeto já possui frontend React/Vite, catálogo remoto, checkout protegido contra preço provisório, API de pedidos, RPC transacional e painel administrativo. A auditoria de 11/12/2026 confirmou que a infraestrutura está ativa e que a reconciliação do histórico de migrations foi concluída no Git.
-
-| Área | Estado atual | Interpretação |
+| Área | Estado real observado | Classificação |
 |---|---|---|
-| GitHub / `main` | Commit `24dc0f4`; PRs #92, #94, #95 e #96 merged | Código e documentação atualizados |
-| PR #93 | Fechada sem merge | Supersedida pela PR #95 |
-| Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS e oito migrations alinhadas |
-| Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Sem reset/rebase automático |
-| Vercel | Production `READY` no commit `24dc0f4`; `/api/ready` 200 | Deploy atual confirmado |
-| `/api/health` | HTTP 200 | Liveness, não readiness |
-| `/api/admin` sem token | HTTP 401 | Proteção observada |
-| `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
-| CI main #280 | Success | `npm run check` e Playwright E2E passaram |
-| Runtime errors Vercel | Nenhum na janela de 24h consultada | Sem erro agregado retornado |
-| Data API integrada | Probe aprovado em Preview | `/api/ready` 200: catálogo ok, pedidos bloqueados para anon, admin backend ok |
-| Dados comerciais | Não confirmados | Não liberar operação real |
+| GitHub / `main` | Commit `5bc841f`; CI `Quality` #48938828755 `success` | CONCLUÍDO |
+| PR #108 | Aberta (`docs/register-deploy-block-2026-12-12`), preserva registro de bloqueio | EM ANDAMENTO |
+| Supabase (`turquia-lanches`) | `ACTIVE_HEALTHY`, PostgreSQL `17.12.0.000`, `linked: true`, 10 migrations alinhadas | CONCLUÍDO (risco residual: default ACL `supabase_admin`) |
+| RPC `create_order(jsonb)` | Sem `EXECUTE` para `anon`, `authenticated` e `service_role` (kill switch `20261212025015` ativo); `service_role` sem `INSERT` direto em pedidos | BLOQUEADO INTENCIONALMENTE |
+| Vercel Production | `dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq` (`Ready`, commit `6a3ebee`). Novo deploy de `f63a711`/`5bc841f` bloqueado por HTTP 402 (`api-deployments-free-per-day`) | BLOQUEADO (cota 24h) |
+| Smoke Production (`turquia-marica.vercel.app`) | `/` 200, `/api/health` 200, `/api/ready` 200 (`checkoutEnabled: false`, `publicCatalog: ok`, `publicOrders: blocked`, `serverAdmin: ok`), `/api/admin` sem token 401, `/api/orders` GET 405 | VALIDADO EM PRODUÇÃO (versão `6a3ebee`) |
+| Preços e catálogo | `public.products.price_cents` é a única fonte oficial; `/admin` é o único canal autorizado; sem fallback local comercial; valores atuais (R$ 14,12) são de teste | A VALIDAR (P2/P3) |
+| Checkout | Desativado (`VITE_CHECKOUT_ENABLED=false`, `CHECKOUT_ENABLED=false` + kill switch no banco) | BLOQUEADO INTENCIONALMENTE |
 
-Risco residual: default ACL de objetos futuros criados por `supabase_admin` permanece amplo e exige intervenção administrativa própria. O conector atual não oferece operação para alterar essa ACL interna nem para editar as configurações de exposição no Dashboard. Não contornar privilégios.
+## 2. Contradições resolvidas na auditoria (12/12/2026)
+
+1. **RPC `create_order(jsonb)`:** documentos antigos citavam `EXECUTE` para `service_role`. As migrations `20261212025015` e `20261212025308` revogaram `EXECUTE` da RPC e `INSERT` direto de `service_role` nas tabelas de pedidos até aprovação comercial explícita.
+2. **Versão publicada vs `main`:** `dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq` (`Ready`) corresponde a `6a3ebee`, não a `5bc841f`. Novos deploys estão bloqueados por `api-deployments-free-per-day`.
+3. **Regra única de preços:** `public.products.price_cents` no Supabase é a única fonte oficial; `/admin` é o único local autorizado a alterar preços; alterações futuras serão feitas pelo `/admin` após validação funcional ponta a ponta (P2).
 
 ## 2. O que já está implementado
 
@@ -321,3 +319,39 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
   - `/api/ready` -> `200` (`checkoutEnabled: false`, `publicCatalog: ok`, `publicOrders: blocked`, `serverAdmin: ok`);
   - `/api/admin` sem token -> `401`;
   - `/api/orders` GET -> `405`.
+
+---
+
+## 7. Matriz de execução rastreável (P0–P5)
+
+Estados válidos: `PENDENTE`, `EM ANDAMENTO`, `BLOQUEADO`, `CONCLUÍDO`, `A VALIDAR`.
+
+| ID | Fase | Prioridade | Descrição | Estado | Dependência | Critério de aceite | Evidência | Responsável |
+|---|---|---|---|---|---|---|---|---|
+| P0-01 | P0 | Crítica | Reconciliar 10 migrations locais/remotas | CONCLUÍDO | — | 10/10 migrations alinhadas no ledger | `AUDITORIA-SUPABASE-P0-2026-12-12.md` | Tech / DB |
+| P0-02 | P0 | Crítica | Revogar escrita pública e `TRUNCATE` | CONCLUÍDO | P0-01 | `anon`/`authenticated` só leem catálogo/zonas | `20261212013105` | Tech / DB |
+| P0-03 | P0 | Crítica | Kill switch de pedidos no banco | CONCLUÍDO | P0-01 | `create_order` sem `EXECUTE` e `service_role` sem `INSERT` direto | `20261212025015` / `20261212025308` | Tech / DB |
+| P0-04 | P0 | Alta | Corrigir default ACL de `supabase_admin` | BLOQUEADO | P0-01 | Default privileges restritos por via administrativa | Pendente acesso administrativo | Admin Supabase |
+| P1-01 | P1 | Crítica | CI `Quality` verde na `main` | CONCLUÍDO | — | `npm run check` e Playwright E2E `success` | Run `#48938828755` (`5bc841f`) | CI / GitHub |
+| P1-02 | P1 | Crítica | Readiness (`/api/ready`) e liveness (`/api/health`) | CONCLUÍDO | P0-02 | `/api/health` 200 e `/api/ready` 200 | Smoke `12/12/2026` | Backend |
+| P1-03 | P1 | Crítica | Publicar `main` atual em Production Vercel | BLOQUEADO | P1-01 | Deployment `READY` no SHA atual da `main` | HTTP 402 `api-deployments-free-per-day` | Ops / Vercel |
+| P2-01 | P2 | Crítica | Validar catálogo remoto sem fallback comercial | A VALIDAR | P1-03 | Preços vêm exclusivamente de `products.price_cents` | Pendente smoke pós-deploy | QA / Tech |
+| P2-02 | P2 | Crítica | Validar `/admin` (sem token, inválido, válido, PATCH preço) | A VALIDAR | P1-03 | `401` sem/inválido; `200` com token válido e persistência no banco | `/api/admin` 401 validado; PATCH pendente | QA / Tech |
+| P2-03 | P2 | Alta | Validar `POST /api/orders`, recálculo e idempotência | A VALIDAR | P0-03, P1-03 | Payload adulterado ignorado; replay idempotente sem duplicação | RPC validada via `BEGIN/ROLLBACK` em 12/12 | QA / Tech |
+| P3-01 | P3 | Crítica | Confirmar preços oficiais e atualizar via `/admin` | BLOQUEADO | P2-02 | Preços oficiais aprovados pela loja e gravados via `/admin` | Aguardando loja (atual: R$ 14,12 teste) | Loja / Admin |
+| P3-02 | P3 | Alta | Confirmar opcionais, entrega/taxas, horários, WhatsApp e pagamento | BLOQUEADO | — | Decisões D1–D10 registradas em `DECISOES-PENDENTES.md` | Pendente confirmação humana | Loja |
+| P4-01 | P4 | Alta | Consolidar documentação e rastreabilidade | CONCLUÍDO | — | Documentos alinhados sem contradições vigentes | Branch `docs/audit-restructure-plan-2026-12-12` | Tech / Docs |
+| P5-01 | P5 | Crítica | Piloto controlado e habilitação do checkout | BLOQUEADO | P0–P4 | Checklist assinado, kill switches liberados com aprovação | `CHECKLIST-LANCAMENTO.md` | Loja + Tech |
+
+## 8. Testes obrigatórios (critérios de validação)
+
+- **Catálogo e sincronização:** (1) carregar catálogo do Supabase; (2) exibir preço remoto; (3) alterar preço pelo `/admin`; (4) confirmar persistência; (5) atualizar catálogo em sessão aberta; (6) atualizar carrinho existente; (7) impedir finalização com preço divergente; (8) tratar indisponibilidade do Supabase; (9) garantir ausência de fallback comercial local.
+- **Painel `/admin`:** (1) acesso sem token → `401`; (2) token inválido → `401`; (3) token válido → `200`; (4) leitura de produtos; (5) `PATCH` de preço (em ambiente/dados controlados); (6) persistência no Supabase; (7) atualização no frontend; (8) falhas de autorização; (9) falhas de gravação; (10) proteção contra escrita direta pelo cliente.
+- **Pedidos e RPC:** (1) validação de payload; (2) rejeição de dados inválidos; (3) execução autorizada; (4) replay idempotente; (5) requisições concorrentes; (6) snapshot de preço; (7) integridade dos itens; (8) rejeição de acesso não autorizado; (9) ausência de duplicação; (10) ausência de alterações indevidas.
+- **Produção (separado de Local/Preview):** homepage (`200`), `/api/health` (`200`), `/api/ready` (`200`), catálogo remoto, `/admin` sem token (`401`), `/api/orders` GET (`405`), kill switches (`checkoutEnabled: false`).
+
+## 9. Segurança, observabilidade e recuperação
+
+- **Banco:** RLS ativo nas 8 tabelas; `anon`/`authenticated` sem escrita/TRUNCATE; `create_order(jsonb)` `SECURITY DEFINER` com `search_path=public` e kill switch ativo; `handle_updated_at()` com `search_path` fixado.
+- **Aplicação e logs:** validação de entrada no servidor, `ADMIN_TOKEN` e `SUPABASE_SERVICE_ROLE_KEY` apenas server-side, logs sem segredos, monitoramento de erros HTTP/Supabase.
+- **Recuperação e rollback:** rollback de aplicação via redeploy/promoção de deployment `READY` anterior na Vercel; rollback de migrations via migration reversiva versionada (nunca `reset`/`drop` em produção). Nenhum procedimento de restauração é declarado testado sem evidência executada.
