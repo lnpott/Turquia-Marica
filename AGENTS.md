@@ -600,3 +600,14 @@ Antes de encerrar, confirme:
 ## Regra de ouro
 
 **Investigue a realidade → delimite o escopo → faça a menor alteração correta → valide de verdade → documente o que aconteceu → reporte somente fatos comprovados → pare.**
+
+
+---
+
+# 23. Fonte operacional canônica — Turquia Lanches
+
+Para o projeto Turquia Lanches, antes de qualquer execução, leia `documentacao/PLANO-EXECUCAO-2026-12-11.md` e `TURQUIA_AI_CONTEXT.md`. O plano P0–P5 é a fonte de prioridade operacional vigente; registros antigos não devem ser tratados como estado atual.
+
+Estado atualizado em 12/12/2026: Supabase `ACTIVE_HEALTHY`; Vercel Production READY no commit `ce846fc` após merge da PR #92; `/api/health` é liveness apenas. PR #92 foi merged com a correção da allowlist. PR #94 está reconciliando os oito timestamps do migration ledger somente no Git. A Data API ainda depende dos toggles manuais no Dashboard; não declarar checkout pronto até smoke tests integrados.
+
+Diferencie sempre código implementado, configuração remota aplicada, teste integrado aprovado e aceite comercial da loja. Não marque lançamento pronto com base somente em build, deployment READY ou HTTP 200 de liveness.
