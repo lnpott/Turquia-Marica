@@ -128,3 +128,14 @@ describe('quoteCart option and quantity constraints', () => {
     expect(quote.subtotalCents).toBe(4700)
   })
 })
+
+
+it('normalizes whitespace before detecting duplicate option identifiers', () => {
+  const quote = quoteCart([{
+    productId: 'lanche-grupo',
+    quantity: 1,
+    optionIds: ['bread-a', ' bread-a '],
+  }], [groupedProduct])
+  expect(quote.issues[0].code).toBe('duplicate_options')
+  expect(quote.lines[0].unavailable).toBe(true)
+})
