@@ -2,8 +2,8 @@
 
 **Data-base:** 11/12/2026 (BRT)  
 **Repositório:** `lnpott/Turquia-Marica`  
-**Branch-base auditada:** `main`, commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`  
-**Estado:** execução técnica em andamento; P0 migration ledger concluído, P1 documental merged e P2 readiness check em validação por branch/PR.  
+**Branch-base auditada:** `main`, commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`  
+**Estado:** P0 e P1 concluídos; readiness em produção confirmada após merge da PR #96. P2 funcional segue parcial.  
 **Orçamento-alvo:** R$ 0 / US$ 0 adicionais. Não contratar serviços, criar recursos pagos ou mudar de plano sem autorização.
 
 > Este é o plano operacional canônico a partir de 11/12/2026. Ele prevalece sobre status e próximos passos antigos encontrados em documentos históricos. Histórico técnico continua útil como evidência daquilo que já foi feito, mas não descreve automaticamente o estado atual.
@@ -14,11 +14,11 @@ O projeto já possui frontend React/Vite, catálogo remoto, checkout protegido c
 
 | Área | Estado atual | Interpretação |
 |---|---|---|
-| GitHub / `main` | Commit `2d47bb7`; PRs #92, #94 e #95 merged | Documentação e migrations reconciliadas |
+| GitHub / `main` | Commit `24dc0f4`; PRs #92, #94, #95 e #96 merged | Código e documentação atualizados |
 | PR #93 | Fechada sem merge | Supersedida pela PR #95 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS e oito migrations alinhadas |
 | Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Sem reset/rebase automático |
-| Vercel | Production `READY` no commit `2d47bb7` | Deploy atual confirmado |
+| Vercel | Production `READY` no commit `24dc0f4`; `/api/ready` 200 | Deploy atual confirmado |
 | `/api/health` | HTTP 200 | Liveness, não readiness |
 | `/api/admin` sem token | HTTP 401 | Proteção observada |
 | `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
