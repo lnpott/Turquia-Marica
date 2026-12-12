@@ -84,3 +84,11 @@ describe('validateOrderPayload hardening', () => {
     expect(result.payload.paymentChangeFor).toBeNull()
   })
 })
+
+
+it('rejects option identifiers that become duplicates after trimming', () => {
+  expect(validateOrderPayload({
+    ...base,
+    items: [{ productId: 'combo-1', quantity: 1, optionIds: ['bacon', ' bacon '] }],
+  }).code).toBe('DUPLICATE_OPTIONS')
+})
