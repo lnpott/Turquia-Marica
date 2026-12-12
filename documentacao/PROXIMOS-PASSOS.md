@@ -66,3 +66,10 @@ Meta de custo adicional permanece R$ 0 / US$ 0. Não criar projetos/branches pag
 - Contagens preservadas: 1 pedido, 1 item de pedido, 0 snapshots de opcionais.
 - Production /api/ready 200 com catálogo público ok, pedidos bloqueados para anon e admin backend ok.
 - Pendentes: caminho válido da RPC e replay/idempotência em transação descartável comprovadamente revertida; painel com token válido; confirmação comercial da loja.
+
+## Validação RPC transacional — 12/12/2026
+
+- Caminho válido e replay testados na mesma transação; primeira chamada replay=false, segunda replay=true, mesmo identificador e total.
+- ROLLBACK confirmado: chave do teste inexistente e contagens comerciais inalteradas (1 pedido, 1 item, 0 opções).
+- Production smoke: homepage/health/ready 200, admin sem token 401, orders GET 405.
+- PR #98 ainda não está comprovadamente em Production devido ao limite de builds Hobby; não confundir readiness da versão publicada com deploy do último merge.
