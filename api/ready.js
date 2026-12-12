@@ -13,12 +13,17 @@ function sendJson(response, statusCode, payload) {
  * Verifies the same Data API surfaces used by the public catalog and admin UI.
  * limit(0) validates table/relationship access without reading customer/order rows.
  */
-const probes = [
-  { scope: 'public', table: 'categories', selection: 'id' },
-  { scope: 'public', table: 'products', selection: 'id, product_option_groups(id, product_options(id))' },
-  { scope: 'public', table: 'delivery_zones', selection: 'id' },
-  { scope: 'server', table: 'orders', selection: 'id, order_items(id, order_item_options(id))' },
-  { scope: 'server', table: 'products', selection: 'id' },
+const publicCatalogProbes = [
+  { table: 'categories', selection: 'id' },
+  { table: 'products', selection: 'id, product_option_groups(id, product_options(id))' },
+  { table: 'delivery_zones', selection: 'id' },
+]
+
+const publicOrderDenialProbes = ['orders', 'order_items', 'order_item_options']
+
+const serverAdminProbes = [
+  { table: 'orders', selection: 'id, order_items(id, order_item_options(id))' },
+  { table: 'products', selection: 'id' },
 ]
 
 export default async function handler(request, response) {
