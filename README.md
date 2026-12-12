@@ -8,11 +8,11 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 
 **Revalidação técnica: 11/12/2026 (BRT).**
 
-- GitHub `main`: commit `2d47bb71d8dda90e666551fec74c0a6a27a206eb`.
-- PR #92 (Data API), #94 (reconciliação do migration ledger) e #95 (plano/auditoria) estão merged. PR #93 foi encerrada sem merge por estar supersedida pela #95.
+- GitHub `main`: commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
+- PRs #92, #94, #95 e #96 estão merged. PR #93 foi encerrada sem merge por estar supersedida pela #95.
 - Supabase `turquia-lanches`: `ACTIVE_HEALTHY`, PostgreSQL 17.12; oito tabelas com RLS. As oito migrations remotas agora correspondem aos oito arquivos em `supabase/migrations`. Branch Supabase `main`: `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY`.
 - Risco residual: default ACL de objetos futuros criados por `supabase_admin` continua amplo e requer correção administrativa própria. Não tentar contornar privilégios.
-- Vercel Production: deployment `READY` no commit `2d47bb7`. `/api/health` 200 (liveness); `/api/admin` sem token 401; `/api/orders` GET 405 (rota aceita POST).
+- Vercel Production: deployment `READY` no commit `24dc0f4`; `/api/ready` 200 em produção. `/api/health` 200 (liveness); `/api/admin` sem token 401; `/api/orders` GET 405 (rota aceita POST).
 - Variáveis necessárias de produção constam configuradas na Vercel; valores secretos não foram lidos.
 - PR #96 adiciona `/api/ready`. Preview READY no commit `8582134`; endpoint 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso backend administrativo. CI Quality #283 passou com `npm run check` e Playwright E2E. PR permanece aberta aguardando merge.
 - Runtime errors da Vercel: nenhum encontrado na janela consultada de 24h. CI do commit atual de `main`: Quality #280 concluído com sucesso, incluindo `npm run check` e Playwright E2E.
