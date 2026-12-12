@@ -37,7 +37,7 @@ export default function CartPage() {
       ) : (
         <div className="mt-10 grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2">
-            {status === 'error' && (
+            {status === 'unavailable' && (
               <UnavailableNotice
                 className="mb-4"
                 title="Preço indisponível"

@@ -52,7 +52,7 @@ O documento operacional canônico é [Plano de execução e recuperação (11/12
 ## O que já existe no código
 
 - Aplicação React/Vite e rotas institucionais, catálogo, sacola, checkout e administração.
-- Leitura do catálogo Supabase com contingência local provisória.
+- Leitura do catálogo Supabase como única fonte de produtos e preços; falha/timeout não publica produtos ou preços locais. Imagens locais podem complementar a apresentação.
 - Bloqueio do checkout quando os preços remotos não estão confirmados.
 - Endpoint server-side de pedidos e RPC transacional.
 - Idempotência e snapshots de itens/opcionais.

@@ -7,7 +7,7 @@ import ProductCard from '../product/ProductCard'
 import { useCatalog } from '../../hooks/useCatalog'
 
 function MenuSection({ items = null }) {
-  const { categories, products, loading, error, status, provisional } = useCatalog()
+  const { categories, products, loading, status } = useCatalog()
   const [activeCategory, setActiveCategory] = useState('todos')
   const usingOverride = Array.isArray(items)
   const displayItems = usingOverride ? items : products
@@ -24,7 +24,7 @@ function MenuSection({ items = null }) {
   let notice = null
   if (!usingOverride && loading) {
     notice = { title: 'Carregando cardápio', description: 'Buscando categorias e produtos.' }
-  } else if (!usingOverride && status === 'error') {
+  } else if (!usingOverride && status === 'unavailable') {
     notice = {
       title: 'Cardápio indisponível',
       description: 'Não foi possível montar a vitrine agora.',
@@ -45,18 +45,12 @@ function MenuSection({ items = null }) {
           description="Conheça os produtos do nosso cardápio e encontre o seu favorito."
         />
 
-        {!usingOverride && provisional && !notice && (
-          <p className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            Preços de referência (R$ 29,90). Ainda não são os valores finais da loja.
-          </p>
-        )}
-
         {notice ? (
           <Reveal className="mt-12">
             <UnavailableNotice
               className="rounded-sm border-[#e8e0d4] bg-white px-6 py-10"
               title={notice.title}
-              description={error && status === 'error' ? notice.description : notice.description}
+              description={notice.description}
             />
           </Reveal>
         ) : (

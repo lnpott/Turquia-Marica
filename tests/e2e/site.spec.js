@@ -172,13 +172,22 @@ test('Footer encerra a Home sem navegação redundante e não fica coberto no mo
   }
 })
 
-test('cardápio público identifica claramente os preços locais de referência', async ({ page }) => {
+test('cardápio público nunca usa preços locais como contingência', async ({ page }) => {
   await page.goto('/#cardapio')
   const section = page.locator('#cardapio')
-  await expect(section.getByText(/Preços de referência \(R\$ 29,90\)/)).toBeVisible()
-  await expect(section.locator('article')).toHaveCount(9)
-  await expect(section.locator('article').getByText('R$ 29,90')).toHaveCount(9)
-  await expect(section.locator('a[href*="ifood"]')).toHaveCount(0)
+  await expect.poll(async () => {
+    const unavailable = await section.getByText('Cardápio indisponível').count()
+    const products = await section.getByRole('article').count()
+    return unavailable > 0 || products > 0
+  }).toBe(true)
+
+  const unavailable = await section.getByText('Cardápio indisponível').count()
+  if (unavailable > 0) {
+    await expect(section.getByRole('article')).toHaveCount(0)
+  } else {
+    await expect(section.getByRole('article').first()).toBeVisible()
+  }
+  await expect(section.getByText('Preços de referência (R$ 29,90)')).toHaveCount(0)
 })
 
 test('Localização aparece uma vez, com mapa vetorial, CTA único e dados oficiais', async ({ page }) => {

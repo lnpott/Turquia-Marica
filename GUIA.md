@@ -83,8 +83,10 @@ Essas rotas existem. Isso não significa catálogo oficial nem pedido aceito pel
 ### Cardápio
 
 - `useCatalog` consulta categorias, produtos e zonas no Supabase; produtos remotos podem usar imagem local pelo mesmo ID quando `image_url` estiver vazio.
-- Se a consulta falha, expira ou retorna zero produtos, a vitrine usa `src/data/menu.js` como contingência com `priceProvisional: true` e preço provisório de R$ 29,90. Esse preço não é comercial nem deve autorizar checkout.
-- A migration e o script de aplicação remota ainda contêm upsert que atualiza `price_cents` com `EXCLUDED.price_cents`; não reaplicar seed antes de corrigir e testar a preservação de preços administrativos.
+- Supabase é a única fonte de produtos e preços. `src/data/menu.js` fornece somente imagens e metadados visuais de apoio; falha, timeout ou catálogo vazio não exibem produtos nem preços fictícios.
+- O catálogo é atualizado a cada 15 segundos enquanto a aba está visível, ao recuperar foco/visibilidade e imediatamente após uma alteração de preço no painel.
+- O estado `unavailable` mantém o checkout bloqueado; sacola e checkout continuam recalculando pelo catálogo remoto atual.
+- O painel mantém um único `price_cents` por produto. O PATCH autenticado devolve o registro atualizado, atualiza a lista administrativa e dispara a atualização da vitrine aberta.
 
 ### Sacola e checkout (código presente, aceite aberto)
 

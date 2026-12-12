@@ -99,10 +99,23 @@ export default function AdminPage() {
         sessionStorage.removeItem('turquia_admin_token')
         throw new Error('Sessão expirada')
       }
-      if (!res.ok) throw new Error('Falha ao atualizar preço')
+      const json = await res.json().catch(() => ({}))
+      if (!res.ok || !json.success || !json.product) {
+        throw new Error(json.error || 'Falha ao atualizar preço')
+      }
+
+      setData((current) => ({
+        ...current,
+        products: current.products.map((product) =>
+          product.id === json.product.id ? json.product : product,
+        ),
+      }))
       setEditingPriceId(null)
       setNewPriceReais('')
-      loadAdminData()
+
+      // A vitrine escuta este evento e também faz atualização periódica.
+      window.dispatchEvent(new Event('turquia:catalog-updated'))
+
     } catch (err) {
       alert(err.message)
     }

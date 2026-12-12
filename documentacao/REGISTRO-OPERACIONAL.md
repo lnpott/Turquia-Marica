@@ -284,3 +284,57 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Checkout continua bloqueado deliberadamente por ambos os kill switches false e pelas permissões do Supabase. Não reativar sem aprovação comercial explícita, dados oficiais e migration revisada.
 - Supabase: 10/10 migrations locais/remotas alinhadas; service_role sem EXECUTE da RPC e sem INSERT direto em tabelas de pedidos, com SELECT/UPDATE administrativo preservados.
 - Nenhum pedido comercial criado; nenhum preço/dado comercial alterado; nenhum secret lido ou alterado; sem upgrade de plano.
+
+
+---
+
+## Sessão 12/12/2026 (BRT) — catálogo com preço único e sincronização
+
+### O que foi feito
+
+1. Criada branch `fix/catalog-sync-single-price-2026-12-12` a partir da `main`.
+2. Removido o fallback local de produtos/preço de R$ 29,90. Em falha/timeout, a vitrine não apresenta preço alternativo e o estado remoto fica indisponível.
+3. Implementada atualização compartilhada do catálogo a cada 15 segundos com aba visível, no retorno de foco/visibilidade e após evento disparado pelo painel.
+4. Painel passou a aplicar a resposta confirmada do PATCH à própria lista e notificar a vitrine aberta, sem novo deploy.
+5. Estados de indisponibilidade ajustados no cardápio e na sacola.
+6. Adicionado teste Vitest para ausência de fallback e atualização do preço remoto por evento.
+7. Supabase consultado em modo somente leitura: a publicação `supabase_realtime` não inclui `products` nem `categories`; optou-se por polling, sem alterar publicação ou schema.
+
+### O que não foi feito
+
+- [ ] Nenhum preço/produto/categoria/pedido alterado no banco.
+- [ ] Nenhuma migration aplicada.
+- [ ] Nenhum pedido de teste criado.
+- [ ] Nenhum segredo ou token lido/alterado.
+- [ ] Checkout continua desativado.
+- [ ] `npm run check` e E2E ainda aguardam execução/CI nesta branch.
+- [ ] Produção ainda não foi atualizada; aguarda CI, revisão e integração.
+
+### Critério para concluir
+
+CI verde, preview validado sem criar pedidos, PR integrada e deployment Production READY no commit integrado. Se o limite de builds Hobby impedir o deploy, registrar o bloqueio e não promover preview antigo.
+
+
+## Sessão 12/12/2026 — pesquisa de mercado e decisão de preço único
+
+### O que foi feito
+
+1. Auditoria do fluxo existente `/admin` → PATCH autenticado `/api/admin` → `products.price_cents`.
+2. Pesquisa exploratória de cardápios públicos de Maricá, registrada como contexto, sem transformar comparáveis em preços comerciais.
+3. Corrigida a referência da Cantina Burger: Bacon Supremo 170 g a R$ 49,90; R$ 57,85 refere-se ao burger Sertão, não ao mínimo da categoria.
+4. Alinhada a documentação à decisão explícita do responsável: um único preço vigente por produto; sem estados provisório/aprovado/pendente, sem múltiplos preços e sem histórico comercial novo.
+5. Preservado o contexto operacional canônico, com a decisão de preço único acrescentada ao final.
+
+### O que não foi feito
+
+- Nenhum preço, produto, pedido ou snapshot foi alterado no Supabase.
+- Nenhuma migration ou DDL foi criada/aplicada.
+- Nenhuma credencial foi lida ou alterada.
+- Nenhuma alteração de checkout; continua desativado.
+- Pesquisa de mercado não foi usada para precificar automaticamente nenhum produto.
+
+### Próximo passo
+
+Validar e integrar a PR #105, que trata da sincronização técnica do catálogo. A documentação de mercado permanece apenas como referência contextual.
+
+**Base auditada originalmente:** `main` em `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. **Estado atual:** decisões e estado técnico devem ser revalidados contra `main` antes de merge.

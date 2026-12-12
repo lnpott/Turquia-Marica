@@ -11,7 +11,6 @@ import Header from '../src/components/layout/Header'
 import Footer from '../src/components/layout/Footer'
 import Home from '../src/pages/Home'
 import { BUSINESS_INFO, BUSINESS_STATUS } from '../src/data/contact'
-import { products } from '../src/data/menu'
 import mapStyle from '../src/assets/map/liberty.json'
 
 const demoProduct = {
@@ -90,12 +89,11 @@ describe('dados comerciais e demonstrativos', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
-  it('exibe fallback local com aviso explícito quando o catálogo remoto falha', async () => {
-    expect(products).toHaveLength(9)
+  it('não publica produtos nem preços locais quando o catálogo remoto falha', async () => {
     render(<MenuSection />)
-    expect(await screen.findByText(/Preços de referência \(R\$ 29,90\)/)).toBeInTheDocument()
-    expect(screen.getAllByRole('article')).toHaveLength(9)
-    expect(screen.getAllByText('R$ 29,90')).toHaveLength(9)
+    expect(await screen.findByText('Cardápio indisponível')).toBeInTheDocument()
+    expect(screen.queryAllByRole('article')).toHaveLength(0)
+    expect(screen.queryByText('R$ 29,90')).not.toBeInTheDocument()
   })
 
   it('valida o layout preenchido apenas com fixture injetada', () => {

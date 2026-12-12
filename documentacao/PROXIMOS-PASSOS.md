@@ -19,6 +19,8 @@
 
 ## Execução imediata
 
+A implementação de catálogo com preço único está em andamento na branch `fix/catalog-sync-single-price-2026-12-12`. Não há migration ou alteração de dados pendente para esta etapa. A integração depende de CI e validação do Preview.
+
 1. P1 readiness concluída em Preview: `/api/ready` 200, catálogo público ok, pedidos bloqueados para anon e relações administrativas ok. CI Quality #283 success.
 2. Validar visualmente o catálogo remoto e o bloqueio do checkout em Preview, sem criar pedido real.
 3. Preparar testes isolados de RPC/idempotência em ambiente descartável, sem tocar em pedidos comerciais.
