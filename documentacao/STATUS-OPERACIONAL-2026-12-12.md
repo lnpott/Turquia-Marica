@@ -1,5 +1,55 @@
 # Consolidação operacional pós-Gemini — 12/12/2026
 
+
+## Auditoria técnica complementar — 12/12/2026 (BRT)
+
+> Esta auditoria complementa e prevalece sobre afirmações históricas abaixo quando houver divergência. Consultas ao Supabase e à Vercel foram somente leitura; nenhuma credencial foi descriptografada.
+
+### Supabase: estado efetivo
+- Projeto sxpsewnfgpkppqivzvcc: ACTIVE_HEALTHY.
+- Ledger remoto: 11 migrations, incluindo 20261212063819_enable_order_creation_rpc.
+- Contagens SQL: 18 produtos, 5 categorias, 3 zonas de entrega e 1 pedido histórico.
+- Todos os 18 produtos têm price_cents = 1412 (R$ 14,12). É dado de teste, não preço comercial aprovado.
+- As oito tabelas de negócio estão com RLS habilitado.
+- anon e authenticated não aparecem nos grants diretos das três tabelas de pedidos (orders, order_items, order_item_options).
+- service_role tem privilégios administrativos nessas tabelas, incluindo SELECT/UPDATE/DELETE/TRUNCATE, mas não INSERT direto. A criação é feita pela RPC.
+- public.create_order(jsonb) é SECURITY DEFINER, com search_path vazio. ACL efetiva: postgres e service_role têm EXECUTE; anon e authenticated não têm EXECUTE.
+- A migration 20261212063819_enable_order_creation_rpc reabilitou EXECUTE para service_role. Isso não é exposição pública, mas significa que a camada backend pode criar pedidos se seu gate server-side permitir.
+- Default ACL de objetos futuros criados por supabase_admin continua excessivamente permissivo: concede privilégios amplos a anon e authenticated para tabelas, sequences e funções no schema public. A sessão postgres não é membro de supabase_admin; não foi tentada elevação nem alteração.
+- Advisors: nenhum finding em Health; Security retornou somente INFO sobre RLS sem policy nas três tabelas de pedidos (compatível com o modelo backend-only atual); Performance retornou cinco índices não utilizados, também INFO. Não remover índices sem análise de carga e plano.
+
+### Vercel: ambientes e deployments
+- Projeto turquia-marica: Node.js 22.x.
+- Variáveis consultadas apenas por metadados, sem descriptografar valores.
+- Production: VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false; ambos documentados como gates do frontend e da API.
+- Preview: ambos estão configurados como true; também existem SUPABASE_SERVICE_ROLE_KEY, VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no escopo Preview. O destino do Supabase de Preview não foi validado pelo valor da URL nesta auditoria. Antes de criar pedidos de teste, confirmar que Preview aponta para banco isolado; se apontar para o projeto principal, pedidos de teste podem gravar dados na base real.
+- Production deployment dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a: READY, commit ca475dd9971b8e14cf24282cf503dab50b532082, região iad1, aliases de produção ativos.
+- Preview da PR #111 dpl_CMDBZLRAbAuv29SPe1WAFhsuX1vB: READY no commit 46348074bd8b9d7414439569fce6b436c1f0571e, região gru1. Check Vercel da PR #111: success. Este deployment é Preview, não Production.
+- O deployment anterior da PR #111 dpl_7DcYN5vPwo134q6riru6s8fboC1T foi CANCELED; não representa o estado final da PR.
+- O deployment Production ainda usa iad1; a região gru1 foi confirmada no Preview, não na Production.
+
+### GitHub / PR #111
+- PR #111 permanece aberta, mergeável e não integrada.
+- A revisão Codex identificou finding P2: TURQUIA_AI_CONTEXT.md mantinha checkpoint antigo e contradizia o estado de Production. Esta atualização sincroniza o handoff e resolve a divergência documental.
+- O commit da PR possui check Vercel success; a PR continua sendo somente documentação.
+- Nenhum teste de PATCH administrativo autenticado ou sincronização visual foi executado nesta auditoria.
+
+### Riscos e ações pendentes
+1. P1 — Isolamento de Preview: confirmar que VITE_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY de Preview apontam para projeto isolado antes de qualquer teste que crie pedidos. Até confirmar, não testar criação de pedido em Preview.
+2. P1 — Default ACL: corrigir default privileges de supabase_admin por via administrativa suportada, com migration/registro apropriado e validação posterior. Não tentar contornar membership.
+3. P2 — Menor privilégio: avaliar remoção de DELETE/TRUNCATE desnecessários para service_role nas tabelas de pedidos, após verificar dependências administrativas e planejar rollback.
+4. P2 — Admin: validar autenticação e PATCH controlado com credencial fornecida pelo responsável; confirmar persistência e atualização da vitrine. Não alterar preço comercial real.
+5. P2 — Produção Vercel: confirmar região gru1 em deployment Production futuro, quando permitido pela cota, sem forçar build ou upgrade.
+6. P3 — Loja: confirmar preços oficiais, opcionais, taxas, zonas, horários e aceite operacional.
+
+### Salvaguardas mantidas
+- Nenhum pedido foi criado; nenhuma tabela/dado foi alterado.
+- Nenhum preço ou produto foi alterado.
+- Nenhuma migration foi aplicada nesta auditoria.
+- Nenhuma variável foi descriptografada ou modificada.
+- Checkout Production permanece desativado.
+- Nenhum plano pago/recurso adicional foi contratado.
+
 ## Decisão consolidada de catálogo e preços
 
 - A fonte única e oficial do preço vigente é `public.products.price_cents` no Supabase.
