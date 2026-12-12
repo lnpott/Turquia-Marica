@@ -176,3 +176,26 @@ P3 pode avançar em paralelo como coleta de confirmação comercial, mas não au
 | P5 Lançamento | Bloqueado | Checklist assinado + piloto autorizado |
 
 **Estado desta atualização:** somente documentação foi planejada para ser alterada nesta branch. Nenhuma alteração no Supabase, Vercel, secrets, preços, pedidos ou aplicação está autorizada por este documento.
+
+
+---
+
+## 10. Atualização de execução P0 — 12/12/2026
+
+A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12-12.md](AUDITORIA-SUPABASE-P0-2026-12-12.md).
+
+**Concluído nesta sessão:**
+- Supabase confirmado como `ACTIVE_HEALTHY`; não foi necessária restauração.
+- Oito tabelas esperadas presentes, todas com RLS habilitado.
+- Contagens confirmadas: 5 categorias, 18 produtos, 3 zonas, 1 pedido, 1 item; tabelas de opcionais vazias.
+- Grants efetivos: clientes podem ler somente catálogo/zonas publicados; sem acesso direto às tabelas de pedidos; sem escrita pública no catálogo.
+- `create_order(jsonb)` só executável por `service_role`, SECURITY DEFINER com search_path vazio.
+- Advisors sem findings warning/critical.
+
+**Bloqueios P0 identificados:**
+1. Migration ledger remoto diverge dos nomes/timestamps/arquivos versionados. Há migrations remotas sem arquivo e arquivos locais ausentes do ledger. Não executar `db push`, `migration repair`, reset ou reaplicação.
+2. Default ACL de `supabase_admin` em `public` concede privilégios amplos a `anon` e `authenticated` para objetos futuros. A sessão atual `postgres` não é membro de `supabase_admin`; correção exige via administrativa autorizada.
+3. Branch Supabase listada como `main` retorna `MIGRATIONS_FAILED`, embora `preview_project_status` esteja `ACTIVE_HEALTHY`; causa ainda não identificada.
+4. Configuração efetiva de exposição Data API ainda precisa ser confirmada.
+
+**Estado:** P0 em andamento, não concluído. Nenhuma escrita foi feita no banco. A próxima ação é reconciliar a sequência de migrations e investigar a branch, preservando o ledger e os dados.
