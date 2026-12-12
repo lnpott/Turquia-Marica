@@ -1,6 +1,12 @@
 import { formatCents } from '../lib/money'
 
-const STORE_WHATSAPP_PHONE = '5521964699374'
+const DEFAULT_WHATSAPP_PHONE = '5521964699374'
+
+function getStoreWhatsAppPhone() {
+  const envPhone = typeof import.meta !== 'undefined' ? import.meta.env?.VITE_WHATSAPP_PHONE : ''
+  const digits = String(envPhone || '').replace(/\D/g, '')
+  return digits.length >= 10 ? digits : DEFAULT_WHATSAPP_PHONE
+}
 
 const PAYMENT_LABELS = {
   card_delivery: 'Cartão (maquininha na entrega)',
@@ -73,5 +79,5 @@ export function buildOrderWhatsAppUrl({
     .filter((line) => line != null && line !== '')
     .join('\n')
 
-  return `https://wa.me/${STORE_WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`
+  return `https://wa.me/${getStoreWhatsAppPhone()}?text=${encodeURIComponent(message)}`
 }
