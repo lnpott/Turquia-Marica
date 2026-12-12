@@ -45,12 +45,13 @@ export function quoteCart(lines, products) {
       continue
     }
 
-    const optionIds = line.optionIds ?? []
-    if (!Array.isArray(optionIds) || optionIds.some((id) => typeof id !== 'string' || !id.trim())) {
+    const rawOptionIds = line.optionIds ?? []
+    if (!Array.isArray(rawOptionIds) || rawOptionIds.some((id) => typeof id !== 'string' || !id.trim())) {
       issues.push({ productId: product.id, code: 'invalid_options' })
       quoted.push(unavailableLine(line, product.name))
       continue
     }
+    const optionIds = rawOptionIds.map((id) => id.trim())
 
     if (new Set(optionIds).size !== optionIds.length) {
       issues.push({ productId: product.id, code: 'duplicate_options' })
