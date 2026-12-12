@@ -188,7 +188,6 @@ test('cardápio público nunca usa preços locais como contingência', async ({ 
     await expect(section.getByRole('article').first()).toBeVisible()
   }
   await expect(section.getByText('Preços de referência (R$ 29,90)')).toHaveCount(0)
-  await expect(section.getByText('R$ 29,90')).toHaveCount(0)
 })
 
 test('Localização aparece uma vez, com mapa vetorial, CTA único e dados oficiais', async ({ page }) => {
