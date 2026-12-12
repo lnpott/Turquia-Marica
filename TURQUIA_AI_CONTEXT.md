@@ -24,7 +24,7 @@ Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navega
 | Homepage | HTTP 200 | Smoke básico aprovado |
 | `/api/health` | HTTP 200 | Liveness apenas, não readiness do banco |
 | `/api/admin` sem token | HTTP 401 | Proteção básica observada |
-| Supabase principal | `INACTIVE` | **Bloqueio P0** |
+| Supabase principal | `ACTIVE_HEALTHY` em 12/12; P0 ainda em andamento | **Migrations divergentes e default ACL pendente** |
 | PR #92 | Aberta, mergeable, dois findings não resolvidos | Não mesclar como está |
 
 A consulta ao Supabase retornou INACTIVE e impediu revalidar tabelas/migrations nessa sessão. As evidências de banco datadas de 06/12 são históricas, não devem ser apresentadas como estado remoto atual até nova consulta.
@@ -46,7 +46,7 @@ Implementação no código não equivale a integração atual validada enquanto 
 
 Leia e siga [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md). Ordem:
 
-1. **P0:** reativar o projeto Supabase existente e executar auditoria read-only de schema, migrations, RLS, policies, grants, funções, triggers, sequences e advisors.
+1. **P0:** concluir a reconciliação do ledger remoto com os arquivos GitHub, diagnosticar `MIGRATIONS_FAILED` na branch listada e tratar o default ACL de `supabase_admin` por via administrativa autorizada. Auditoria read-only inicial feita em 12/12.
 2. **P1:** corrigir PR #92. A allowlist deve considerar as oito tabelas usadas pela aplicação; expor apenas `create_order(jsonb)`, não `handle_updated_at()`. Manter auto-exposure OFF e negar acesso direto público às três tabelas de pedidos. Resolver/documentar separadamente o default ACL de `supabase_admin`.
 3. **P2:** testar catálogo, preços, checkout, opções, RPC, snapshots, idempotência e admin. Criar readiness check real separado do health de liveness.
 4. **P3:** confirmar dados comerciais e operacionais com a loja.
