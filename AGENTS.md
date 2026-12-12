@@ -600,3 +600,14 @@ Antes de encerrar, confirme:
 ## Regra de ouro
 
 **Investigue a realidade → delimite o escopo → faça a menor alteração correta → valide de verdade → documente o que aconteceu → reporte somente fatos comprovados → pare.**
+
+
+---
+
+# 23. Fonte operacional canônica — Turquia Lanches
+
+Para o projeto Turquia Lanches, antes de qualquer execução, leia `documentacao/PLANO-EXECUCAO-2026-12-11.md` e `TURQUIA_AI_CONTEXT.md`. O plano P0–P5 é a fonte de prioridade operacional vigente; registros antigos não devem ser tratados como estado atual.
+
+Estado de referência em 11/12/2026: GitHub main auditada em `164f671`; Vercel Production READY; `/api/health` é somente liveness; Supabase retornou INACTIVE; PR #92 permanece aberta com dois findings. A primeira etapa é reativar e auditar o Supabase sem reset ou escrita.
+
+Diferencie sempre código implementado, configuração remota aplicada, teste integrado aprovado e aceite comercial da loja. Não marque lançamento pronto com base somente em build, deployment READY ou HTTP 200 de liveness.
