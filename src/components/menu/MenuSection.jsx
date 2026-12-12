@@ -24,7 +24,7 @@ function MenuSection({ items = null }) {
   let notice = null
   if (!usingOverride && loading) {
     notice = { title: 'Carregando cardápio', description: 'Buscando categorias e produtos.' }
-  } else if (!usingOverride && status === 'error') {
+  } else if (!usingOverride && status === 'unavailable') {
     notice = {
       title: 'Cardápio indisponível',
       description: 'Não foi possível montar a vitrine agora.',
@@ -44,12 +44,6 @@ function MenuSection({ items = null }) {
           title={<>O produto é o <span className="text-primary">protagonista.</span></>}
           description="Conheça os produtos do nosso cardápio e encontre o seu favorito."
         />
-
-        {!usingOverride && provisional && !notice && (
-          <p className="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            Preços de referência (R$ 29,90). Ainda não são os valores finais da loja.
-          </p>
-        )}
 
         {notice ? (
           <Reveal className="mt-12">
