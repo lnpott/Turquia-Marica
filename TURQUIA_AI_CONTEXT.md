@@ -178,3 +178,6 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - Não há deployment Vercel para o commit 4d9f058. Production continua no commit 1c65b3947c835adc5d97bd6048d0431940272885. O smoke atual (homepage/health/ready 200, admin sem token 401, orders GET 405) refere-se à versão antiga publicada.
 - O Preview dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY é do commit 898cfd7 e difere do merge PR #98 em 11 arquivos; não promover. A cota Hobby bloqueia novos builds. Não fazer upgrade.
 - Checkout deve permanecer desativado até confirmação comercial explícita e migration de reativação revisada.
+
+
+- Atualização CI main pós-merge PR #99: Quality #293 success; npm run check e Playwright E2E concluídos com sucesso.
