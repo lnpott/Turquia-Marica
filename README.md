@@ -14,7 +14,7 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 - Risco residual: default ACL de objetos futuros criados por `supabase_admin` continua amplo e requer correção administrativa própria. Não tentar contornar privilégios.
 - Vercel Production: deployment `READY` no commit `2d47bb7`. `/api/health` 200 (liveness); `/api/admin` sem token 401; `/api/orders` GET 405 (rota aceita POST).
 - Variáveis necessárias de produção constam configuradas na Vercel; valores secretos não foram lidos.
-- A branch `fix/supabase-readiness-check-2026-12-11` adiciona `/api/ready`, uma verificação read-only do acesso público ao catálogo e do acesso backend às relações administrativas. CI/Preview ainda precisam validar essa mudança antes do merge.
+- PR #96 adiciona `/api/ready`. Preview READY no commit `8582134`; endpoint 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso backend administrativo. CI Quality #283 passou com `npm run check` e Playwright E2E. PR permanece aberta aguardando merge.
 - Runtime errors da Vercel: nenhum encontrado na janela consultada de 24h. CI do commit atual de `main`: Quality #280 concluído com sucesso, incluindo `npm run check` e Playwright E2E.
 - Lançamento comercial continua bloqueado: preços do banco são dados de teste (R$ 14,12), não há grupos/opções cadastrados e falta aceite da loja.
 
