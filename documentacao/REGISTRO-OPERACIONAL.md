@@ -4,6 +4,15 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 12/12/2026 (BRT) — Liberação de testes em Preview + validação de build
+
+### O que foi feito
+1. Configuradas `VITE_CHECKOUT_ENABLED=true` e `CHECKOUT_ENABLED=true` no ambiente **Preview** da Vercel (Production permanece `false`).
+2. Executado `npm run lint` (0 erros) e `npm run build` (`vite build && npm run audit:demo-leak` — build limpo sem artefatos de demo).
+3. Fluxo pronto para teste ponta a ponta em Preview (com preços de teste e WhatsApp `5521990823834`), mantendo Production protegido.
+
+---
+
 ## Sessão 12/12/2026 (BRT) — Parametrização WhatsApp + reativação da RPC `create_order`
 
 ### O que foi feito
