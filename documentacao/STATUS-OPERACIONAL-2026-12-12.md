@@ -113,3 +113,8 @@
 - Não habilitar checkout, RPC de criação de pedido ou INSERT direto em pedidos sem revisão de segurança, testes e aceite comercial.
 - Não criar recursos pagos nem fazer upgrade de plano.
 - Não declarar painel autenticado, PATCH, persistência ou sincronização visual como validados sem evidência funcional.
+
+### Limite da validação HTTP nesta sessão
+- O conector Vercel confirmou metadados de deployments e regiões, mas não oferece uma ação HTTP genérica para executar smoke requests.
+- Tentativas de abrir os endpoints públicos pelo leitor web não conseguiram acessar o host. Portanto, não declarar /, /api/health ou /api/ready como testados nesta sessão. Os códigos HTTP registrados em seções históricas pertencem às respectivas datas/deployments anteriores.
+- A PR #111, commit 8cc324f, está com check Vercel SUCCESS e deployment Preview READY em gru1. Isso valida build/deployment da branch documental, não endpoints de produção nem integração funcional.
