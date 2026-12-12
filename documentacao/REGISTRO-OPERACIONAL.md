@@ -459,3 +459,19 @@ Consolidação de decisões e estado observado em `documentacao/STATUS-OPERACION
 4. Verificar Node 22 e região `gru1` em deployment posterior, respeitando a cota Hobby.
 5. Manter checkout bloqueado até aceite e validação integrada.
 
+
+ 
+## Auditoria complementar Supabase + Vercel + PR #111 — 12/12/2026 (BRT)
+
+- PR #111 aberta e mergeável. Revisão Codex apontou finding P2 porque TURQUIA_AI_CONTEXT.md estava desatualizado; handoff foi sincronizado nesta branch.
+- PR #111 check Vercel success. Preview final dpl_CMDBZLRAbAuv29SPe1WAFhsuX1vB READY no commit 4634807, região gru1. Um deployment anterior da mesma branch foi cancelado.
+- Production continua no deployment dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a, commit ca475dd, região iad1. Node.js 22.x configurado no projeto.
+- Supabase ACTIVE_HEALTHY; 11 migrations; 18 produtos, 5 categorias, 3 zonas e 1 pedido histórico. Todos os produtos têm price_cents=1412 (dado de teste).
+- Migration 20261212063819_enable_order_creation_rpc reabilitou EXECUTE da RPC create_order(jsonb) para service_role. ACL SQL confirmou anon/authenticated sem EXECUTE; função SECURITY DEFINER com search_path vazio.
+- Grants diretos: anon/authenticated sem grants nas tabelas de pedidos; service_role possui SELECT/UPDATE/DELETE/TRUNCATE, mas não INSERT direto. A criação via RPC pode ocorrer se o gate backend estiver habilitado.
+- Vercel Production mantém os dois gates de checkout false. Preview tem os dois gates true e variáveis de conexão Supabase/service role. O destino do banco de Preview não foi validado; não criar pedidos de teste até confirmar isolamento.
+- Default ACL de supabase_admin continua concedendo privilégios amplos para objetos futuros a anon/authenticated; sessão postgres sem membership administrativo.
+- Advisors: Health sem findings; Security somente INFO de RLS sem policy em orders/order_items/order_item_options; Performance cinco índices sem uso (INFO). Nenhuma migration ou privilégio foi alterado.
+- Nenhum pedido, preço, produto, migration ou secret foi alterado; variáveis consultadas sem descriptografar.
+
+Próximas ações: (1) confirmar isolamento Supabase Preview; (2) corrigir default ACL por via suportada; (3) avaliar remoção de DELETE/TRUNCATE da service_role; (4) testar admin/PATCH com autorização; (5) validar região gru1 em Production quando permitido.
