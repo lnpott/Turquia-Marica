@@ -1,7 +1,7 @@
 # Validação de estado e readiness — Turquia Lanches
 
 **Data:** 11/12/2026 (BRT)  
-**GitHub main:** `2d47bb71d8dda90e666551fec74c0a6a27a206eb`  
+**GitHub main:** `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`  
 **Vercel:** `turquia-marica` / `prj_7POeJLsuXiscd9oFqOGwLsQnjogZ`  
 **Supabase:** `turquia-lanches` / `sxpsewnfgpkppqivzvcc`
 
@@ -12,12 +12,13 @@
 | PR #92 | Merged, commit `ce846fc` |
 | PR #94 | Merged, commit `dbd72e4` |
 | PR #95 | Merged, commit `2d47bb7` |
+| PR #96 | Merged, commit `24dc0f4` |
 | PR #93 | Fechada sem merge, supersedida pela #95 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
 | Tabelas | 8/8 presentes, RLS habilitado |
 | Migration ledger | 8/8 versões remotas correspondem ao diretório local |
 | Branch Supabase `main` | `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY` |
-| Vercel Production | `READY` no commit `2d47bb7` |
+| Vercel Production | `READY` no commit `24dc0f4` |
 | CI Quality #280 | Success, incluindo `npm run check` e Playwright E2E |
 | Runtime errors Vercel | Nenhum cluster retornado na janela de 24h |
 
@@ -45,7 +46,7 @@
 
 As variáveis essenciais `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` constam configuradas para Production. Os valores não foram descriptografados, lidos ou exibidos.
 
-O deployment de produção `dpl_AVfh1ECGCZHLxteJzD9xC3ii2Ff2` está `READY`, associado ao commit `2d47bb7`.
+O deployment de produção `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` está `READY`, associado ao commit `24dc0f4`.
 
 ## 5. Alteração preparada nesta branch
 
@@ -58,7 +59,7 @@ Foi adicionado `GET /api/ready`, um probe read-only que:
 
 Testes unitários adicionados cobrem sucesso, variáveis ausentes, falha no escopo público, falha no escopo backend, acesso público indevido a pedidos e método HTTP inválido.
 
-**Estado da alteração:** Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ` READY no commit `8582134`; `GET /api/ready` 200. CI Quality #283 concluído com sucesso, incluindo `npm run check` e Playwright E2E. PR #96 segue aberta para revisão/merge.
+**Estado da alteração:** Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ` READY no commit `8582134`; `GET /api/ready` 200. CI Quality #283 concluído com sucesso, incluindo `npm run check` e Playwright E2E. PR #96 merged; Production deployment READY e readiness 200 confirmada.
 
 ## 6. Bloqueios comerciais
 
@@ -82,3 +83,13 @@ Testes unitários adicionados cobrem sucesso, variáveis ausentes, falha no esco
 3. Teste visual do catálogo remoto e bloqueio de checkout em Preview.
 4. Testes controlados de RPC/idempotência sem pedidos reais.
 5. Aceite comercial da loja.
+
+
+## 9. Pós-merge em produção
+
+- PR #96 merged por squash no commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
+- Vercel Production deployment `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` READY.
+- `GET /api/ready` produção HTTP 200: catálogo público ok, pedidos bloqueados para anon, acesso administrativo backend ok.
+- Smoke: homepage 200, health 200, admin sem token 401, orders GET 405.
+- CI Quality #284 success: `npm run check` e 44 testes Playwright E2E passaram.
+- CI push main #285 estava em execução no momento da atualização.

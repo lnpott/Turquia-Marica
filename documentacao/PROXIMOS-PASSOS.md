@@ -6,14 +6,14 @@
 
 | Área | Estado |
 |---|---|
-| GitHub main | `2d47bb71d8dda90e666551fec74c0a6a27a206eb` |
-| PR #92, #94, #95 | Merged |
+| GitHub main | `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f` |
+| PR #92, #94, #95, #96 | Merged |
 | PR #93 | Fechada sem merge, supersedida pela #95 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 |
 | Migrations | 8/8 versões remotas correspondem aos arquivos locais |
 | Tabelas | 8/8 presentes, RLS habilitado |
 | Branch Supabase main | `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY` |
-| Vercel Production | `READY`, commit `2d47bb7` |
+| Vercel Production | `READY`, commit `24dc0f4`; `/api/ready` 200 |
 | CI Quality #280 | Success, incluindo check e Playwright E2E |
 | Runtime errors Vercel | Nenhum cluster retornado na janela de 24h |
 
@@ -42,3 +42,11 @@
 - Registro de execução: `documentacao/REGISTRO-OPERACIONAL.md`
 
 Meta de custo adicional permanece R$ 0 / US$ 0. Não criar projetos/branches pagos, não alterar dados de produção e não executar reset, repair ou db push sem plano específico e autorização.
+
+
+## Pós-merge PR #96 — produção
+
+- PR #96 merged no commit `24dc0f4`.
+- Deployment Production READY; `/api/ready` 200 com catálogo público ok, pedidos bloqueados para anon e admin backend ok.
+- Smoke produção: homepage 200, health 200, admin 401 sem token e orders GET 405.
+- CI da PR #96 Quality #284 passou com 44 testes E2E; CI push main #285 estava em andamento.
