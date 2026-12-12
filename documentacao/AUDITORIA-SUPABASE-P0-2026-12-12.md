@@ -140,3 +140,10 @@ Nenhuma. Esta auditoria executou apenas leituras:
 - consultas SELECT em catálogos do PostgreSQL, grants, policies, funções, default ACL e contagens.
 
 Nenhuma migration, SQL de escrita, seed, pedido de teste ou alteração de configuração foi executada.
+
+
+## 10. Logs consultados
+
+Foi feita consulta read-only aos logs PostgreSQL das últimas 24 horas. Não foi encontrado evento de erro de execução de migration nesse intervalo. Foram observadas duas mensagens do `postgres_exporter` informando ausência da relação `realtime.subscription`; não há evidência suficiente para associá-las ao estado `MIGRATIONS_FAILED` da branch ou ao funcionamento do catálogo/pedidos.
+
+A consulta de logs não substitui o diagnóstico da branch. O status `MIGRATIONS_FAILED` permanece pendente até identificar sua origem no painel/serviço de branches.
