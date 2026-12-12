@@ -118,7 +118,9 @@ export default function CartPage() {
 
             {blocked ? (
               <p className="mt-6 text-sm text-on-surface-variant">
-                Tire os itens indisponíveis ou espere o catálogo antes de seguir.
+                {status !== 'ready'
+                  ? 'Aguarde a confirmação do catálogo remoto antes de continuar.'
+                  : 'Revise a sacola: um produto, quantidade ou seleção de opcionais não corresponde às regras atuais. Remova o item e adicione-o novamente pelo cardápio.'}
               </p>
             ) : (
               <Link
