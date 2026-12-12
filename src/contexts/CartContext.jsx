@@ -20,12 +20,13 @@ function normalizeLine(raw) {
   }
 
   if (optionIds.some((id) => typeof id !== 'string' || !id.trim())) return null
-  if (new Set(optionIds).size !== optionIds.length) return null
+  const normalizedOptionIds = optionIds.map((id) => id.trim())
+  if (new Set(normalizedOptionIds).size !== normalizedOptionIds.length) return null
 
   return {
     productId: raw.productId.trim(),
     quantity,
-    optionIds: optionIds.map((id) => id.trim()),
+    optionIds: normalizedOptionIds,
   }
 }
 
