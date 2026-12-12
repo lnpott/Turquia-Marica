@@ -6,7 +6,7 @@
 
 | Área | Estado |
 |---|---|
-| GitHub main | `385cd7695b721e8272b73719a65c45f1157aa9c5` (PR #106) |
+| GitHub main | `5bc841f2b0227e3ca8cfae0fb9bd26c10e5db51b` (CI Quality #48938828755 `success`) |
 | PR #105 e #106 | Merged; Quality #332 e #334 success |
 | PR #104 | Fechada como supersedida; conteúdo incorporado à #105 |
 | Supabase | Read-only: 18 produtos, 0 preços nulos, 5 categorias; sem escrita nesta sessão |

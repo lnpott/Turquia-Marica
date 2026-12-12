@@ -1,15 +1,15 @@
 # Checklist de lançamento — Turquia Lanches
 
-> Atualizado em 11/12/2026 (BRT). Marcar somente com evidência. Assinatura da loja é obrigatória para aceite comercial.
+> Atualizado em 12/12/2026 (BRT). Marcar somente com evidência. Assinatura da loja é obrigatória para aceite comercial.
 
 ## Infraestrutura e segurança
 
 - [x] Supabase principal `ACTIVE_HEALTHY`, PostgreSQL 17.12
 - [x] Oito tabelas esperadas presentes e RLS habilitado nas oito
-- [x] Migration ledger remoto alinhado aos oito arquivos em `supabase/migrations`
-- [x] `create_order(jsonb)` com EXECUTE apenas para `service_role`
+- [x] Migration ledger remoto alinhado aos dez arquivos em `supabase/migrations`
+- [x] `create_order(jsonb)` e `INSERT` direto em pedidos bloqueados por kill switch (`20261212025015` / `20261212025308`) até aprovação comercial
 - [x] Tabelas de pedidos sem grants/policies diretos para `anon`/`authenticated`
-- [x] Vercel Production deployment `READY` no commit `2d47bb7`
+- [x] Vercel Production deployment `READY` (`dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq`, commit `6a3ebee`; atualização para `main` atual aguarda cota Hobby)
 - [x] Variáveis essenciais de produção constam configuradas (valores não lidos)
 - [ ] Corrigir default ACL interno de `supabase_admin` por via administrativa suportada
 - [x] Validar `GET /api/ready` 200 em Preview

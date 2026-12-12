@@ -4,6 +4,20 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 12/12/2026 (BRT) — Auditoria e reestruturação do plano de execução
+
+### O que foi feito
+1. Auditado estado real: `main` em `5bc841f` (CI `Quality` #48938828755 `success`), PR #108 aberta e preservada, Production Vercel em `dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq` (`6a3ebee`), bloqueio de cota `api-deployments-free-per-day`, Supabase `ACTIVE_HEALTHY` com 10 migrations alinhadas.
+2. Resolvidas contradições em `PLANO-EXECUCAO-2026-12-11.md`, `CHECKLIST-LANCAMENTO.md` e `PROXIMOS-PASSOS.md` (especialmente kill switch de `create_order(jsonb)`, 10 migrations e SHA real de Production vs `main`).
+3. Adicionada matriz de execução rastreável (P0–P5), critérios de testes obrigatórios e seção de segurança/observabilidade/recuperação em `PLANO-EXECUCAO-2026-12-11.md`.
+
+### O que não foi feito
+- [ ] Alteração de código-fonte, migrations, preços, pedidos ou segredos
+- [ ] Novo deploy na Vercel (bloqueado por cota 24h)
+- [ ] Fechamento ou sobrescrita da PR #108
+
+---
+
 ## Sessão 05/12/2026 (BRT) — Fase B parcial (REST) + script SQL
 
 ### O que foi feito
