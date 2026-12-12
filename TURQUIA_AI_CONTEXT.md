@@ -232,3 +232,13 @@ A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d04
 - PATCH administrativo autenticado com token válido ainda não testado. Nenhum token foi lido ou exposto.
 - Próximo gate obrigatório: integrar o registro operacional pré-deploy à main; depois revalidar cota, publicar o SHA atual quando permitido e executar smoke read-only. Não contornar limite, não promover Preview de SHA diferente, não criar pedidos e não ativar checkout.
 - Regra permanente: atualizar `documentacao/REGISTRO-OPERACIONAL.md` em cada sessão, antes de avançar para nova fase, registrando ações, não-ações, evidências e bloqueios.
+
+
+## Deploy pós-PR #107 — 12/12/2026
+
+- PR #107 merged; commit atual integrado: `f63a711b1b0320b028496798edb041875727fe04`.
+- Quality #336 passou. Quality #337 push/main ainda estava em execução na última consulta; confirmar antes de considerar a validação final.
+- Deploy Production do SHA acima foi tentado e recusado pela Vercel com HTTP 402, `api-deployments-free-per-day`, limite diário acima de 100, retryAfter 86400s.
+- Fallback Vercel CLI 69.1.0 foi tentado em sandbox com clone do SHA exato, mas o token disponível não é válido. Não houve exposição/solicitação de token; sandbox foi parado.
+- Production permanece no SHA anterior `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`; o commit novo não está publicado. Sem smoke test da versão nova.
+- Próximos gates: confirmar Quality #337; aguardar 24h da cota; reautorizar Vercel em ambiente seguro; publicar SHA atual; executar smoke read-only. Não alterar Supabase/dados comerciais, não criar pedidos e manter checkout desativado.
