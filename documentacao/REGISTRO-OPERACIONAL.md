@@ -364,3 +364,37 @@ Validar e integrar a PR #105, que trata da sincronização técnica do catálogo
 ### Próximo passo
 
 Aguardar a liberação da cota Vercel, publicar o commit `7a8e96f` e validar homepage, `/api/health`, `/api/ready`, catálogo remoto e painel com token válido, sem criar pedido real.
+
+
+---
+
+## Sessão 12/12/2026 (BRT) — registro obrigatório antes da publicação pós-PR #105/#106
+
+### O que foi confirmado
+
+1. PR #105 merged por squash: `7a8e96f2cf00cc587e064f09d9214d934deb5f02`.
+2. PR #106 merged por squash: `385cd7695b721e8272b73719a65c45f1157aa9c5`; este SHA foi confirmado como o `main` atual.
+3. PR #104 encerrada como supersedida; seu conteúdo documental corrigido foi incorporado à #105.
+4. CI Quality #332 e #334: success, com `npm run check` e Playwright E2E.
+5. Supabase consultado em modo somente leitura: 18 produtos, 0 preços nulos e 5 categorias.
+6. Vercel Production ainda observada no commit `6a3ebeeed90d4f0363cbdbff66feccaf40e9b0f7`. A criação do deployment novo foi bloqueada pelo limite diário de deployments do plano Hobby.
+
+### O que não foi feito
+
+- Nenhuma publicação/novo deployment de Production do commit `385cd7695b721e8272b73719a65c45f1157aa9c5`.
+- Nenhum smoke test da versão nova em Production.
+- Nenhum teste real do PATCH administrativo com token válido; não declarar o fluxo autenticado comprovado.
+- Nenhuma escrita no Supabase, migration, alteração de produto/preço/categoria/pedido ou snapshot.
+- Nenhuma credencial/token foi lido, alterado ou exposto.
+- Nenhum pedido foi criado; checkout permanece desativado.
+
+### Gate obrigatório antes de qualquer deploy
+
+1. Este registro documental deve ser integrado à `main` antes de iniciar publicação ou smoke test de Production.
+2. Depois da integração, reconsultar a cota/estado Vercel; não contornar limite Hobby, não fazer upgrade e não promover Preview de SHA diferente.
+3. Quando a cota permitir, publicar exatamente a `main` atual e confirmar deployment `READY` no SHA esperado.
+4. Só então executar smoke read-only: homepage, `/api/health`, `/api/ready`, catálogo remoto e `/admin` sem autenticação (esperado 401).
+5. A validação do PATCH autenticado depende de token válido fornecido/autorizedo pelo responsável; nunca registrar ou exibir o token. Não alterar preço real sem autorização explícita.
+6. Não criar pedido de teste ou real. Não ativar checkout.
+
+**Regra permanente reforçada:** registrar em documentação versionada o que foi feito, o que não foi feito, evidências, bloqueios e próximo gate antes de avançar para a etapa seguinte. Nenhuma fase será declarada concluída sem evidência.
