@@ -11,7 +11,8 @@ export default function CartPage() {
   const { items, updateQuantity, removeItem, clearCart } = useCart()
   const { products, loading, status } = useCatalog()
   const quote = quoteCart(items, products)
-  const blocked = status !== 'ready' || quote.issues.length > 0
+  const checkoutEnabled = import.meta.env.VITE_CHECKOUT_ENABLED === 'true'
+  const blocked = !checkoutEnabled || status !== 'ready' || quote.issues.length > 0
 
   return (
     <div className="mx-auto max-w-[1024px] px-5 py-12 md:px-margin-desktop md:py-16">
@@ -48,6 +49,16 @@ export default function CartPage() {
                 <li key={`${item.productId}-${index}`} className="flex items-center justify-between p-5">
                   <div className="flex-1">
                     <h3 className="font-title-md font-bold text-on-surface">{item.unavailable ? 'Item indisponível' : item.name}</h3>
+                    {!item.unavailable && item.options.length > 0 && (
+                      <ul aria-label="Opcionais selecionados" className="mt-1 space-y-1">
+                        {item.options.map((option) => (
+                          <li key={option.id} className="flex flex-wrap gap-x-2 text-xs text-on-surface-variant">
+                            <span>{option.name}</span>
+                            <span>{option.priceCents > 0 ? `+${formatCents(option.priceCents)} por unidade` : 'Incluso'}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <p className="text-sm font-semibold text-primary">
                       {loading ? '…' : item.unavailable ? 'Fora do catálogo atual' : formatCents(item.lineCents)}
                     </p>
@@ -118,7 +129,11 @@ export default function CartPage() {
 
             {blocked ? (
               <p className="mt-6 text-sm text-on-surface-variant">
-                Tire os itens indisponíveis ou espere o catálogo antes de seguir.
+                {!checkoutEnabled
+                  ? 'Pedidos online estão temporariamente desativados até a loja confirmar preços, opcionais e condições de entrega.'
+                  : status !== 'ready'
+                    ? 'Aguarde a confirmação do catálogo remoto antes de continuar.'
+                    : 'Revise a sacola: um produto, quantidade ou seleção de opcionais não corresponde às regras atuais. Remova o item e adicione-o novamente pelo cardápio.'}
               </p>
             ) : (
               <Link
