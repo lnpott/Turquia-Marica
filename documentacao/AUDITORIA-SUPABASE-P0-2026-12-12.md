@@ -147,3 +147,12 @@ Nenhuma migration, SQL de escrita, seed, pedido de teste ou alteração de confi
 Foi feita consulta read-only aos logs PostgreSQL das últimas 24 horas. Não foi encontrado evento de erro de execução de migration nesse intervalo. Foram observadas duas mensagens do `postgres_exporter` informando ausência da relação `realtime.subscription`; não há evidência suficiente para associá-las ao estado `MIGRATIONS_FAILED` da branch ou ao funcionamento do catálogo/pedidos.
 
 A consulta de logs não substitui o diagnóstico da branch. O status `MIGRATIONS_FAILED` permanece pendente até identificar sua origem no painel/serviço de branches.
+
+
+## Atualização de execução — 12/12/2026
+
+- PR #92 foi merged (`ce846fc`), corrigindo a allowlist documental: as oito tabelas públicas devem ser expostas para suportar catálogo e API administrativa, mantendo `orders`, `order_items` e `order_item_options` sem GRANT/policies para `anon`/`authenticated`. Expor também `create_order(jsonb)`; manter `handle_updated_at()` fora e auto-exposure OFF.
+- PR #94 foi aberta para alinhar a pasta local às oito migrations remotas. Os dois arquivos locais não aplicados foram preservados em `supabase/drafts/`. Nenhum SQL foi executado no banco.
+- A configuração de Exposed tables/functions continua pendente no Dashboard, pois os conectores disponíveis não permitem alterar esses toggles.
+- A branch Supabase `main` ainda retorna `MIGRATIONS_FAILED`, embora o preview esteja `ACTIVE_HEALTHY`; não executar reset/rebase até diagnóstico.
+- O risco de default ACL de `supabase_admin` foi documentado como residual e monitorável; não tentar assumir a role.
