@@ -318,3 +318,30 @@ A ordem pode ser ajustada somente se uma dependência técnica comprovada exigir
 - Aplicativo nativo, login obrigatório do cliente, fidelidade, marketplace, pagamento online sem gateway, rastreamento de motoboy, estoque avançado e automação WhatsApp/API continuam fora do MVP.
 - `ADMIN_TOKEN` permanece fora do escopo deste ciclo, por decisão explícita.
 - O planejamento não autoriza execução destrutiva ou alteração de dados comerciais sem autorização específica.
+
+
+---
+
+## 15. Plano de execução vigente — 11/12/2026 (BRT)
+
+O estado de produção mudou desde os checkpoints históricos deste roadmap. Para evitar que os status antigos sejam interpretados como atuais, o plano operacional canônico passou a ser [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md).
+
+### Estado resumido
+
+- Código principal: implementações de catálogo, checkout, API de pedidos, snapshots e painel administrativo presentes na main auditada.
+- Vercel: produção READY; homepage HTTP 200.
+- `/api/health`: 200 de liveness, não readiness do banco.
+- Supabase: retornou INACTIVE na consulta de 11/12/2026 (BRT); integração remota não revalidada.
+- PR #92: aberta, com findings pendentes sobre allowlist de tabelas de pedidos e default ACL do `supabase_admin`.
+- Comercial: preços/dados reais aguardam confirmação da loja.
+
+### Ordem obrigatória para retomar o roadmap
+
+1. P0: reativar e auditar o Supabase existente, preservando dados e sem reset.
+2. P1: corrigir PR #92 e validar Data API, grants e RLS sem expor pedidos ao público.
+3. P2: executar testes integrados de catálogo, checkout, pedidos, snapshots, idempotência e admin.
+4. P3: confirmar os dados comerciais e operacionais com a loja.
+5. P4: consolidar documentação e evidências.
+6. P5: QA final, piloto autorizado e aceite formal.
+
+Não marcar as fases 1–8 como comercialmente concluídas apenas porque as rotas ou funções existem. Deployment READY e CI verde não provam conectividade do Supabase. Não executar migrations, seeds, reset ou reparos até concluir P0 e produzir plano específico de mudança.
