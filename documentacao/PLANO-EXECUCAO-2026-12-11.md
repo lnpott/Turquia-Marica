@@ -24,7 +24,7 @@ O projeto já possui frontend React/Vite, catálogo remoto, checkout protegido c
 | `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
 | CI main #280 | Success | `npm run check` e Playwright E2E passaram |
 | Runtime errors Vercel | Nenhum na janela de 24h consultada | Sem erro agregado retornado |
-| Data API integrada | Ainda precisa de probe runtime | Nova rota `/api/ready` em branch de validação |
+| Data API integrada | Probe aprovado em Preview | `/api/ready` 200: catálogo ok, pedidos bloqueados para anon, admin backend ok |
 | Dados comerciais | Não confirmados | Não liberar operação real |
 
 Risco residual: default ACL de objetos futuros criados por `supabase_admin` permanece amplo e exige intervenção administrativa própria. O conector atual não oferece operação para alterar essa ACL interna nem para editar as configurações de exposição no Dashboard. Não contornar privilégios.
@@ -62,7 +62,7 @@ Esses itens representam implementação no código e evidências históricas. Pr
 
 ### P1 — Corrigir e concluir a PR #92 (Data API)
 
-**Estado:** PR #92 merged. Falta comprovar o acesso runtime pelos papéis usados pela aplicação.
+**Estado:** PR #92 merged; readiness validada em Preview pela PR #96. A PR #96 segue aberta aguardando merge.
 
 1. A configuração funcional contempla as oito tabelas: catálogo/entrega (`categories`, `products`, `product_option_groups`, `product_options`, `delivery_zones`) e administração backend-only (`orders`, `order_items`, `order_item_options`).
 2. A RPC necessária é `create_order(jsonb)`; `handle_updated_at()` é função de trigger e não deve ser usada como endpoint.
@@ -71,11 +71,11 @@ Esses itens representam implementação no código e evidências históricas. Pr
 5. Validar Preview e CI antes de merge. Se o probe público falhar, verificar Data API enabled/schema e GRANTs mínimos no Dashboard/SQL Editor; não conceder privilégios a pedidos para corrigir o catálogo.
 6. Manter auto-exposure de novos objetos sob controle e auditar default ACL após mudanças administrativas.
 
-**Aceite P1:** `/api/ready` retorna 200 no Preview, provando o catálogo público e as relações administrativas backend-only; tentativas públicas em pedidos continuam negadas.
+**Aceite P1:** atingido em Preview: `/api/ready` 200 com catálogo público ok, pedidos bloqueados para anon e relações administrativas backend-only ok. SQL read-only confirmou grants ausentes para anon/authenticated nas três tabelas de pedidos.
 
 ### P2 — Validar a integração ponta a ponta
 
-**Estado:** testes unitários e E2E do commit atual de `main` passaram no CI #280; testes integrados Supabase/checkout/admin ainda pendentes.
+**Estado:** CI Quality #283 da PR #96 passou (`npm run check` e Playwright E2E); smoke de readiness passou no Preview. Testes integrados completos de checkout/RPC/admin ainda pendentes.
 
 1. Confirmar catálogo remoto, categorias, produtos, grupos/opções e zonas pela interface.
 2. Confirmar que o checkout bloqueia envio quando catálogo/preços remotos não estão confirmados.
@@ -219,3 +219,13 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - O conector não oferece operação para alterar toggles de Data API no Dashboard. A validação efetiva será feita por requisições reais via clientes `anon` e `service_role`, sem inferir sucesso apenas de config local.
 - Default ACL interno de `supabase_admin` permanece como risco residual; sem elevação de privilégios.
 - Nenhum dado comercial, preço, pedido, migration remota ou secret foi alterado.
+
+
+## Resultado de validação P1/P2 — 11/12/2026 (BRT)
+
+- PR #96 Preview deployment READY: `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ`, commit `8582134`.
+- `GET /api/ready` retornou HTTP 200 com `publicCatalog=ok`, `publicOrders=blocked` e `serverAdmin=ok`.
+- Smoke no Preview: homepage 200, health 200, admin sem token 401, orders GET 405.
+- CI Quality #283 success; `npm run check` e Playwright E2E passaram.
+- SQL read-only confirmou que anon/authenticated não possuem SELECT/INSERT/UPDATE/DELETE nas tabelas de pedidos; service_role mantém acesso operacional.
+- P1 readiness validada. P2 segue parcial até testes de checkout, RPC/idempotência e painel com token válido. Nenhum pedido foi criado.
