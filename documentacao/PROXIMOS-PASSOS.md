@@ -50,3 +50,12 @@ Meta de custo adicional permanece R$ 0 / US$ 0. Não criar projetos/branches pag
 - Deployment Production READY; `/api/ready` 200 com catálogo público ok, pedidos bloqueados para anon e admin backend ok.
 - Smoke produção: homepage 200, health 200, admin 401 sem token e orders GET 405.
 - CI da PR #96 Quality #284 passou com 44 testes E2E; CI push main #285 estava em andamento.
+
+
+## Atualização pós-merge PR #98 — 12/12/2026
+
+- PR #98 merged no commit `d9f138b`; Quality #289 success (108 testes unitários + 44 E2E).
+- Preview da aplicação READY e smoke aprovado: homepage/health/ready 200, admin sem token 401, orders GET 405.
+- Vercel Production não foi atualizado com a PR #98: check de deployment falhou por limite de builds do plano Hobby. Última Production observada: commit `1c65b39` (PR #97). Não fazer upgrade.
+- Continuar P2 com testes integrados de checkout, RPC/idempotência e painel autenticado, sem criar pedidos comerciais.
+- Não alterar migrations, pedidos, preços, dados comerciais ou secrets nesta etapa.
