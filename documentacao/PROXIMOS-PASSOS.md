@@ -19,12 +19,11 @@
 
 ## Execução imediata
 
-1. Validar a branch `fix/supabase-readiness-check-2026-12-11`: CI, Preview e `GET /api/ready`.
-2. Se readiness falhar no escopo público, corrigir apenas a Data API de catálogo/entrega (schema exposto e grants mínimos). Não conceder acesso público às tabelas de pedidos.
-3. Se readiness falhar no escopo backend, revisar variáveis protegidas da Vercel e grants de `service_role`, sem exibir/descriptografar secrets.
-4. Após probe 200, validar UI do catálogo remoto e checkout em Preview. Não criar pedido real.
-5. Fazer teste controlado de RPC/idempotência apenas em ambiente de teste, com dados descartáveis e sem tocar em pedidos comerciais.
-6. Registrar resultados e atualizar checklist.
+1. P1 readiness concluída em Preview: `/api/ready` 200, catálogo público ok, pedidos bloqueados para anon e relações administrativas ok. CI Quality #283 success.
+2. Validar visualmente o catálogo remoto e o bloqueio do checkout em Preview, sem criar pedido real.
+3. Preparar testes isolados de RPC/idempotência em ambiente descartável, sem tocar em pedidos comerciais.
+4. Validar painel administrativo com token válido sem expor o token.
+5. Registrar resultados e atualizar checklist.
 
 ## Pendências e bloqueios
 
