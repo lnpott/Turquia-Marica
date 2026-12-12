@@ -1,8 +1,8 @@
 # Próximos passos operacionais — Turquia Lanches
 
-**Atualização vigente:** 11/12/2026 (BRT).  
+**Atualização vigente:** 12/12/2026.  
 **Plano canônico:** [PLANO-EXECUCAO-2026-12-11.md](PLANO-EXECUCAO-2026-12-11.md).  
-**Regra:** o estado abaixo substitui as instruções antigas deste arquivo. O histórico de execuções está em [REGISTRO-OPERACIONAL.md](REGISTRO-OPERACIONAL.md).
+**Auditoria P0:** [AUDITORIA-SUPABASE-P0-2026-12-12.md](AUDITORIA-SUPABASE-P0-2026-12-12.md).
 
 ## Estado atual
 
@@ -13,36 +13,41 @@
 | Homepage | HTTP 200 |
 | `/api/health` | HTTP 200, somente liveness |
 | `/api/admin` sem token | HTTP 401 |
-| Supabase `turquia-lanches` | **INACTIVE** na consulta de 11/12 |
+| Supabase `turquia-lanches` | **ACTIVE_HEALTHY** em 12/12 |
+| Dados do banco | Preservados: 5 categorias, 18 produtos, 3 zonas, 1 pedido e 1 item |
+| Migrations | **Divergência remoto × GitHub**; não executar db push/repair/reset |
+| Default ACL | `supabase_admin` ainda concede privilégios amplos a objetos futuros em public |
+| Branch Supabase | `main` listada como `MIGRATIONS_FAILED`, preview status ACTIVE_HEALTHY |
 | PR #92 | Aberta; dois findings pendentes |
-| Testes integrados atuais contra Supabase | Não executados porque projeto está INACTIVE |
-| Preços/dados comerciais | Não confirmados para publicação |
 | Lançamento | Bloqueado |
 
-## Próxima ação: P0 — recuperar Supabase
+## P0 — concluir reconciliação do Supabase
 
-1. Reativar o projeto existente `sxpsewnfgpkppqivzvcc`; não criar projeto substituto.
-2. Confirmar `ACTIVE_HEALTHY`.
-3. Executar auditoria read-only de tabelas, migrations, RLS, policies, grants, funções, triggers, sequences, FKs e advisors.
-4. Confirmar as oito tabelas esperadas e a preservação dos registros históricos.
-5. Revalidar a migration de hardening e a migration de snapshots.
-6. Registrar divergências remoto × GitHub antes de qualquer escrita.
+A auditoria read-only inicial foi concluída em 12/12. O banco está ativo e os dados existem. Faltam:
 
-**Não executar:** reset, truncate, drop, seed, `db push` ou `migration repair` nesta etapa.
+1. Reconciliar o ledger remoto (8 migrations) com os arquivos versionados (8 arquivos com timestamps/conteúdos divergentes).
+2. Diagnosticar a branch Supabase `main` com status `MIGRATIONS_FAILED`, sem reset/rebase.
+3. Tratar default ACL de `supabase_admin`: a sessão atual `postgres` não é membro desse role e não pode alterar seus defaults. Obter via administrativa autorizada ou orientação Supabase.
+4. Confirmar configuração efetiva de exposição da Data API.
+5. Registrar a reconciliação e o risco residual antes de iniciar P1.
+
+**Proibido até concluir:** `supabase db push`, `migration repair`, reset, rebase, reaplicação de migration, seed ou qualquer alteração de dados.
 
 ## Depois do P0
 
-- **P1:** corrigir PR #92, incluindo as tabelas de pedidos na allowlist de exposição da Data API, sem conceder grants públicos a essas tabelas; expor apenas `create_order(jsonb)`; manter auto-exposure OFF; tratar a ACL de `supabase_admin` separadamente.
+- **P1:** corrigir PR #92 e validar Data API, grants e RLS sem expor pedidos ao público.
 - **P2:** validar catálogo, checkout, preços calculados no servidor, opcionais/snapshots, idempotência, criação/leitura de pedidos e painel admin. Implementar readiness check real, distinto do health de liveness.
-- **P3:** confirmar catálogo, preços, fotos, opcionais, entrega, WhatsApp, pagamento, horários e privacidade com a loja.
+- **P3:** confirmar dados comerciais e operacionais com a loja.
 - **P4:** consolidar evidências nos documentos canônicos.
 - **P5:** QA final, piloto autorizado, rollback conhecido e aceite formal da loja.
 
 ## Critério de pronto para produção
 
-- [ ] Supabase ativo e auditoria remota concluída.
-- [ ] Schema/migrations reconciliados sem perda de dados.
-- [ ] RLS, grants, policies, Data API e funções validados.
+- [ ] Ledger remoto e migrations GitHub reconciliados, sem reexecutar migrations aplicadas.
+- [ ] Branch `MIGRATIONS_FAILED` diagnosticada e estado resolvido/documentado.
+- [ ] Default ACL de `supabase_admin` corrigido por via administrativa autorizada ou risco formalmente aceito com controles.
+- [ ] Configuração Data API confirmada.
+- [ ] RLS, grants, policies e funções validados.
 - [ ] PR #92 corrigida, revisada e integrada.
 - [ ] Catálogo remoto e checkout validados ponta a ponta.
 - [ ] Readiness check confirma a dependência Supabase.
