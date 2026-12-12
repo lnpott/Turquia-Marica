@@ -79,7 +79,6 @@ let catalogState = {
 }
 const listeners = new Set()
 let loadPromise = null
-let backgroundRefresh = null
 let syncStarted = false
 
 function emit() {
@@ -137,7 +136,6 @@ function markCatalogUnavailable(error) {
 /** Atualiza sem permitir que chamadas concorrentes disputem o estado global. */
 export function refreshCatalog() {
   if (loadPromise) return loadPromise
-  if (backgroundRefresh) return backgroundRefresh
 
   setCatalogState({
     loading: catalogState.status === 'loading',
@@ -150,12 +148,7 @@ export function refreshCatalog() {
 
     if (result.timedOut) {
       markCatalogUnavailable(new Error('Tempo esgotado ao consultar o catálogo remoto.'))
-      backgroundRefresh = fetchRemoteCatalog()
-        .then(applyRemoteCatalog)
-        .catch(markCatalogUnavailable)
-        .finally(() => {
-          backgroundRefresh = null
-        })
+      // A próxima atualização periódica ou retorno à aba fará nova tentativa.
       return catalogState
     }
 
