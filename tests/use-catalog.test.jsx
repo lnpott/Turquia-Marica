@@ -15,6 +15,7 @@ vi.mock('../src/services/catalog.js', () => ({
 
 describe('useCatalog', () => {
   beforeEach(() => {
+    vi.spyOn(window, 'setInterval').mockReturnValue(0)
     vi.clearAllMocks()
     getActiveCategories.mockResolvedValue({ data: [], error: null })
     getActiveProducts.mockResolvedValue({ data: [], error: null })
