@@ -38,10 +38,13 @@ Documento de processo (Fase 7). Não substitui o aceite presencial da loja.
 
 - Preços oficiais vivem em `products.price_cents` no Supabase.
 - O seed inicial de R$ 29,90 **não** é cardápio comercial até a loja publicar valores reais.
-- Preferir alterar preço pelo `/admin` ou Dashboard, não reeditando `menu.js` no Git.
+- O painel `/admin` é o único fluxo de edição de preço; a gravação usa PATCH autenticado e persiste em `products.price_cents` no Supabase.
+- `src/data/menu.js` fornece somente imagens de apoio, nunca produtos ou preços de contingência.
+- A vitrine atualiza o catálogo a cada 15 segundos com a aba visível, ao recuperar foco/visibilidade e após alteração no painel.
 
 ## Contingência
 
+- Se o catálogo Supabase falhar ou expirar, a vitrine não exibe produtos nem preços locais; a sacola e o checkout permanecem bloqueados até a leitura remota voltar.
 - Se `create_order` não estiver aplicada no projeto remoto, `POST /api/orders` falha e nenhum pedido é gravado.
 - Se o WhatsApp não abrir, o pedido permanece no banco e deve ser consultado no painel/Dashboard.
 - Se `/api/admin` retornar `FETCH_FAILED` com mensagem de tabela/relação, conferir migrations no projeto Supabase ligado à produção.
