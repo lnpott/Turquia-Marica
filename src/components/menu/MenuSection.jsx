@@ -7,7 +7,7 @@ import ProductCard from '../product/ProductCard'
 import { useCatalog } from '../../hooks/useCatalog'
 
 function MenuSection({ items = null }) {
-  const { categories, products, loading, error, status, provisional } = useCatalog()
+  const { categories, products, loading, error, status } = useCatalog()
   const [activeCategory, setActiveCategory] = useState('todos')
   const usingOverride = Array.isArray(items)
   const displayItems = usingOverride ? items : products
