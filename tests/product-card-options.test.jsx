@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CartProvider, useCart } from '../src/contexts/CartContext'
@@ -51,6 +51,7 @@ function renderCard(item = product) {
 }
 
 describe('ProductCard option selection', () => {
+  beforeEach(() => localStorage.clear())
   it('requires the minimum selection before enabling add to cart', async () => {
     const user = userEvent.setup()
     renderCard()
