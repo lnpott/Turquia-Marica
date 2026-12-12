@@ -475,3 +475,5 @@ Consolidação de decisões e estado observado em `documentacao/STATUS-OPERACION
 - Nenhum pedido, preço, produto, migration ou secret foi alterado; variáveis consultadas sem descriptografar.
 
 Próximas ações: (1) confirmar isolamento Supabase Preview; (2) corrigir default ACL por via suportada; (3) avaliar remoção de DELETE/TRUNCATE da service_role; (4) testar admin/PATCH com autorização; (5) validar região gru1 em Production quando permitido.
+
+- Limite de smoke: não foi possível executar HTTP direto em /, /api/health ou /api/ready nesta sessão; não reutilizar evidência histórica como teste atual. PR #111 commit 8cc324f: check Vercel SUCCESS e Preview READY em gru1, sem equivaler a smoke de Production.
