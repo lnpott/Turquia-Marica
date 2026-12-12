@@ -184,3 +184,34 @@ P0: reativar o projeto Supabase existente e executar auditoria read-only complet
 ### Observação
 
 Esta sessão registra uma atualização de documentação em branch/PR. O histórico anterior foi preservado e deve ser lido como evidência datada, não como status atual.
+
+
+---
+
+## Sessão 12/12/2026 — início do P0: auditoria read-only Supabase
+
+### O que foi verificado
+
+- Projeto `turquia-lanches`: `ACTIVE_HEALTHY`; nenhuma restauração necessária.
+- PostgreSQL 17.12, região `sa-east-1`.
+- Oito tabelas esperadas presentes e RLS habilitado em todas.
+- Contagens SQL: 5 categorias, 18 produtos, 0 grupos de opcionais, 0 opcionais, 3 zonas, 1 pedido, 1 item e 0 snapshots de opcionais.
+- Policies de leitura pública limitadas a catálogo/zonas ativos.
+- Grants efetivos confirmados: sem acesso direto público às tabelas de pedidos; sem escrita pública no catálogo.
+- `create_order(jsonb)` SECURITY DEFINER, search_path vazio e EXECUTE somente para `service_role`.
+- Advisors sem findings warning/critical; findings informativos registrados.
+- Migration ledger remoto possui oito versões e diverge dos arquivos de migrations no GitHub.
+- Default ACL do role `supabase_admin` em `public` mantém grants amplos para objetos futuros; sessão atual `postgres` não é membro desse role.
+- Branch Supabase listada como `main` tem status `MIGRATIONS_FAILED`, com `preview_project_status=ACTIVE_HEALTHY`.
+
+### O que não foi feito
+
+- Nenhuma escrita SQL, migration, seed, reset, repair, rebase ou push.
+- Nenhuma alteração de grants, policies, RLS ou default ACL.
+- Nenhuma alteração em pedidos, produtos, preços ou zonas.
+- Nenhuma alteração na Vercel ou no código funcional.
+- Nenhum pedido de teste criado.
+
+### Conclusão e próxima ação
+
+P0 está em andamento. Dados atuais estão presentes e os privilégios efetivos das tabelas existentes estão restritos. Os bloqueios são migration drift, default ACL de `supabase_admin` e status da branch Supabase. Próximo passo: reconciliar o histórico de migrations e investigar a branch, sem alterar o banco. Relatório: `documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md`.
