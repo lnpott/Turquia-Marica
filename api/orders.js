@@ -25,6 +25,7 @@ const ERRORS = {
 }
 
 function sendJson(response, statusCode, payload) {
+  response.setHeader('Cache-Control', 'no-store')
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
   return response.status(statusCode).json(payload)
 }
@@ -178,6 +179,13 @@ export default async function handler(request, response) {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
     return sendJson(response, 405, { error: 'METHOD_NOT_ALLOWED' })
+  }
+
+  if (cleanEnv(process.env.CHECKOUT_ENABLED).toLowerCase() !== 'true') {
+    return sendJson(response, 503, {
+      error: 'CHECKOUT_DISABLED',
+      message: 'Pedidos online estão temporariamente desativados até a loja confirmar preços, opcionais e condições operacionais.',
+    })
   }
 
   if (!supabaseUrl || !supabaseServiceRole) {

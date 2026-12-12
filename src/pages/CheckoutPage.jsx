@@ -15,6 +15,7 @@ export default function CheckoutPage() {
   const { products, deliveryZones, status, remoteConfirmed } = useCatalog()
   const quote = quoteCart(items, products)
   const zones = sortDeliveryZones(deliveryZones)
+  const checkoutEnabled = import.meta.env.VITE_CHECKOUT_ENABLED === 'true'
   const idempotencyRef = useRef({ hash: '', key: '' })
 
   const [formData, setFormData] = useState({
@@ -39,6 +40,7 @@ export default function CheckoutPage() {
   const deliveryFeeCents = matchedZone ? matchedZone.feeCents : null
   const totalCents = deliveryFeeCents == null ? null : quote.subtotalCents + deliveryFeeCents
   const canSubmit =
+    checkoutEnabled &&
     remoteConfirmed === true &&
     status === 'ready' &&
     quote.issues.length === 0 &&
@@ -141,6 +143,14 @@ export default function CheckoutPage() {
       <p className="mt-4 text-sm text-on-surface-variant">
         A janela de horário em que a loja aceita pedido ainda não foi configurada. O horário publicado no site não bloqueia este envio.
       </p>
+
+      {!checkoutEnabled ? (
+        <UnavailableNotice
+          className="mt-6"
+          title="Pedidos online temporariamente desativados"
+          description="A loja ainda precisa confirmar preços oficiais, opcionais, taxas e condições operacionais. Você pode revisar a sacola, mas o envio permanece bloqueado."
+        />
+      ) : null}
 
       {remoteConfirmed !== true || status !== 'ready' ? (
         <UnavailableNotice

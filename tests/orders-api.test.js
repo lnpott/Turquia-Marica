@@ -40,6 +40,7 @@ describe('/api/orders', () => {
     vi.clearAllMocks()
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-test-key')
+    vi.stubEnv('CHECKOUT_ENABLED', 'true')
   })
 
   async function getHandler() {
@@ -63,6 +64,16 @@ describe('/api/orders', () => {
     await handler({ method: 'GET' }, response)
     expect(response.statusCode).toBe(405)
     expect(response.headers.Allow).toBe('POST')
+    expect(createClientMock).not.toHaveBeenCalled()
+  })
+
+  it('keeps order creation disabled unless the server-side flag is explicitly true', async () => {
+    vi.stubEnv('CHECKOUT_ENABLED', 'false')
+    const handler = await getHandler()
+    const response = createResponse()
+    await handler({ method: 'POST', body: validBody }, response)
+    expect(response.statusCode).toBe(503)
+    expect(response.body).toMatchObject({ error: 'CHECKOUT_DISABLED' })
     expect(createClientMock).not.toHaveBeenCalled()
   })
 

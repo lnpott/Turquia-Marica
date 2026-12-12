@@ -92,6 +92,7 @@ export default async function handler(request, response) {
     return sendJson(response, 200, {
       status: 'ready',
       service: 'turquia-lanches',
+      checkoutEnabled: cleanEnv(process.env.CHECKOUT_ENABLED).toLowerCase() === 'true',
       checks: { publicCatalog: 'ok', publicOrders: 'blocked', serverAdmin: 'ok' },
       timestamp: new Date().toISOString(),
     })

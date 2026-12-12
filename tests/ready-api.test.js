@@ -41,6 +41,7 @@ describe('GET /api/ready', () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co')
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-test-key')
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-test-key')
+    vi.stubEnv('CHECKOUT_ENABLED', 'false')
   })
 
   it('confirma acesso público ao catálogo e acesso backend às relações administrativas', async () => {
@@ -54,6 +55,7 @@ describe('GET /api/ready', () => {
     expect(response.statusCode).toBe(200)
     expect(response.body).toMatchObject({
       status: 'ready',
+      checkoutEnabled: false,
       checks: { publicCatalog: 'ok', publicOrders: 'blocked', serverAdmin: 'ok' },
     })
     expect(createClientMock).toHaveBeenCalledTimes(2)
@@ -64,6 +66,19 @@ describe('GET /api/ready', () => {
     expect(publicClient.from).toHaveBeenCalledWith('order_items')
     expect(publicClient.from).toHaveBeenCalledWith('order_item_options')
     expect(serverClient.from).toHaveBeenCalledWith('orders')
+  })
+
+  it('expõe o estado do kill switch sem revelar configuração interna', async () => {
+    vi.stubEnv('CHECKOUT_ENABLED', 'true')
+    const publicClient = createSupabaseMock({ deniedTables: ['orders', 'order_items', 'order_item_options'] })
+    const serverClient = createSupabaseMock()
+    createClientMock.mockImplementation((_url, key) => key === 'anon-test-key' ? publicClient : serverClient)
+    const response = createResponse()
+
+    await handler({ method: 'GET' }, response)
+
+    expect(response.statusCode).toBe(200)
+    expect(response.body.checkoutEnabled).toBe(true)
   })
 
   it('retorna 503 sem configuração Supabase e não cria clientes', async () => {

@@ -11,7 +11,8 @@ export default function CartPage() {
   const { items, updateQuantity, removeItem, clearCart } = useCart()
   const { products, loading, status } = useCatalog()
   const quote = quoteCart(items, products)
-  const blocked = status !== 'ready' || quote.issues.length > 0
+  const checkoutEnabled = import.meta.env.VITE_CHECKOUT_ENABLED === 'true'
+  const blocked = !checkoutEnabled || status !== 'ready' || quote.issues.length > 0
 
   return (
     <div className="mx-auto max-w-[1024px] px-5 py-12 md:px-margin-desktop md:py-16">
@@ -128,9 +129,11 @@ export default function CartPage() {
 
             {blocked ? (
               <p className="mt-6 text-sm text-on-surface-variant">
-                {status !== 'ready'
-                  ? 'Aguarde a confirmação do catálogo remoto antes de continuar.'
-                  : 'Revise a sacola: um produto, quantidade ou seleção de opcionais não corresponde às regras atuais. Remova o item e adicione-o novamente pelo cardápio.'}
+                {!checkoutEnabled
+                  ? 'Pedidos online estão temporariamente desativados até a loja confirmar preços, opcionais e condições de entrega.'
+                  : status !== 'ready'
+                    ? 'Aguarde a confirmação do catálogo remoto antes de continuar.'
+                    : 'Revise a sacola: um produto, quantidade ou seleção de opcionais não corresponde às regras atuais. Remova o item e adicione-o novamente pelo cardápio.'}
               </p>
             ) : (
               <Link
