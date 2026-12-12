@@ -4,10 +4,10 @@ import {
   getActiveCategories,
   getActiveProducts,
   getDeliveryZones,
-} from '../src/services/catalog.js'
+} from '../src/services/catalog'
 import { useCatalog } from '../src/hooks/useCatalog.js'
 
-vi.mock('../src/services/catalog.js', () => ({
+vi.mock('../src/services/catalog', () => ({
   getActiveCategories: vi.fn(),
   getActiveProducts: vi.fn(),
   getDeliveryZones: vi.fn(),
@@ -15,6 +15,7 @@ vi.mock('../src/services/catalog.js', () => ({
 
 describe('useCatalog', () => {
   beforeEach(() => {
+    vi.useRealTimers()
     vi.spyOn(window, 'setInterval').mockReturnValue(0)
     vi.clearAllMocks()
     getActiveCategories.mockResolvedValue({ data: [], error: null })
