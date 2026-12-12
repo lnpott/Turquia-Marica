@@ -27,7 +27,7 @@ Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navega
 | PR #93 | Fechada sem merge | Supersedida pela PR #95 |
 | Supabase principal | `ACTIVE_HEALTHY`, PostgreSQL 17.12 | Oito tabelas com RLS; ledger reconciliado |
 | Branch Supabase `main` | `FUNCTIONS_DEPLOYED`; preview `ACTIVE_HEALTHY` | Não resetar/rebasear sem diagnóstico |
-| Vercel Production | `READY`, commit `2d47bb7` | Homepage publicada |
+| Vercel Production | `READY`, commit `24dc0f4` | `/api/ready` 200 em produção |
 | `/api/health` | HTTP 200 | Liveness apenas |
 | `/api/admin` sem token | HTTP 401 | Proteção observada |
 | `/api/orders` GET | HTTP 405, Allow POST | Método esperado |
@@ -109,20 +109,19 @@ Para esta aplicação:
 - `handle_updated_at()`: função de trigger, não deve ser usada como endpoint.
 - Não ativar grants automáticos amplos nem conceder acesso público às tabelas de pedidos.
 
-A configuração efetiva da Data API será validada por chamadas reais em `/api/ready` (cliente público para catálogo e service role para relações administrativas). O conector atual não oferece operação de Management API para editar as configurações do projeto; se o probe indicar Data API desabilitada ou schema `public` não exposto, a correção deverá ser feita pelo Dashboard do Supabase. Não executar alterações SQL de permissão por tentativa.
+A configuração efetiva da Data API foi validada em Preview e Production por chamadas reais em `/api/ready`: catálogo público acessível, pedidos bloqueados para anon e relações administrativas acessíveis somente via service_role. Não foi necessário alterar o Dashboard nem conceder novos privilégios.
 
-## Atualização de execução — 11/12/2026 (BRT)
+## Estado final após PR #96 — 11/12/2026 (BRT)
 
-Atualização operacional: PR #92, #94 e #95 merged; PR #93 encerrada como supersedida. Supabase principal ACTIVE_HEALTHY; oito tabelas com RLS e ledger local/remoto alinhado. Branch Supabase main em FUNCTIONS_DEPLOYED, preview ACTIVE_HEALTHY. Vercel Production READY no commit 2d47bb7. CI Quality #280 success; runtime errors sem clusters na janela consultada. Readiness da Data API ainda será testada pela nova rota /api/ready na branch de validação.
-
-- PR #92, #94 e #95 merged; PR #93 encerrada como supersedida.
-- Migration ledger remoto e diretório `supabase/migrations` contêm as mesmas oito versões. Nenhuma migration foi executada nesta sessão.
-- Branch Supabase `main` está em `FUNCTIONS_DEPLOYED`, com `preview_project_status=ACTIVE_HEALTHY`.
-- Vercel Production está `READY` no commit `2d47bb7`; as quatro variáveis essenciais de produção constam configuradas. Valores não foram descriptografados.
-- A branch `fix/supabase-readiness-check-2026-12-11` implementa `/api/ready` e testes unitários read-only. A validação CI/Preview ainda é gate antes do merge.
-- Não foi criado pedido, nem alterado preço, catálogo, pedido histórico, segredo ou dado comercial.
-- Preços comerciais, grupos/opções e aceite operacional seguem pendentes da loja.
-
+- GitHub `main`: `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
+- PRs #92, #94, #95 e #96 merged; PR #93 fechada sem merge por supersedência.
+- Supabase `ACTIVE_HEALTHY`; oito tabelas com RLS e ledger local/remoto alinhado. Branch Supabase `main` em `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY`.
+- Vercel Production deployment `dpl_48Jy2DzphmPKiSvERj3behVcN7NR` READY.
+- `GET /api/ready` produção 200: catálogo público ok, pedidos bloqueados para anon e relações administrativas backend ok.
+- Smoke produção: homepage 200, health 200, admin sem token 401, orders GET 405.
+- CI Quality #284 success; `npm run check` e 44 testes Playwright E2E passaram.
+- Default ACL de `supabase_admin` permanece risco residual administrativo, sem tentativa de elevação.
+- Nenhum pedido foi criado e nenhum dado comercial foi alterado.
 
 ### Resultado da validação PR #96 — 11/12/2026 (BRT)
 
