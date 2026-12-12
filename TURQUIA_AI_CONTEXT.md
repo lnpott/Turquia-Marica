@@ -150,3 +150,7 @@ A configuração efetiva da Data API foi validada em Preview e Production por ch
 - Check Vercel do merge falhou por limite de builds Hobby. Última Production observada está no commit `1c65b3947c835adc5d97bd6048d0431940272885`, não declarar PR #98 em produção.
 - P2 segue parcial até os testes integrados de RPC/idempotência e admin autenticado.
 - Nenhuma escrita no Supabase, pedido real, mudança comercial ou secret.
+
+### Complemento P2 — validação read-only da RPC — 12/12/2026
+
+Sete probes negativos da public.create_order(jsonb) foram executados e rejeitados com os códigos esperados: chave inválida, campos ausentes, método de pagamento inválido, carrinho vazio, zona inválida, quantidade fracionária e opções duplicadas. Contagens de pedidos mantidas em 1 order, 1 order_item, 0 order_item_options. Nenhuma escrita comercial foi realizada. Production /api/ready HTTP 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso administrativo backend. Ainda faltam caminho válido/replay transacional e painel autenticado.
