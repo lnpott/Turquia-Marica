@@ -271,3 +271,9 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - Após ROLLBACK, a chave de teste não existe e contagens permanecem orders=1, order_items=1, order_item_options=0.
 - Smoke Production: homepage 200, /api/health 200, /api/ready 200, /api/admin sem token 401, /api/orders GET 405 com Allow: POST.
 - Limite: o deployment de produção ainda corresponde à PR #97; a PR #98 está merged, mas o check de deploy falhou por rate limit Hobby. O smoke confirma o serviço publicado atualmente, não o código da PR #98.
+
+### Correção de evidência Vercel — 12/12/2026
+
+A revisão posterior do SHA da Preview mostrou que o deployment dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY foi construído no commit 898cfd7, que é anterior ao merge d9f138b. A comparação entre esses commits identifica alterações em 11 arquivos, incluindo api/admin.js, api/orders.js, api/lib/orderPayload.js, src/contexts/CartContext.jsx e src/lib/quoteCart.js. Portanto, esse Preview NÃO contém toda a implementação merged da PR #98 e NÃO pode ser promovido para Production.
+
+A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d0431940272885 (PR #97). O smoke atual confirma a saúde/readiness dessa versão publicada, não a PR #98. O deploy correto depende de novo build a partir da main/commit d9f138b quando a cota Hobby permitir. Não promover o Preview antigo.
