@@ -310,3 +310,16 @@ O código contém catálogo remoto com fallback provisório, checkout que exige 
 Seguir obrigatoriamente [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md): P0 recuperar/auditar Supabase; P1 corrigir PR #92/Data API; P2 validar integração; P3 confirmar dados comerciais; P4 consolidar evidências; P5 piloto e lançamento controlado.
 
 Não executar reset, drop, truncate, seed, `db push`, `migration repair`, alteração de preços ou pedido real sem diagnóstico e autorização específica. Meta de custo adicional permanece R$ 0 / US$ 0.
+
+
+---
+
+## 13. Auditoria P0 do Supabase — 12/12/2026
+
+Consulta atual confirmou o projeto `turquia-lanches` como `ACTIVE_HEALTHY`. Oito tabelas existem, todas com RLS; os dados estão preservados: 5 categorias, 18 produtos, 3 zonas, 1 pedido e 1 item. Não foi necessária restauração.
+
+Grants efetivos atuais foram verificados: `anon`/`authenticated` têm leitura de catálogo/zonas, sem escrita pública; as tabelas de pedidos não concedem acesso direto a esses papéis. `create_order(jsonb)` é executável apenas por `service_role`, com SECURITY DEFINER e search_path vazio.
+
+P0 permanece aberto por divergência do migration ledger remoto em relação aos arquivos do GitHub, default ACL amplo para objetos futuros criados por `supabase_admin` e status `MIGRATIONS_FAILED` da branch Supabase listada como main. A sessão atual não é membro de `supabase_admin`, então não pode alterar seus default privileges.
+
+Evidência completa: [documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md). Não executar db push, migration repair, reset ou reaplicação até reconciliação formal.
