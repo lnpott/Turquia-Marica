@@ -12,7 +12,7 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 - Vercel: deployment de produção READY; homepage HTTP 200.
 - APIs: `/api/health` HTTP 200 (liveness apenas); `/api/admin` sem token HTTP 401.
 - Supabase: projeto `turquia-lanches` está **ACTIVE_HEALTHY** na consulta de 12/12. Dados preservados (5 categorias, 18 produtos, 3 zonas, 1 pedido). P0 continua em andamento por divergência de migrations e default ACL de `supabase_admin`. Consulte [Auditoria P0](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md).
-- PR #92: aberta, com dois findings de revisão pendentes. Não mesclar sem corrigir e revalidar.
+- PR #92: merged em 12/12/2026, com a allowlist corrigida para incluir as tabelas administrativas backend-only. A configuração efetiva da Data API ainda precisa ser aplicada no Dashboard.
 - Lançamento comercial: **bloqueado** até concluir recuperação do banco, segurança, testes integrados e confirmação dos dados da loja.
 
 A build/deployment READY não comprova conectividade nem prontidão do banco. O endpoint `/api/health` atual verifica liveness e não consulta o Supabase.
