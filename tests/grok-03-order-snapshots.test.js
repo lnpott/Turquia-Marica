@@ -118,6 +118,7 @@ describe('RPC response contract', () => {
 
   it('parses JSON string responses from PostgREST', () => {
     const payload = {
+      replay: false,
       orderId: 'order-123',
       orderNumber: 42,
       subtotalCents: 2000,
