@@ -1,98 +1,88 @@
 # TURQUIA_AI_CONTEXT.md — Contexto canônico para agentes de IA
 
 > **Leitura obrigatória antes de qualquer trabalho neste repositório.**
-> Última consolidação operacional: 06/12/2026 (BRT).
->
-> **ATENÇÃO:** este arquivo foi esvaziado acidentalmente em commits e7cce207/8fe1af76 e restaurado com checkpoint + ponteiros. O texto integral histórico das seções 1–12 está no commit `af21c3878e9f4db50de36a7b92b075cfaa6ec664`. Use o histórico Git se precisar do corpo completo anterior.
+> Última consolidação: 11/12/2026 (BRT).
+> Fonte operacional vigente: [Plano de execução e recuperação](documentacao/PLANO-EXECUCAO-2026-12-11.md).
 
-## Objetivo do produto
+## Identidade e objetivo
 
-Turquia Lanches — site/catálogo/pedidos da loja em Parque Nanci, Maricá/RJ. Supabase é fonte oficial de catálogo, preço, zonas e pedidos. Navegador nunca é autoridade financeira. WhatsApp é canal de comunicação, não prova de aceite/pagamento.
+Turquia Lanches — site institucional, catálogo e pedidos da loja em Parque Nanci, Maricá/RJ.
 
-Produção: https://turquia-marica.vercel.app/
+Produção: https://turquia-marica.vercel.app/  
+GitHub: `lnpott/Turquia-Marica`  
+Vercel: `turquia-marica`  
+Supabase: `turquia-lanches`, ref `sxpsewnfgpkppqivzvcc`, região `sa-east-1`.
 
-## Estado GROK (06/12/2026)
+Supabase é a fonte persistente de catálogo, preços, zonas e pedidos. O navegador não define valores financeiros. WhatsApp é canal complementar após persistência e não prova que a loja aceitou ou recebeu o pedido.
 
-| Lote | Estado |
-|---|---|
-| GROK-00 / GROK-01 | Concluídos no escopo documentado |
-| GROK-02 | **Hardening aplicado** — privilégios públicos revogados, policies filtradas, search_path fixo; default ACL de supabase_admin ainda requer acesso administrativo |
-| GROK-03 banco | Migration `20261205203942` aplicada e versionada em `main` (PR #85/#87) |
-| GROK-03 app | **Integrado e publicado** — PR #88 merged; correção complementar de total de opcionais em PR #90; PR #89 é duplicada e não deve ser mesclada |
-| GROK-04+ | Não iniciados |
+## Estado observado em 11/12/2026 (BRT)
 
-- Supabase `turquia-lanches` (`sxpsewnfgpkppqivzvcc`): `ACTIVE_HEALTHY`, sa-east-1.
-- Notebook auditoria: https://supabase.com/dashboard/project/sxpsewnfgpkppqivzvcc/explorer/notebook/01def04a-0eae-4495-8775-803de1cf979c
-- Baseline dados: 5 categorias, 18 produtos (preço teste R$ 14,12), 0 grupos/opções, 3 zonas, 1 pedido histórico.
-- **Não** publicar R$ 14,12 como comercial. **Não** inventar opcionais. **Não** alterar pedido/preço histórico.
+| Componente | Evidência | Estado |
+|---|---|---|
+| GitHub main | Commit `164f67193f068573d0757ab8c9b67ab947aed46d` | Acessível |
+| Vercel produção | Deployment `dpl_6UEuxHe7bpkZhdMT8irr3AUwtDbC` | READY |
+| Homepage | HTTP 200 | Smoke básico aprovado |
+| `/api/health` | HTTP 200 | Liveness apenas, não readiness do banco |
+| `/api/admin` sem token | HTTP 401 | Proteção básica observada |
+| Supabase principal | `INACTIVE` | **Bloqueio P0** |
+| PR #92 | Aberta, mergeable, dois findings não resolvidos | Não mesclar como está |
 
-## Plano de integração e hardening GROK — 06/12/2026
+A consulta ao Supabase retornou INACTIVE e impediu revalidar tabelas/migrations nessa sessão. As evidências de banco datadas de 06/12 são históricas, não devem ser apresentadas como estado remoto atual até nova consulta.
 
-**Documento canônico:** [`documentacao/PLANO_GROK_03_APP_INTEGRACAO.md`](documentacao/PLANO_GROK_03_APP_INTEGRACAO.md)
+## Implementações já existentes no repositório
 
-Escopo da próxima entrega de código:
-1. `api/orders.js` — erros novos (`OPTION_SELECTION_LIMIT`, `DUPLICATE_OPTIONS`, `INVALID_ORDER_ITEM`, `INVALID_ORDER_PAYLOAD`) como 400; preservar `optionSnapshots`.
-2. `api/admin.js` — nested select de `order_item_options`.
-3. `OrderConfirmedPage.jsx` + `whatsappOrder.js` — exibir adicionais do snapshot.
-4. Checkout — mensagens de erro legíveis.
-5. Testes unitários mínimos.
+- Catálogo remoto e fallback local explicitamente provisório.
+- Checkout bloqueia envio se catálogo/preço remoto não está confirmado.
+- API de pedidos e RPC transacional `create_order(jsonb)`.
+- Idempotência e snapshots de itens/opcionais.
+- API e painel administrativo protegidos por `ADMIN_TOKEN`.
+- Migration de hardening de privilégios/RLS e migration GROK-03 de snapshots.
+- PRs #76, #83, #85, #87, #88, #90 e #91 integradas; #89 encerrada sem merge.
+- PR #92 permanece aberta com findings sobre allowlist de tabelas de pedidos e default ACL do role interno `supabase_admin`.
 
-Branch executada: `fix/grok-audit-remediation-2026-12-06` (PR #88).
+Implementação no código não equivale a integração atual validada enquanto o Supabase estiver inativo.
 
-Ordem: API orders → WhatsApp/confirmação → admin → checkout msgs → testes → PR.
+## Plano obrigatório
 
-Fora de escopo: seed, preço comercial, pedido real em produção, custo extra. Migration de hardening aplicada: `20261206192526_grok_audit_hardening_20261206160000`.
+Leia e siga [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md). Ordem:
 
-## Documentos de referência imediata
+1. **P0:** reativar o projeto Supabase existente e executar auditoria read-only de schema, migrations, RLS, policies, grants, funções, triggers, sequences e advisors.
+2. **P1:** corrigir PR #92. A allowlist deve considerar as oito tabelas usadas pela aplicação; expor apenas `create_order(jsonb)`, não `handle_updated_at()`. Manter auto-exposure OFF e negar acesso direto público às três tabelas de pedidos. Resolver/documentar separadamente o default ACL de `supabase_admin`.
+3. **P2:** testar catálogo, preços, checkout, opções, RPC, snapshots, idempotência e admin. Criar readiness check real separado do health de liveness.
+4. **P3:** confirmar dados comerciais e operacionais com a loja.
+5. **P4:** manter documentação sincronizada e evidências rastreáveis.
+6. **P5:** piloto controlado e lançamento após todos os gates e aceite da loja.
 
-| Documento | Papel |
-|---|---|
-| `documentacao/PLANO_GROK_03_APP_INTEGRACAO.md` | Plano operacional da integração app |
-| `documentacao/CONSOLIDACAO_PRS_GROK_2026-12-05.md` | Auditoria PRs #84/#85 |
-| `documentacao/PLANO_GROK_IMPLEMENTACAO.md` | Plano geral + seção 14 |
-| `AGENTS.md` | Regras globais de agentes |
-| `GUIA.md` / `ROADMAP.md` | Arquitetura e escopo |
+## Segurança e preservação
 
-## Regras inegociáveis (resumo)
+- Não expor `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN` ou credenciais.
+- Não criar outro projeto Supabase para substituir o existente.
+- Não executar reset, drop, truncate, seed, `db push` ou `migration repair` sem diagnóstico, revisão de impacto, plano de rollback e autorização específica.
+- Não alterar preços de teste, preços comerciais, pedidos ou snapshots históricos.
+- Não criar pedido real sem autorização operacional.
+- Não conceder acesso público a `orders`, `order_items` ou `order_item_options`.
+- Não tentar contornar privilégios do role interno `supabase_admin`.
+- Não inventar dados comerciais ou tratar preços de teste de R$ 14,12 como oficiais.
+- Custo adicional autorizado como objetivo: R$ 0 / US$ 0. Não contratar nada sem autorização.
 
-- Sem TRUNCATE/DROP/seed/db push; hardening é versionado e aplicado por migration controlada.
-- Sem alterar preço comercial ou pedido histórico.
-- Sem expor service role / ADMIN_TOKEN.
-- Sem inventar dados comerciais.
-- Evidência atual prevalece sobre documento antigo.
+## Documentos de referência
 
-**Execução atual:** `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
+- `documentacao/PLANO-EXECUCAO-2026-12-11.md`: plano operacional atual, P0–P5.
+- `GUIA.md`: estado técnico e histórico de evidências.
+- `ROADMAP.md`: escopo do produto e fases.
+- `documentacao/PROXIMOS-PASSOS.md`: ação operacional imediata.
+- `documentacao/DECISOES-PENDENTES.md`: decisões comerciais e confirmações da loja.
+- `documentacao/CHECKLIST-LANCAMENTO.md`: gates de lançamento.
+- `documentacao/REGISTRO-OPERACIONAL.md`: log de execução.
+- `AGENTS.md`: regras de agentes.
 
-**Regra central: contexto orienta; evidência decide.**
+## Regra de trabalho
 
+Investigue a realidade antes de agir. Diferencie claramente:
+- implementado no código;
+- aplicado no serviço remoto;
+- validado por teste;
+- confirmado pela loja;
+- apenas planejado.
 
-## Complemento operacional — revisão PR #89 (06/12/2026)
-
-- PR #89 reutilizou a branch já integrada pela #88, apresentou histórico divergente e foi fechada como duplicada/superseded.
-- Achado P2: snapshots da criação inicial omitem total no JSON retornado pela RPC, embora o total seja persistido no banco.
-- Correção isolada na PR #90, merged em `8c08795`: derivar o total em centavos no normalizador quando ausente, preservando total explícito; teste unitário para quantidade > 1.
-- A correção não requer DDL nem alteração de dados. Ver `documentacao/AUDITORIA-EXECUCAO-GROK-2026-12-06.md`.
-
-- CI #260 e #261 aprovados; Codex review da PR #90 sem findings; Preview e Production Vercel READY; smoke tests `/api/health` 200 e `/api/admin` sem token 401.
-
-
-## Revalidação de segurança Supabase — 06/12/2026 (BRT, pós-hardening)
-
-Esta seção prevalece sobre descrições históricas de grants/policies anteriores à migration `20261206192526_grok_audit_hardening_20261206160000`.
-
-- Projeto `sxpsewnfgpkppqivzvcc`: `ACTIVE_HEALTHY`, PostgreSQL 17.12.
-- Migration de hardening consta no histórico remoto.
-- ACLs efetivas nas oito tabelas públicas foram verificadas: `anon`/`authenticated` não têm INSERT, UPDATE, DELETE ou TRUNCATE; não têm acesso direto a `orders`, `order_items` e `order_item_options`.
-- Leitura pública permanece restrita às cinco tabelas necessárias à vitrine: categories, products, product_option_groups, product_options e delivery_zones.
-- Policies foram verificadas no catálogo PostgreSQL: categories/products/grupos/opções exigem registros ativos e relações com produto/categoria ativos; delivery_zones exige `active=true`.
-- Tabelas de pedidos permanecem com RLS habilitado e sem policies, intencionalmente: o acesso é via backend/RPC privilegiada; não criar policy pública genérica.
-- `create_order(jsonb)` está `SECURITY DEFINER`, com `search_path=''`, objetos de negócio qualificados pelo schema `public`, e EXECUTE restrito a `service_role`; `anon` e `authenticated` não executam.
-- `handle_updated_at()` usa `search_path=pg_catalog`; EXECUTE não está disponível a `anon`/`authenticated`.
-- Sequence `orders_order_number_seq` não concede privilégios aos papéis públicos.
-- Índice `idx_product_option_groups_product_id` existe.
-- Default privileges de `postgres` em `public` estão restritos a `postgres` e `service_role`.
-- Pendência administrativa: default ACL de objetos criados por `supabase_admin` no schema `public` ainda inclui anon/authenticated. A sessão conectada como `postgres` não é membro de `supabase_admin`; não tentar contornar ou elevar privilégios. Corrigir somente em sessão administrativa autorizada.
-- Advisors atuais: três INFO `rls_enabled_no_policy` nas tabelas de pedidos (esperados pelo modelo de acesso); quatro INFO `unused_index` em banco de baixo tráfego. Não remover índices apenas por esse alerta.
-- Branch Supabase de desenvolvimento ainda reporta `MIGRATIONS_FAILED`; o projeto principal permanece saudável. Não executar reset/repair/merge para mascarar drift.
-
-Nenhuma escrita de dados comerciais ou pedidos foi realizada nesta revalidação.
+Atualize o registro operacional em toda sessão. Não declare fase concluída sem evidência. Faça alterações em branch e PR, valide o diff e pare no escopo autorizado.
