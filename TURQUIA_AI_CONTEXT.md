@@ -139,3 +139,18 @@ A configuração efetiva da Data API foi validada em Preview e Production por ch
 - `GET /api/ready` produção HTTP 200: catálogo público ok, pedidos bloqueados para anon e acesso administrativo backend ok.
 - Smoke produção: homepage 200, health 200, admin sem token 401, orders GET 405.
 - Nenhum pedido criado. Sem escrita no banco.
+
+
+## Pós-merge PR #98 — 12/12/2026
+
+- PR #98 merged por squash na main: `d9f138b2aee6ca468dc3d6559016a04ef718c272`.
+- Quality #289 success: 108 testes unitários e 44 testes Playwright E2E; `npm run check` aprovado.
+- Correções de carrinho/checkout, normalização de opcionais, validação da resposta RPC, resiliência da API administrativa e limites de consultas.
+- Preview `dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY` READY e smoke aprovado.
+- Check Vercel do merge falhou por limite de builds Hobby. Última Production observada está no commit `1c65b3947c835adc5d97bd6048d0431940272885`, não declarar PR #98 em produção.
+- P2 segue parcial até os testes integrados de RPC/idempotência e admin autenticado.
+- Nenhuma escrita no Supabase, pedido real, mudança comercial ou secret.
+
+### Complemento P2 — validação read-only da RPC — 12/12/2026
+
+Sete probes negativos da public.create_order(jsonb) foram executados e rejeitados com os códigos esperados: chave inválida, campos ausentes, método de pagamento inválido, carrinho vazio, zona inválida, quantidade fracionária e opções duplicadas. Contagens de pedidos mantidas em 1 order, 1 order_item, 0 order_item_options. Nenhuma escrita comercial foi realizada. Production /api/ready HTTP 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso administrativo backend. Ainda faltam caminho válido/replay transacional e painel autenticado.

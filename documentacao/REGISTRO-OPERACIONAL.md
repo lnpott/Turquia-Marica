@@ -217,3 +217,22 @@ Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_pri
 5. CI Quality #284 success, incluindo `npm run check` e 44 testes Playwright E2E aprovados.
 6. CI de push main #285 estava em execução no horário deste registro.
 7. Nenhuma escrita no Supabase, nenhum pedido criado e nenhum preço/segredo alterado.
+
+
+### Sessão 12/12/2026 — pós-merge PR #98
+
+1. PR #98 merged por squash na `main`, commit `d9f138b2aee6ca468dc3d6559016a04ef718c272`.
+2. CI Quality #289 success; `npm run check` aprovado, 108 testes unitários e 44 testes Playwright E2E aprovados.
+3. Correções: limites de opcionais no orçamento; normalização de IDs; rejeição de duplicidades; descarte de linhas inválidas do carrinho persistido; validação estrita da resposta RPC; tratamento de falhas administrativas e limites de consultas.
+4. Preview `dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY` READY no commit `898cfd7`; smoke homepage 200, health 200, ready 200, admin sem token 401, orders GET 405.
+5. Check Vercel do merge falhou pelo limite de builds Hobby. A última Production observada permanece no commit `1c65b3947c835adc5d97bd6048d0431940272885` (PR #97); não declarar PR #98 em produção.
+6. Nenhuma escrita Supabase, nenhum pedido criado, nenhum preço ou secret alterado.
+7. P2 permanece parcial: faltam testes integrados de checkout/RPC/idempotência e painel com token válido, sem pedido comercial.
+
+### Complemento — probes negativos RPC e readiness — 12/12/2026
+
+1. Executados sete cenários negativos em public.create_order(jsonb) com DO/PLpgSQL, capturando e conferindo os códigos de validação: INVALID_IDEMPOTENCY_KEY, MISSING_CUSTOMER_FIELDS, INVALID_PAYMENT_METHOD, EMPTY_CART, DELIVERY_ZONE_UNAVAILABLE, INVALID_QUANTITY e DUPLICATE_OPTIONS.
+2. O bloco concluiu sem falha; todos os casos foram rejeitados antes de inserir pedido.
+3. Contagens após o teste: orders=1, order_items=1, order_item_options=0, iguais às contagens anteriores.
+4. Production /api/ready HTTP 200: publicCatalog=ok, publicOrders=blocked, serverAdmin=ok.
+5. Não foi exercitado o caminho válido de criação/replay nem o painel com token válido. Nenhum pedido novo ou dado comercial foi criado/alterado.

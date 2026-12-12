@@ -240,3 +240,24 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - CI Quality #284 da PR #96 passou; `npm run check` e Playwright E2E concluídos (44 testes passaram).
 - CI de push da main #285 estava em execução no momento deste registro.
 - Nenhuma escrita SQL/migration, pedido ou alteração comercial foi feita.
+
+
+## Pós-merge PR #98 — endurecimento de checkout e APIs — 12/12/2026
+
+- PR #98 merged por squash na `main`: commit `d9f138b2aee6ca468dc3d6559016a04ef718c272`.
+- CI Quality #289: success. `npm run check` aprovado; 108 testes unitários e 44 testes Playwright E2E passaram.
+- Implementado: validação de limites min/max dos grupos de opcionais no orçamento do carrinho; normalização/rejeição de IDs duplicados; descarte de linhas inválidas do localStorage; validação de payload e da resposta da RPC; tratamento mais seguro de falhas administrativas; limites de volume nas consultas administrativas.
+- Preview Vercel `dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY` READY, commit `898cfd7`. Smoke: homepage 200, `/api/health` 200, `/api/ready` 200, `/api/admin` sem token 401 e `/api/orders` GET 405.
+- O último commit da PR antes do merge acrescentou apenas ajuste de fixture de teste; o código de aplicação validado no Preview é o mesmo.
+- Check Vercel para o merge da PR #98 falhou por limite de builds do plano Hobby (`upgradeToPro=build-rate-limit`). Não fazer upgrade. A última Production deployment observada é a PR #97, commit `1c65b3947c835adc5d97bd6048d0431940272885`; não há evidência de que o código da PR #98 esteja publicado em Production.
+- Nenhuma migration/SQL aplicada; nenhum pedido criado/alterado; nenhum preço, dado comercial ou secret alterado.
+
+**Estado P2:** endurecimento do código e CI concluídos; integração funcional em produção ainda não concluída. Próximo: recuperar a capacidade de deployment sem custo (aguardar janela de quota/usar deployment já pronto somente se elegível), confirmar Preview/Production e executar testes integrados de checkout/RPC/idempotência/admin autenticado sem gravar pedido comercial.
+
+### Complemento de validação integrada read-only — 12/12/2026
+
+- Supabase create_order(jsonb) foi exercitada com casos negativos controlados dentro de bloco PL/pgSQL: chave de idempotência inválida, campos obrigatórios ausentes, método de pagamento inválido, carrinho vazio, zona inválida, quantidade fracionária e opcionais duplicados.
+- Cada chamada foi obrigada a retornar o SQLSTATE/código de validação esperado. O bloco terminou sem exceções de teste.
+- Contagens antes/depois permanecem iguais: orders 1, order_items 1, order_item_options 0. Nenhum pedido foi inserido.
+- /api/ready em Production respondeu HTTP 200: catálogo público ok, pedidos bloqueados para anon e relações administrativas ok.
+- Limite: ainda não foi exercitado o caminho de sucesso da RPC nem o replay/idempotência com uma ordem transacional válida, porque isso exige criar uma linha de pedido ou uma estratégia isolada com rollback comprovado. Admin autenticado também não foi testado.
