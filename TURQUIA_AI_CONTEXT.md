@@ -154,3 +154,13 @@ A configuração efetiva da Data API foi validada em Preview e Production por ch
 ### Complemento P2 — validação read-only da RPC — 12/12/2026
 
 Sete probes negativos da public.create_order(jsonb) foram executados e rejeitados com os códigos esperados: chave inválida, campos ausentes, método de pagamento inválido, carrinho vazio, zona inválida, quantidade fracionária e opções duplicadas. Contagens de pedidos mantidas em 1 order, 1 order_item, 0 order_item_options. Nenhuma escrita comercial foi realizada. Production /api/ready HTTP 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso administrativo backend. Ainda faltam caminho válido/replay transacional e painel autenticado.
+
+### P2 — caminho válido RPC e idempotência — 12/12/2026
+
+Teste transacional válido de public.create_order(jsonb) executado duas vezes com a mesma chave: primeira resposta replay=false, segunda replay=true, mesmo orderId/orderNumber, snapshots de um item e totais coerentes. A transação foi revertida; chave não existe e contagens mantidas (1 order, 1 order_item, 0 order_item_options). Production smoke atual: homepage, health e ready 200; admin sem token 401; orders GET 405. PR #98 ainda não está comprovadamente publicada em Production por rate limit Hobby. Valores técnicos usados no teste não são preços comerciais.
+
+### Correção de evidência Vercel — 12/12/2026
+
+A revisão posterior do SHA da Preview mostrou que o deployment dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY foi construído no commit 898cfd7, que é anterior ao merge d9f138b. A comparação entre esses commits identifica alterações em 11 arquivos, incluindo api/admin.js, api/orders.js, api/lib/orderPayload.js, src/contexts/CartContext.jsx e src/lib/quoteCart.js. Portanto, esse Preview NÃO contém toda a implementação merged da PR #98 e NÃO pode ser promovido para Production.
+
+A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d0431940272885 (PR #97). O smoke atual confirma a saúde/readiness dessa versão publicada, não a PR #98. O deploy correto depende de novo build a partir da main/commit d9f138b quando a cota Hobby permitir. Não promover o Preview antigo.

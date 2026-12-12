@@ -261,3 +261,19 @@ A auditoria read-only inicial está registrada em [AUDITORIA-SUPABASE-P0-2026-12
 - Contagens antes/depois permanecem iguais: orders 1, order_items 1, order_item_options 0. Nenhum pedido foi inserido.
 - /api/ready em Production respondeu HTTP 200: catálogo público ok, pedidos bloqueados para anon e relações administrativas ok.
 - Limite: ainda não foi exercitado o caminho de sucesso da RPC nem o replay/idempotência com uma ordem transacional válida, porque isso exige criar uma linha de pedido ou uma estratégia isolada com rollback comprovado. Admin autenticado também não foi testado.
+
+### Caminho válido da RPC e idempotência com rollback comprovado — 12/12/2026
+
+- Executada chamada válida a public.create_order(jsonb) dentro de transação explícita BEGIN/ROLLBACK, usando produto ativo existente e zona ativa; dados de cliente foram marcadores de teste, sem finalidade de entrega.
+- Primeira chamada retornou replay=false; segunda chamada com a mesma idempotencyKey retornou replay=true.
+- Ambas retornaram o mesmo orderId e orderNumber, total coerente (subtotal + taxa) e um item no snapshot.
+- Resultado observado: subtotal 1412 centavos, taxa 500, total 1912. Esses valores são dados atuais de teste, não preços comerciais aprovados.
+- Após ROLLBACK, a chave de teste não existe e contagens permanecem orders=1, order_items=1, order_item_options=0.
+- Smoke Production: homepage 200, /api/health 200, /api/ready 200, /api/admin sem token 401, /api/orders GET 405 com Allow: POST.
+- Limite: o deployment de produção ainda corresponde à PR #97; a PR #98 está merged, mas o check de deploy falhou por rate limit Hobby. O smoke confirma o serviço publicado atualmente, não o código da PR #98.
+
+### Correção de evidência Vercel — 12/12/2026
+
+A revisão posterior do SHA da Preview mostrou que o deployment dpl_Bqp5hfLAN3ALj9UqTLzELrahSHPY foi construído no commit 898cfd7, que é anterior ao merge d9f138b. A comparação entre esses commits identifica alterações em 11 arquivos, incluindo api/admin.js, api/orders.js, api/lib/orderPayload.js, src/contexts/CartContext.jsx e src/lib/quoteCart.js. Portanto, esse Preview NÃO contém toda a implementação merged da PR #98 e NÃO pode ser promovido para Production.
+
+A última Production observada permanece no commit 1c65b3947c835adc5d97bd6048d0431940272885 (PR #97). O smoke atual confirma a saúde/readiness dessa versão publicada, não a PR #98. O deploy correto depende de novo build a partir da main/commit d9f138b quando a cota Hobby permitir. Não promover o Preview antigo.
