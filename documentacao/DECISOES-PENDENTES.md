@@ -22,3 +22,30 @@ Registro canônico de decisões comerciais e arquiteturais alinhadas para a evol
 - **WhatsApp Oficial:** +55 21 96469-9374
 - **Instagram:** @turquialanches
 - **Canal de Pedido:** Site (checkout próprio com gravação no Supabase) -> Notificação/Confirmação no WhatsApp Oficial
+
+
+---
+
+## Situação de confirmação e implantação — 11/12/2026 (BRT)
+
+As decisões D1–D10 acima registram alinhamentos históricos e continuam sendo referência, mas não substituem a confirmação atual dos dados comerciais pela loja antes da publicação.
+
+### Confirmações que ainda precisam de evidência operacional
+
+- Catálogo vigente, preços oficiais, fotos e disponibilidade.
+- Existência e preço de cada opcional, grupo, tamanho ou complemento.
+- Bairros/raio atendido, taxa, pedido mínimo e validação real do endereço.
+- Número WhatsApp operacional e responsável pelo atendimento.
+- Formas de pagamento efetivamente aceitas.
+- Política de privacidade, retenção e descarte de dados.
+- Responsável por acompanhar pedidos e alterar catálogo.
+
+### Regra de publicação
+
+Os valores de teste registrados em auditorias anteriores, incluindo R$ 14,12 por produto, não são preços comerciais. Não cadastrar opcionais ou taxas por inferência. Alterações devem ser aprovadas pela loja e executadas pelo fluxo administrativo autorizado.
+
+### Estado de infraestrutura
+
+Na auditoria de 11/12/2026 (BRT), o Supabase retornou INACTIVE. Portanto, os dados e o schema remoto não foram revalidados nesta data. As confirmações técnicas anteriores de 06/12 permanecem históricas até a próxima auditoria com o projeto ativo.
+
+Plano operacional: [PLANO-EXECUCAO-2026-12-11.md](PLANO-EXECUCAO-2026-12-11.md).
