@@ -73,7 +73,8 @@ export default async function handler(request, response) {
         supabaseServer
           .from('products')
           .select('*')
-          .order('display_order', { ascending: true }),
+          .order('display_order', { ascending: true })
+          .limit(500),
       ])
 
       if (ordersResult.error || productsResult.error) {
