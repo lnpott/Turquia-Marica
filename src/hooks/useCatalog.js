@@ -73,7 +73,6 @@ let catalogState = {
   loading: true,
   refreshing: false,
   error: null,
-  provisional: false,
   status: 'loading',
   remoteConfirmed: false,
 }
@@ -105,7 +104,6 @@ async function fetchRemoteCatalog() {
     products: (prodRes.data || []).map(mapRemoteProduct),
     deliveryZones: zonesRes.error ? [] : (zonesRes.data || []),
     error: zonesRes.error || null,
-    provisional: false,
     remoteConfirmed: true,
   }
 }
