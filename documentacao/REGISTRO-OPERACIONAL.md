@@ -147,3 +147,40 @@ A auditoria read-only atualizada está em [documentacao/AUDITORIA-2026-12-05.md]
 - GROK-02: bloqueado até staging isolado, revisão da migration e autorização explícita.
 
 Nenhuma escrita foi feita no banco. A migration 20261205120000_harden_public_privileges.sql continua não aplicada e não autorizada para produção.
+
+
+---
+
+## Sessão 11/12/2026 (BRT) — consolidação documental e plano P0–P5
+
+### O que foi feito
+
+1. Reauditoria dos documentos de referência e do estado integrado reportado para GitHub, Vercel e Supabase.
+2. Consolidado o plano operacional P0–P5 em `documentacao/PLANO-EXECUCAO-2026-12-11.md`.
+3. Atualizados os documentos de orientação, próximos passos, checklist e contexto de agentes para refletir a situação observada:
+   - GitHub main no commit `164f671`.
+   - Vercel Production READY.
+   - Homepage HTTP 200.
+   - `/api/health` HTTP 200, somente liveness.
+   - `/api/admin` sem token HTTP 401.
+   - Supabase retornou INACTIVE.
+   - PR #92 aberta com dois findings pendentes.
+
+### O que não foi feito
+
+- [ ] Reativar ou modificar o projeto Supabase.
+- [ ] Executar SQL, migrations, seed, reset, repair ou qualquer escrita no banco.
+- [ ] Alterar variáveis, secrets ou configurações Vercel.
+- [ ] Alterar código funcional da aplicação.
+- [ ] Mesclar ou modificar PR #92.
+- [ ] Alterar preços, catálogo, pedidos ou dados comerciais.
+- [ ] Criar pedido de teste ou real.
+- [ ] Executar deploy.
+
+### Próxima ação
+
+P0: reativar o projeto Supabase existente e executar auditoria read-only completa. Não iniciar P1 até confirmar o schema e o estado remoto atual.
+
+### Observação
+
+Esta sessão registra uma atualização de documentação em branch/PR. O histórico anterior foi preservado e deve ser lido como evidência datada, não como status atual.
