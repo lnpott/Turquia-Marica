@@ -132,7 +132,7 @@ function markCatalogUnavailable(error) {
 }
 
 /** Atualiza sem permitir que chamadas concorrentes disputem o estado global. */
-export function refreshCatalog() {
+export function refreshCatalog(fetcher = fetchRemoteCatalog) {
   if (loadPromise) return loadPromise
 
   setCatalogState({
@@ -142,7 +142,7 @@ export function refreshCatalog() {
   })
 
   loadPromise = (async () => {
-    const result = await withTimeout(fetchRemoteCatalog(), REMOTE_TIMEOUT_MS)
+    const result = await withTimeout(fetcher(), REMOTE_TIMEOUT_MS)
 
     if (result.timedOut) {
       markCatalogUnavailable(new Error('Tempo esgotado ao consultar o catálogo remoto.'))
@@ -164,19 +164,20 @@ export function refreshCatalog() {
   return loadPromise
 }
 
-function startCatalogSync() {
+function startCatalogSync(fetcher = fetchRemoteCatalog) {
   if (syncStarted || typeof window === 'undefined') return
   syncStarted = true
 
+  const refresh = () => refreshCatalog(fetcher)
   window.setInterval(() => {
-    if (document.visibilityState === 'visible') refreshCatalog()
+    if (document.visibilityState === 'visible') refresh()
   }, CATALOG_REFRESH_MS)
 
-  window.addEventListener('focus', refreshCatalog)
+  window.addEventListener('focus', refresh)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') refreshCatalog()
+    if (document.visibilityState === 'visible') refresh()
   })
-  window.addEventListener('turquia:catalog-updated', refreshCatalog)
+  window.addEventListener('turquia:catalog-updated', refresh)
 }
 
 function subscribe(listener) {
@@ -193,13 +194,13 @@ function getSnapshot() {
  * Imagens locais podem completar a apresentação, nunca substituir dados comerciais.
  * Atualiza a cada 15s, ao voltar para a aba e após uma gravação no painel.
  */
-export function useCatalog() {
+export function useCatalog(fetcher = fetchRemoteCatalog) {
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
   useEffect(() => {
-    startCatalogSync()
-    refreshCatalog()
-  }, [])
+    startCatalogSync(fetcher)
+    refreshCatalog(fetcher)
+  }, [fetcher])
 
   return state
 }
