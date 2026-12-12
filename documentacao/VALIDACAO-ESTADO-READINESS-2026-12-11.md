@@ -28,7 +28,7 @@
 - `GET /api/admin` sem token: HTTP 401, comportamento esperado.
 - `GET /api/orders`: HTTP 405 com `Allow: POST`, comportamento esperado.
 - `GET /api/products` e `GET /api/delivery-zones`: HTTP 404. Essas rotas serverless não existem; o frontend consulta as tabelas diretamente com Supabase JS. Não interpretar como falha de API esperada.
-- `/api/ready`: ainda não existe em produção; foi implementada na branch atual para validar os caminhos Data API sem escrita.
+- Preview da PR #96: `GET /api/ready` HTTP 200 com `publicCatalog=ok`, `publicOrders=blocked` e `serverAdmin=ok`. A rota valida acesso sem ler linhas de pedidos.
 
 ## 3. Supabase
 
@@ -36,6 +36,7 @@
 - Leitura pública restrita ao catálogo/entrega.
 - Tabelas de pedidos sem grants/policies diretos para `anon` e `authenticated`.
 - `create_order(jsonb)` SECURITY DEFINER com search_path vazio e EXECUTE apenas para `service_role`.
+- Consulta SQL read-only atual confirmou: `anon` e `authenticated` sem SELECT/INSERT/UPDATE/DELETE em `orders`, `order_items` e `order_item_options`; `service_role` com acesso operacional. Catálogo mantém SELECT e sem escrita pública.
 - Migration ledger remoto contém as mesmas oito versões que `supabase/migrations`.
 - Branch de desenvolvimento reporta `FUNCTIONS_DEPLOYED` e `preview_project_status=ACTIVE_HEALTHY`.
 - Default ACL de objetos futuros criados por `supabase_admin` permanece como risco residual. A sessão disponível não possui membership desse role. Não tentar contornar.
@@ -55,9 +56,9 @@ Foi adicionado `GET /api/ready`, um probe read-only que:
 - não chama a RPC de criação de pedido e não grava dados;
 - não retorna mensagens internas nem valores de credenciais.
 
-Testes unitários adicionados cobrem sucesso, variáveis ausentes, falha no escopo público, falha no escopo backend e método HTTP inválido.
+Testes unitários adicionados cobrem sucesso, variáveis ausentes, falha no escopo público, falha no escopo backend, acesso público indevido a pedidos e método HTTP inválido.
 
-**Estado da alteração:** branch criada; aguarda CI e Preview. Não mesclar nem declarar readiness até receber os resultados reais.
+**Estado da alteração:** Preview `dpl_C3GKfbwDFB9oFdCaumgUU4yAuMwQ` READY no commit `8582134`; `GET /api/ready` 200. CI Quality #283 concluído com sucesso, incluindo `npm run check` e Playwright E2E. PR #96 segue aberta para revisão/merge.
 
 ## 6. Bloqueios comerciais
 
@@ -76,8 +77,8 @@ Testes unitários adicionados cobrem sucesso, variáveis ausentes, falha no esco
 
 ## 8. Próximos gates
 
-1. CI da branch e Preview READY.
-2. `GET /api/ready` 200 em Preview.
+1. CI Quality #283 e Preview READY concluídos.
+2. `GET /api/ready` 200 confirmado; catálogo público acessível e tabelas de pedidos bloqueadas para anon.
 3. Teste visual do catálogo remoto e bloqueio de checkout em Preview.
 4. Testes controlados de RPC/idempotência sem pedidos reais.
 5. Aceite comercial da loja.
