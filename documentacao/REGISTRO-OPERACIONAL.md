@@ -431,3 +431,31 @@ Aguardar a liberação da cota Vercel, publicar o commit `7a8e96f` e validar hom
 6. Não criar pedido de teste ou real. Não ativar checkout.
 
 **Regra permanente reforçada:** registrar em documentação versionada o que foi feito, o que não foi feito, evidências, bloqueios e próximo gate antes de avançar para a etapa seguinte. Nenhuma fase será declarada concluída sem evidência.
+
+ 
+## Consolidação Gemini + auditoria operacional — 12/12/2026 (BRT)
+
+Consolidação de decisões e estado observado em `documentacao/STATUS-OPERACIONAL-2026-12-12.md`.
+
+### Feito
+- Confirmada a decisão de preço único em `products.price_cents`; o painel `/admin` permanece como único canal de edição.
+- Registrada a pesquisa de mercado apenas como referência contextual, sem copiar preços nem alterar os 18 produtos.
+- Estado observado: Supabase `ACTIVE_HEALTHY`; 18 produtos, 5 categorias, 3 zonas e 1 pedido histórico preservados.
+- GitHub `main` no commit `ca475dd9971b8e14cf24282cf503dab50b532082`; Quality #347 success; PR #105 integrada e PR #104 supersedida.
+- Vercel Production READY em `dpl_Frf1341tNxJBaqfoJTbPD8WBjh3a`, commit `ca475dd`, alias `turquia-marica.vercel.app`.
+- Configuração do projeto Vercel enviada para Node.js `22.x` e região de funções `gru1`; a região efetiva ainda precisa ser confirmada em deployment posterior.
+
+### Não feito / não comprovado
+- Nenhum PATCH autenticado de preço foi executado nesta sessão; persistência e atualização visual ponta a ponta continuam pendentes.
+- Nenhum preço, produto, pedido, migration ou secret foi alterado.
+- Preços oficiais e dados comerciais ainda dependem de confirmação da loja.
+- Default ACL residual de `supabase_admin` não foi corrigido por falta de membership administrativo.
+- Checkout permanece desativado; não foi criado pedido de teste; nenhum upgrade pago foi realizado.
+
+### Próximos gates
+1. PATCH controlado no `/admin` com credencial fornecida pelo responsável, sem registrar o token.
+2. Confirmar persistência em `products.price_cents` e atualização da vitrine, sem alterar preço comercial real.
+3. Coletar aceite comercial da loja.
+4. Verificar Node 22 e região `gru1` em deployment posterior, respeitando a cota Hobby.
+5. Manter checkout bloqueado até aceite e validação integrada.
+
