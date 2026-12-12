@@ -55,7 +55,6 @@ describe('useCatalog', () => {
       }],
       deliveryZones: [],
       error: null,
-      provisional: false,
       remoteConfirmed: true,
     })
 
