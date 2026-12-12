@@ -11,7 +11,7 @@ Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**,
 - GitHub: repositório acessível; branch `main` auditada no commit `164f67193f068573d0757ab8c9b67ab947aed46d`.
 - Vercel: deployment de produção READY; homepage HTTP 200.
 - APIs: `/api/health` HTTP 200 (liveness apenas); `/api/admin` sem token HTTP 401.
-- Supabase: projeto `turquia-lanches` retornou **INACTIVE**. A integração não pode ser considerada operacional até reativação e revalidação.
+- Supabase: projeto `turquia-lanches` está **ACTIVE_HEALTHY** na consulta de 12/12. Dados preservados (5 categorias, 18 produtos, 3 zonas, 1 pedido). P0 continua em andamento por divergência de migrations e default ACL de `supabase_admin`. Consulte [Auditoria P0](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md).
 - PR #92: aberta, com dois findings de revisão pendentes. Não mesclar sem corrigir e revalidar.
 - Lançamento comercial: **bloqueado** até concluir recuperação do banco, segurança, testes integrados e confirmação dos dados da loja.
 
@@ -21,7 +21,7 @@ A build/deployment READY não comprova conectividade nem prontidão do banco. O 
 
 O documento operacional canônico é [Plano de execução e recuperação (11/12/2026)](documentacao/PLANO-EXECUCAO-2026-12-11.md). A ordem é:
 
-1. P0: reativar e auditar o Supabase existente, sem recriar nem resetar.
+1. P0: concluir a reconciliação read-only do Supabase ativo, corrigir rastreabilidade de migrations e resolver o default ACL por via administrativa autorizada, sem reset.
 2. P1: corrigir os findings da PR #92 e concluir a configuração da Data API sem acesso público a pedidos.
 3. P2: validar catálogo, checkout, criação de pedidos, snapshots, idempotência e painel administrativo.
 4. P3: confirmar preços, produtos, opcionais, entrega, WhatsApp, pagamento e privacidade com a loja.
@@ -29,6 +29,8 @@ O documento operacional canônico é [Plano de execução e recuperação (11/12
 6. P5: piloto controlado e lançamento somente com aceite da loja.
 
 ## Documentação do projeto
+
+| [Auditoria P0 do Supabase (12/12/2026)](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md) | Evidências read-only, contagens, grants, policies e drift de migrations |
 
 | Arquivo | Responsabilidade |
 |---|---|
