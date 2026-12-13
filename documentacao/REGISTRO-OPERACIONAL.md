@@ -24,6 +24,9 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 15. Issue #114 atualizada para refletir os gates P0–P4 e impedir PATCH de teste em Production antes da validação de segurança/ambiente.
 16. Vercel não retornou deployments para a branch documental; nenhum deployment foi iniciado por esta sessão.
 17. Check Supabase Preview do commit ficou SKIPPED por não haver associação a uma Supabase Branch. A abertura de PR pode provisionar automaticamente um banco Preview pelo GitHub App do Supabase; PR não aberta até confirmar custo/isolamento. Nenhuma branch/banco Supabase foi criado.
+18. Verificados os checks do commit main 81bf65e: quality, build e deploy SUCCESS; Supabase Preview SKIPPED.
+19. Consultados erros de runtime da Vercel nas últimas 24 horas: nenhum erro encontrado.
+20. Revalidados os deployments após os commits documentais: Production permaneceu no deployment READY existente; a branch documental não gerou deployment Vercel.
 
 ### O que não foi feito
 - Nenhuma escrita, migration ou alteração de dados no Supabase.
