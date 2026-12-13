@@ -37,7 +37,7 @@
 - [ ] Comprovar isolamento de Preview sem expor segredos.
 - [x] Reconciliar ledger de migrations: 11/11 versões e arquivos correspondentes.
 - [ ] Confirmar read-after-write da pausa de Preview deployments na Vercel antes de abrir janela de testes.
-- [ ] Preservar os gates de checkout de Production em false.
+- [x] Preservar os gates de checkout de Production em false (ambos lidos como false na Vercel).
 
 ### P1 — Validação controlada do admin (issue #114)
 Somente após os gates P0 aplicáveis:
