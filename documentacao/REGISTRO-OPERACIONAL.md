@@ -515,3 +515,14 @@ Consolidação de decisões e estado observado em `documentacao/STATUS-OPERACION
 Próximas ações: (1) confirmar isolamento Supabase Preview; (2) corrigir default ACL por via suportada; (3) avaliar remoção de DELETE/TRUNCATE da service_role; (4) testar admin/PATCH com autorização; (5) validar região gru1 em Production quando permitido.
 
 - Limite de smoke: não foi possível executar HTTP direto em /, /api/health ou /api/ready nesta sessão; não reutilizar evidência histórica como teste atual. PR #111 commit 8cc324f: check Vercel SUCCESS e Preview READY em gru1, sem equivaler a smoke de Production.
+
+
+### Complemento — commit e atualização da issue #114 (13/12/2026)
+
+- Documentação consolidada na branch docs/turquia-alignment-2026-12-13, commit 510280e85b5f0a567fbfb127204b883ffc91ec0b.
+- Arquivos atualizados: README.md, ROADMAP.md, TURQUIA_AI_CONTEXT.md, AGENTS.md e este registro; novo documentacao/TURQUIA-ALIGNMENT.md.
+- Issue #114 atualizada para refletir a ordem P0–P4 e impedir PATCH de teste em Production antes dos gates de segurança/ambiente.
+- A Vercel não retornou deployments para a branch de documentação; nenhum deploy foi iniciado pela sessão.
+- O check Supabase Preview do commit foi SKIPPED porque a branch não está associada a uma Supabase Branch. Abrir PR pode disparar a criação automática de banco Preview pelo GitHub App do Supabase; por isso, a PR foi retida até confirmar que isso não gera custo adicional ou até existir autorização específica. Não foi criada branch/banco Supabase.
+- A solicitação para desativar Preview deployments foi enviada à Vercel, mas o conector não expõe o campo no read-back; confirmar no painel antes de considerar o bloqueio operacionalmente comprovado.
+- Não houve alteração em código de aplicação, migrations, schema, grants, preços, pedidos, secrets ou configuração de checkout.
