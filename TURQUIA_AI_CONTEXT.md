@@ -1,47 +1,49 @@
-# TURQUIA_AI_CONTEXT.md — Handoff para agentes
+# TURQUIA_AI_CONTEXT.md — Handoff canônico para agentes
 
-> Leia este arquivo primeiro. Depois leia `PRODUTO.md` e `ROADMAP.md`.
-> Atualizado em: 12/12/2026.
+> Leia este arquivo primeiro. Depois leia PRODUTO.md, ROADMAP.md, documentacao/TURQUIA-ALIGNMENT.md, documentacao/REGISTRO-OPERACIONAL.md e AGENTS.md.  
+> Atualizado em: 13/12/2026 (BRT).
 
-## O que é este projeto
+## Projeto
 
-Turquia Lanches — site institucional + catálogo + pedidos da loja em Parque Nanci, Maricá/RJ.
-
+- Produto: Turquia Lanches, site institucional, catálogo e pedidos.
 - Produção: https://turquia-marica.vercel.app/
-- GitHub: `lnpott/Turquia-Marica`
-- Vercel: `turquia-marica`
-- Supabase: `turquia-lanches` (`sxpsewnfgpkppqivzvcc`, `sa-east-1`)
+- GitHub: lnpott/Turquia-Marica
+- Vercel: turquia-marica
+- Supabase: turquia-lanches, ref sxpsewnfgpkppqivzvcc, sa-east-1.
 
-## Documentos oficiais (leia nesta ordem)
+## Estado técnico revalidado
 
-1. **`PRODUTO.md`** — conceito, princípios invioláveis e escopo
-2. **`ROADMAP.md`** — estado atual real + plano ordenado (P1 → P4)
-3. **`documentacao/REGISTRO-OPERACIONAL.md`** — log de tudo que aconteceu (obrigatório)
-4. **`AGENTS.md`** — regras de comportamento para agentes
+- GitHub main: 81bf65e80b96d43e8f70e0e32d1161db3941d4a9; PR #115 integrada.
+- Vercel Production: dpl_FFjP4r3hWAK4oDzgazp6RoEBHYCy, READY no mesmo commit; Node 22.x; região gru1.
+- Supabase: ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Migrations: 11/11 arquivos locais correspondem ao ledger remoto.
+- Dados: 18 produtos, 5 categorias, 3 zonas, 1 pedido histórico; todos os produtos estão em 1412 centavos (R$ 14,12), valor de teste.
+- Checkout Production: VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false.
+- Issue #114 permanece aberta e deve seguir a ordem de gates do TURQUIA ALIGNMENT.
 
-Qualquer outro arquivo em `documentacao/` é apoio ou histórico. Em caso de conflito, prevalecem os quatro acima.
+## Bloqueios prioritários
 
-## Estado resumido (12/12/2026)
+1. Default ACL de supabase_admin ainda concede privilégios amplos para objetos futuros em public; a sessão atual não pode administrar essa role.
+2. service_role ainda possui DELETE e TRUNCATE nas três tabelas de pedidos. Não revogar sem análise de dependências, plano reversível e testes.
+3. Isolamento do Supabase Preview não comprovado. Não criar pedidos de teste.
+4. Admin atual não é CRUD completo: suporta GET, PATCH de preço/status de produto e PATCH de status de pedido; lista até 50 pedidos.
+5. Dados comerciais e aceite da loja ainda pendentes.
 
-- `main` em `18abba2` (PRs #111 e #113 integradas)
-- Production READY no mesmo commit, região `gru1`
-- Checkout desativado de propósito
-- Painel admin estabilizado no código, mas **ainda sem validação ponta a ponta com gravação real**
-- 18 produtos com preço de teste R$ 14,12 (não comercial)
-- Issue aberta: #114 (Admin Fase 2)
+## Regras invioláveis
 
-## Regras que não se negociam
-
-- Supabase é a única fonte de verdade de preço e pedido
-- Preço só muda pelo `/admin` autenticado
-- Não inventar dados comerciais
-- Não ativar checkout sem aceite explícito da loja
-- Não expor `SUPABASE_SERVICE_ROLE_KEY` nem `ADMIN_TOKEN`
-- Tudo que for feito (mesmo sem PR/commit) deve ser registrado no `REGISTRO-OPERACIONAL.md`
-- Custo adicional objetivo: R$ 0
+- Supabase é a fonte única de preço e pedido.
+- products.price_cents é a fonte única de preço.
+- Preço de R$ 14,12 é teste, não comercial.
+- Não ativar checkout sem testes completos e aceite explícito da loja.
+- Não alterar pedido, preço ou configuração comercial sem autorização específica.
+- Não expor SUPABASE_SERVICE_ROLE_KEY, ADMIN_TOKEN ou outros segredos.
+- Não tentar assumir supabase_admin nem contornar privilégios.
+- Não fazer reset, drop, truncate ou repair especulativo de migrations.
+- Custo adicional objetivo: R$ 0.
+- Registrar tudo, inclusive o que não foi executado, em documentacao/REGISTRO-OPERACIONAL.md.
 
 ## Próxima ação
 
-Executar o **P1 da issue #114** (validação real controlada do admin) e registrar o resultado.
+Executar P0 do TURQUIA ALIGNMENT. Depois, realizar P1 de validação autenticada do admin somente em ambiente isolado e autorizado. Não fazer PATCH de teste em Production por padrão.
 
-Não declare nada “pronto” sem evidência. Diferencie sempre: implementado no código × aplicado no serviço × validado por teste × confirmado pela loja.
+Diferencie sempre: implementado no código × aplicado no serviço × validado por teste × aprovado pela loja.

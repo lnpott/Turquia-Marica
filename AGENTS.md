@@ -606,8 +606,30 @@ Antes de encerrar, confirme:
 
 # 23. Fonte operacional canônica — Turquia Lanches
 
-Para o projeto Turquia Lanches, antes de qualquer execução, leia `documentacao/PLANO-EXECUCAO-2026-12-11.md` e `TURQUIA_AI_CONTEXT.md`. O plano P0–P5 é a fonte de prioridade operacional vigente; registros antigos não devem ser tratados como estado atual.
+Antes de qualquer tarefa no projeto, leia nesta ordem: TURQUIA_AI_CONTEXT.md, PRODUTO.md, ROADMAP.md, documentacao/TURQUIA-ALIGNMENT.md, documentacao/REGISTRO-OPERACIONAL.md e este AGENTS.md. Revalide GitHub, código, migrations, Supabase e Vercel. Documentos históricos não provam o estado atual.
 
-Estado atualizado em 12/12/2026: Supabase `ACTIVE_HEALTHY`; Vercel Production READY no commit `ce846fc` após merge da PR #92; `/api/health` é liveness apenas. PR #92 foi merged com a correção da allowlist. PR #94 foi merged (`dbd72e4`); os oito timestamps do migration ledger agora estão alinhados no Git. A Data API ainda depende dos toggles manuais no Dashboard; não declarar checkout pronto até smoke tests integrados.
+A hierarquia é:
+1. Estado efetivo do código e dos serviços remotos.
+2. PRODUTO.md para conceito, escopo e princípios.
+3. TURQUIA ALIGNMENT para auditoria cruzada, evidências e gates técnicos.
+4. ROADMAP.md para a ordem de execução.
+5. REGISTRO-OPERACIONAL.md para o histórico de execução.
+6. AGENTS.md para regras de trabalho dos agentes.
 
-Diferencie sempre código implementado, configuração remota aplicada, teste integrado aprovado e aceite comercial da loja. Não marque lançamento pronto com base somente em build, deployment READY ou HTTP 200 de liveness.
+Baseline revalidado em 13/12/2026:
+- GitHub main: 81bf65e80b96d43e8f70e0e32d1161db3941d4a9; PR #115 merged.
+- Vercel Production: dpl_FFjP4r3hWAK4oDzgazp6RoEBHYCy READY no mesmo commit, Node 22.x, região gru1.
+- Supabase turquia-lanches: ACTIVE_HEALTHY; 11/11 migrations locais/remotas alinhadas.
+- Checkout Production: VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false.
+- Issue #114 deve obedecer aos gates P0–P4 de documentacao/TURQUIA-ALIGNMENT.md.
+
+Gates obrigatórios:
+- P0: default ACL de supabase_admin, privilégio DELETE/TRUNCATE de service_role em tabelas de pedidos e isolamento do Supabase Preview. Não tentar elevação ou bypass; usar caminho administrativo suportado.
+- P1: validação autenticada do admin somente após os gates de segurança e ambiente; preferir fixture isolada e reversível. Não fazer PATCH de teste em Production sem autorização específica do responsável e plano de restauração.
+- P2: completar CRUD administrativo e auditoria de alterações.
+- P3: confirmação comercial/operacional pela loja.
+- P4: liberação apenas após testes, segurança, observabilidade, rollback e aceite explícito.
+
+Nunca ativar checkout por inferência. Não tratar R$ 14,12 como preço comercial. Não criar pedido de teste sem isolamento Preview comprovado. Não executar reset, drop, truncate, migration repair ou reapply especulativo. Não ler, imprimir ou registrar secrets. Não contratar recursos pagos.
+
+Toda sessão deve registrar o que foi e o que não foi feito, testes realmente executados, referências exatas e bloqueios em documentacao/REGISTRO-OPERACIONAL.md. Não declarar concluído sem evidência de código, serviço, teste e aceite quando aplicável.

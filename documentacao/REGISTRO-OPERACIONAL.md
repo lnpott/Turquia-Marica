@@ -4,6 +4,44 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 13/12/2026 (BRT) — TURQUIA ALIGNMENT e revalidação cruzada
+
+### O que foi feito
+1. Revalidado GitHub: main no commit 81bf65e80b96d43e8f70e0e32d1161db3941d4a9; PR #115 merged.
+2. Revalidado Vercel: Production dpl_FFjP4r3hWAK4oDzgazp6RoEBHYCy READY no mesmo commit, Node 22.x, região gru1; ambos os gates de checkout em Production lidos como false.
+3. Revalidado Supabase: projeto ACTIVE_HEALTHY, PostgreSQL 17.12; 11 migrations remotas correspondem aos 11 arquivos versionados.
+4. Consultas SQL somente leitura confirmaram 18 produtos, 5 categorias, 3 zonas, 1 pedido histórico, 1 item de pedido e 0 snapshots de opcionais.
+5. Confirmado que todos os produtos estão com price_cents=1412 (R$ 14,12), dado de teste, não comercial.
+6. Confirmado que anon/authenticated não têm privilégios diretos nas três tabelas de pedidos; service_role mantém SELECT/UPDATE/DELETE/TRUNCATE e não tem INSERT direto.
+7. Confirmado que create_order(jsonb) é SECURITY DEFINER, com search_path vazio e EXECUTE apenas para service_role.
+8. Confirmado por pg_default_acl que supabase_admin mantém privilégios padrão amplos para objetos futuros em public. A conexão atual não tem membership dessa role; nenhuma tentativa de elevação foi feita.
+9. Confirmado que a branch Supabase main está FUNCTIONS_DEPLOYED e o preview project ACTIVE_HEALTHY.
+10. Inspecionados App.jsx, useCatalog, CheckoutPage, AdminPage, api/admin.js, api/orders.js, package.json e documentacao/ADMIN-OPERACIONAL.md.
+11. Criado o plano TURQUIA ALIGNMENT com classificação de evidências, gates P0–P4, revisão multi-IA, critérios de aceite e salvaguardas.
+12. Reconciliada a prioridade: validação de PATCH administrativo não deve preceder a revisão dos bloqueios P0 nem ocorrer em Production sem autorização específica.
+13. Solicitada à Vercel a desativação temporária de Preview deployments para preservar a janela de testes. A resposta de leitura disponível não expõe o campo para confirmação independente; tratar a pausa como parcialmente verificada até conferir no painel/API apropriada.
+
+### O que não foi feito
+- Nenhuma escrita, migration ou alteração de dados no Supabase.
+- Nenhum preço, produto, zona, pedido ou dado comercial alterado.
+- Nenhum secret foi descriptografado, impresso ou alterado.
+- Nenhum PATCH administrativo autenticado foi executado.
+- Nenhum pedido de teste foi criado.
+- Nenhum deploy ou promoção de Production foi iniciado nesta sessão.
+- Nenhum upgrade ou recurso pago foi contratado.
+
+### Bloqueios e próximos passos
+1. Corrigir default ACL de supabase_admin por caminho administrativo suportado.
+2. Revisar e reduzir DELETE/TRUNCATE de service_role nas tabelas de pedidos, com análise de dependências e rollback.
+3. Comprovar isolamento do Supabase Preview sem expor credenciais.
+4. Confirmar a pausa de Preview deployments antes de abrir a janela de testes.
+5. Só então executar P1 do admin em fixture isolada, autorizada e reversível.
+6. Completar CRUD administrativo, auditoria, paginação e proteção contra concorrência.
+7. Obter aceite comercial e operacional antes de qualquer liberação.
+
+
+---
+
 ## Sessão 12/12/2026 (BRT) — Liberação de testes em Preview + validação de build
 
 ### O que foi feito

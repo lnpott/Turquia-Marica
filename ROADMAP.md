@@ -1,88 +1,82 @@
 # ROADMAP — Turquia Lanches
 
-> Estado real + plano ordenado de execução.
-> Atualizado em: 12/12/2026 (BRT).
-> Conceito e princípios ficam em `PRODUTO.md`.
+> Estado real + plano ordenado de execução.  
+> Atualizado em: 13/12/2026 (BRT).  
+> Plano detalhado e auditoria cruzada: [TURQUIA ALIGNMENT](documentacao/TURQUIA-ALIGNMENT.md).
 
-## Estado atual (confirmado)
+## Estado atual (revalidado)
 
-| Item | Valor |
-|------|-------|
-| Branch `main` | `18abba2790824efd69be595e25ee5e2708247451` |
-| Últimas PRs integradas | #111 (docs), #113 (admin) |
-| PR #112 | Fechada como supersedida |
-| PRs abertas | Nenhuma |
-| Issue aberta | [#114 — Admin Fase 2](https://github.com/lnpott/Turquia-Marica/issues/114) |
-| Vercel Production | `dpl_8G4ztqmxxpuxE73j1cg6KtbQhzLS` READY, região `gru1` |
-| `/api/ready` | 200 — catalog ok, orders blocked, serverAdmin ok, checkoutEnabled=false |
-| `/api/admin` sem token | 401 |
-| Supabase | ACTIVE_HEALTHY, 18 produtos (todos R$ 14,12 de teste), 5 categorias, 3 zonas, 1 pedido histórico |
-| Checkout Production | Desativado de propósito |
+| Item | Evidência |
+|---|---|
+| GitHub main | 81bf65e80b96d43e8f70e0e32d1161db3941d4a9 |
+| Última PR integrada | #115, documentação oficial, merged |
+| Vercel Production | dpl_FFjP4r3hWAK4oDzgazp6RoEBHYCy, READY, mesmo commit da main |
+| Runtime Vercel | Node 22.x; função em gru1 |
+| Supabase | turquia-lanches, ACTIVE_HEALTHY, PostgreSQL 17.12 |
+| Migrations | 11 remotas e 11 arquivos locais correspondentes |
+| Dados | 18 produtos, 5 categorias, 3 zonas, 1 pedido histórico |
+| Preços | 18 produtos em 1412 centavos (R$ 14,12), dados de teste |
+| Checkout Production | VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false |
+| Issue administrativa | #114 aberta; prioridades precisam respeitar os gates P0 deste plano |
 
-**Importante:** o painel admin foi estabilizado (sessão, validação, feedback, testes), mas a validação ponta a ponta com gravação real no banco **ainda não foi executada**.
+**Importante:** Production READY e migrations alinhadas não significam validação funcional ponta a ponta. O painel ainda não foi validado com credencial legítima e PATCH real controlado. Nenhum preço de teste é comercial.
 
-## O que já está entregue (resumo)
+## Bloqueios confirmados
 
-- Site institucional + catálogo remoto
-- Sacola e checkout com bloqueios de segurança
-- API de pedidos + RPC `create_order` (com idempotência)
-- Painel `/admin` mínimo e endurecido (login em memória, PATCH de preço e status, listagem de pedidos)
-- Kill switches de checkout
-- Documentação de conceito e regras de agentes
+1. Default ACL de objetos futuros criados por supabase_admin em public continua amplo para anon, authenticated e service_role. A sessão atual não possui membership dessa role.
+2. service_role mantém DELETE e TRUNCATE nas três tabelas de pedidos; INSERT direto permanece false.
+3. Isolamento do Supabase Preview não foi comprovado. Variáveis existem, mas os valores não foram expostos nem usados para inferir o projeto de destino.
+4. O admin implementa leitura, atualização de preço/status de produto e status de pedido, mas não CRUD completo do catálogo.
+5. A loja ainda não confirmou preços oficiais, opcionais, taxas, zonas, horários e aceite operacional.
 
-## Próximos passos (ordem segura)
+## Ordem de execução
 
-### P1 — Validação real do admin (Issue #114)
+### P0 — Infraestrutura, privilégios e segurança
+- [ ] Corrigir default ACL de supabase_admin por caminho administrativo suportado, sem elevação/bypass.
+- [ ] Revisar e reduzir DELETE/TRUNCATE de service_role nas tabelas de pedidos, após mapear dependências e rollback.
+- [ ] Comprovar isolamento de Preview sem expor segredos.
+- [x] Reconciliar ledger de migrations: 11/11 versões e arquivos correspondentes.
+- [ ] Confirmar read-after-write da pausa de Preview deployments na Vercel antes de abrir janela de testes.
+- [ ] Preservar os gates de checkout de Production em false.
 
-Prioridade máxima agora.
-
-- [ ] Entrar no `/admin` com token legítimo (sem registrar o token)
-- [ ] Confirmar GET de produtos e pedidos em Production
-- [ ] PATCH controlado de disponibilidade em produto de teste e restaurar
-- [ ] PATCH controlado de preço com valor de teste autorizado e restaurar
-- [ ] Confirmar persistência em `products.price_cents` e sincronização da vitrine
-- [ ] Testar logout / 401 / erros
-- [ ] Registrar evidências no `REGISTRO-OPERACIONAL.md`
-
-**Não** alterar preços comerciais reais. **Não** criar pedidos de teste enquanto o isolamento do Preview não estiver comprovado.
+### P1 — Validação controlada do admin (issue #114)
+Somente após os gates P0 aplicáveis:
+- [ ] GET autenticado de pedidos e produtos.
+- [ ] PATCH de status/disponibilidade/preço em fixture isolada e autorizada.
+- [ ] Confirmar persistência no Supabase e sincronização visual da vitrine.
+- [ ] Validar logout, token inválido/expirado, 401/5xx e concorrência.
+- [ ] Registrar evidências sem credenciais, dados pessoais ou preço comercial de teste.
 
 ### P2 — Completar o painel administrativo
-
-- CRUD de categorias
-- Cadastro/edição completa de produtos (nome, descrição, imagem, categoria, ordem)
-- Gestão de grupos e opções (limites min/max, obrigatoriedade, acréscimos)
-- Gestão de zonas de entrega e taxas
-- Histórico/paginação de pedidos
-- Auditoria de alterações administrativas (sem registrar tokens)
+- [ ] CRUD de categorias.
+- [ ] Cadastro/edição completa de produtos.
+- [ ] Grupos/opções, limites, obrigatoriedade e preços adicionais.
+- [ ] Zonas, taxas e limites de entrega.
+- [ ] Horários e regras de fechamento.
+- [ ] Histórico de pedidos com paginação além dos 50 mais recentes.
+- [ ] Auditoria de alterações administrativas.
+- [ ] Concorrência e confirmação de ações críticas.
 
 ### P3 — Dados comerciais e aceite da loja
-
-- Preços oficiais reais (sair do R$ 14,12 de teste)
-- Opcionais, taxas, zonas, horários confirmados
-- Aceite comercial e operacional formal
-- Checklist de lançamento assinado
+- [ ] Confirmar preços e disponibilidade oficiais.
+- [ ] Confirmar opcionais, taxas, zonas, limites e horários.
+- [ ] Confirmar pagamento, WhatsApp, privacidade e operação.
+- [ ] Registrar aceite comercial e operacional.
 
 ### P4 — Liberação controlada
+- [ ] P0–P3 aceitos com evidências.
+- [ ] Testes integrados e segurança revisados.
+- [ ] Smoke, acessibilidade, responsividade, observabilidade e rollback aprovados.
+- [ ] Reativar os dois gates de checkout somente na janela formalmente aprovada pela loja.
 
-- Confirmar isolamento do banco de Preview
-- Reativar checkout somente após P1–P3
-- Smoke final + monitoramento
+## Regras permanentes
 
-## Bloqueios ativos
-
-- Preços de teste ainda no banco (não são comerciais)
-- Default ACL residual de `supabase_admin` (risco conhecido, não corrigido)
-- Validação ponta a ponta do admin ainda pendente
-- Checkout propositalmente desligado
-
-## Regras de avanço
-
-1. Não declarar nada “pronto” sem evidência (código + serviço remoto + teste + registro).
-2. Tudo que acontecer — mesmo sem PR ou commit — vai para o `documentacao/REGISTRO-OPERACIONAL.md`.
-3. Uma mudança de estado real exige atualização deste `ROADMAP.md`.
-4. Não pular etapas por pressa.
-5. Não inventar dados comerciais nem ativar checkout sem aceite explícito.
-
----
-
-Próxima ação imediata: executar o P1 da issue #114 e registrar o resultado.
+1. Supabase é a fonte única de produtos, preços, zonas e pedidos.
+2. products.price_cents é a fonte única de preço.
+3. Não publicar R$ 14,12 como preço comercial.
+4. Não alterar dados comerciais ou pedidos sem autorização explícita.
+5. Não criar pedidos de teste sem isolamento de Preview comprovado.
+6. Não executar reset, drop, truncate, migration repair ou reapply especulativo.
+7. Não contratar serviços pagos nem fazer upgrade.
+8. Tudo que for feito ou não feito deve ser registrado em documentacao/REGISTRO-OPERACIONAL.md.
+9. Evidência mais recente prevalece sobre registros históricos, mas o histórico não deve ser apagado.

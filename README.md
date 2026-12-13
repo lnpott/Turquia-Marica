@@ -1,81 +1,58 @@
 # Turquia Lanches
 
-Site institucional, catálogo digital e fluxo de pedidos da **Turquia Lanches**, em Parque Nanci, Maricá/RJ.
+Site institucional, catálogo digital e fluxo de pedidos da Turquia Lanches, em Parque Nanci, Maricá/RJ.
 
 **Produção:** https://turquia-marica.vercel.app/
 
-## Estado atual
+## Estado técnico revalidado — 13/12/2026
 
-**Revalidação técnica: 12/12/2026 (BRT), pós-merge PR #105.**
+- GitHub main: 81bf65e80b96d43e8f70e0e32d1161db3941d4a9. PR #115 integrada.
+- Vercel Production: deployment dpl_FFjP4r3hWAK4oDzgazp6RoEBHYCy READY no mesmo commit, Node 22.x, região gru1.
+- Supabase turquia-lanches: ACTIVE_HEALTHY, PostgreSQL 17.12.
+- Migrations: 11 versões no ledger remoto correspondem aos 11 arquivos em supabase/migrations.
+- Dados atuais: 18 produtos, 5 categorias, 3 zonas de entrega, 1 pedido histórico.
+- Todos os 18 produtos estão em R$ 14,12 (1412 centavos), valor de teste, não comercial.
+- Checkout Production permanece bloqueado pelos dois gates: VITE_CHECKOUT_ENABLED=false e CHECKOUT_ENABLED=false.
+- Issue #114 permanece aberta; o escopo administrativo completo ainda não foi entregue.
+- A auditoria cruzada e a sequência de trabalho estão em documentacao/TURQUIA-ALIGNMENT.md.
 
-- Main: commit `7a8e96f2cf00cc587e064f09d9214d934deb5f02`; PR #105 integrada por squash. PR #104 fechada como supersedida, com documentação incorporada.
-- GitHub Actions Quality #332: `npm run check` e Playwright E2E aprovados.
-- O código do catálogo com preço único está na `main`, mas ainda não foi publicado: Vercel bloqueou o deployment automático pelo limite diário do plano Hobby. Production continua no commit `6a3ebee` até novo deployment READY.
-
-- GitHub `main`: commit `24dc0f450f5ccf9dc87d40e7ad72a15c6089d26f`.
-- PRs #92, #94, #95 e #96 estão merged. PR #93 foi encerrada sem merge por estar supersedida pela #95.
-- Supabase `turquia-lanches`: `ACTIVE_HEALTHY`, PostgreSQL 17.12; oito tabelas com RLS. As oito migrations remotas agora correspondem aos oito arquivos em `supabase/migrations`. Branch Supabase `main`: `FUNCTIONS_DEPLOYED`, preview `ACTIVE_HEALTHY`.
-- Risco residual: default ACL de objetos futuros criados por `supabase_admin` continua amplo e requer correção administrativa própria. Não tentar contornar privilégios.
-- Vercel Production: deployment `READY` no commit `24dc0f4`; `/api/ready` 200 em produção. `/api/health` 200 (liveness); `/api/admin` sem token 401; `/api/orders` GET 405 (rota aceita POST).
-- Variáveis necessárias de produção constam configuradas na Vercel; valores secretos não foram lidos.
-- PR #96 adiciona `/api/ready`. Preview READY no commit `8582134`; endpoint 200 confirmou catálogo público, bloqueio de pedidos para anon e acesso backend administrativo. CI Quality #283 passou com `npm run check` e Playwright E2E. PR permanece aberta aguardando merge.
-- Runtime errors da Vercel: nenhum encontrado na janela consultada de 24h. CI do commit atual de `main`: Quality #280 concluído com sucesso, incluindo `npm run check` e Playwright E2E.
-- Lançamento comercial continua bloqueado: preços do banco são dados de teste (R$ 14,12), não há grupos/opções cadastrados e falta aceite da loja.
-
-Deployment READY, liveness 200 e CI verde não significam, isoladamente, integração ponta a ponta nem autorização para operar comercialmente.
-
-## Plano de execução
-
-O documento operacional canônico é [Plano de execução e recuperação (11/12/2026)](documentacao/PLANO-EXECUCAO-2026-12-11.md). A ordem é:
-
-1. P0: migration ledger alinhado e Supabase ativo; tratar o default ACL de `supabase_admin` pela via administrativa suportada.
-2. P1: PR #92 merged; validar os papéis reais da Data API com `/api/ready`, sem grants públicos nas tabelas de pedidos.
-3. P2: concluir readiness em Preview, testar catálogo/checkout/admin/RPC/idempotência e manter pedidos reais fora dos testes.
-4. P3: confirmar preços, produtos, opcionais, entrega, WhatsApp, pagamento e privacidade com a loja.
-5. P4: manter a documentação e as evidências sincronizadas.
-6. P5: piloto controlado e lançamento somente com aceite da loja.
-
-## Documentação do projeto
-
-| [Auditoria P0 do Supabase (12/12/2026)](documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md) | Evidências read-only, contagens, grants, policies e drift de migrations |
-
-| Arquivo | Responsabilidade |
-|---|---|
-| [documentacao/PLANO-EXECUCAO-2026-12-11.md](documentacao/PLANO-EXECUCAO-2026-12-11.md) | Plano operacional canônico e prioridades P0–P5 |
-| [GUIA.md](GUIA.md) | Estado técnico confirmado, distinguindo código de operação |
-| [ROADMAP.md](ROADMAP.md) | Produto-alvo, fases e critérios de aceite |
-| [TURQUIA_AI_CONTEXT.md](TURQUIA_AI_CONTEXT.md) | Handoff obrigatório para agentes de IA |
-| [documentacao/PROXIMOS-PASSOS.md](documentacao/PROXIMOS-PASSOS.md) | Próxima ação operacional |
-| [documentacao/DECISOES-PENDENTES.md](documentacao/DECISOES-PENDENTES.md) | Decisões comerciais e confirmação da loja |
-| [documentacao/CHECKLIST-LANCAMENTO.md](documentacao/CHECKLIST-LANCAMENTO.md) | Gate técnico e comercial para lançamento |
-| [documentacao/REGISTRO-OPERACIONAL.md](documentacao/REGISTRO-OPERACIONAL.md) | Histórico do que foi e não foi executado |
-| [AGENTS.md](AGENTS.md) | Regras globais para agentes de desenvolvimento |
-| [documentacao/PLANO-IMPLANTACAO-CATALOGO-PEDIDOS.md](documentacao/PLANO-IMPLANTACAO-CATALOGO-PEDIDOS.md) | Arquitetura funcional e técnica de referência |
-| [documentacao/PLANO_GROK_03_APP_INTEGRACAO.md](documentacao/PLANO_GROK_03_APP_INTEGRACAO.md) | Histórico do lote GROK-03, já integrado |
+Production READY, migrations alinhadas ou CI verde não provam integração funcional ponta a ponta nem aceite comercial.
 
 ## O que já existe no código
 
-- Aplicação React/Vite e rotas institucionais, catálogo, sacola, checkout e administração.
-- Leitura do catálogo Supabase como única fonte de produtos e preços; falha/timeout não publica produtos ou preços locais. Imagens locais podem complementar a apresentação.
-- Bloqueio do checkout quando os preços remotos não estão confirmados.
-- Endpoint server-side de pedidos e RPC transacional.
-- Idempotência e snapshots de itens/opcionais.
-- Painel administrativo protegido por token server-side.
-- Migrations de hardening e GROK-03 versionadas.
+- Aplicação React/Vite com home, catálogo, sacola, checkout, confirmação e /admin.
+- Catálogo remoto Supabase como fonte de produtos e preços; imagens locais apenas complementam a apresentação.
+- Bloqueio do checkout quando o catálogo remoto não está confirmado ou os gates estão desligados.
+- API server-side de pedidos com validação e RPC create_order.
+- Painel administrativo protegido por token server-side para consulta de pedidos/produtos, alteração de preço/disponibilidade e status de pedido.
+- Testes unitários e Playwright E2E configurados.
 
-A existência dessas implementações não substitui os testes integrados após a reativação do banco.
+O painel atual não oferece CRUD de categorias, cadastro completo de produtos, opcionais, zonas/taxas, horários, paginação de histórico nem auditoria durável de alterações.
 
-## Princípios e salvaguardas
+## Documentação oficial
 
-1. Supabase é obrigatório para catálogo, preços e pedidos.
-2. O navegador não é autoridade de preço, taxa ou total.
-3. WhatsApp é canal complementar, não banco de dados nem prova de aceite/pagamento.
-4. Não publicar preços de teste (incluindo R$ 14,12) como comerciais.
-5. Não inventar produtos, opcionais, taxas, zonas ou regras operacionais.
-6. Não alterar pedidos/snapshots históricos.
-7. Não expor `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_TOKEN` ou outros segredos.
-8. Não executar reset, drop, truncate, seed ou reparo de migrations sem diagnóstico, plano e autorização específica.
-9. Meta de custo adicional: R$ 0 / US$ 0, sem contratar serviços sem autorização.
+| Arquivo | Responsabilidade |
+|---|---|
+| [PRODUTO.md](PRODUTO.md) | Conceito, escopo e princípios invioláveis |
+| [ROADMAP.md](ROADMAP.md) | Estado atual e prioridades |
+| [TURQUIA_AI_CONTEXT.md](TURQUIA_AI_CONTEXT.md) | Handoff obrigatório para agentes |
+| [documentacao/TURQUIA-ALIGNMENT.md](documentacao/TURQUIA-ALIGNMENT.md) | Auditoria cruzada, evidências, gates e protocolo multi-IA |
+| [documentacao/REGISTRO-OPERACIONAL.md](documentacao/REGISTRO-OPERACIONAL.md) | Histórico do que foi e não foi executado |
+| [AGENTS.md](AGENTS.md) | Regras globais para agentes |
+| [documentacao/ADMIN-OPERACIONAL.md](documentacao/ADMIN-OPERACIONAL.md) | Escopo implementado e limites atuais do admin |
+| [documentacao/CHECKLIST-LANCAMENTO.md](documentacao/CHECKLIST-LANCAMENTO.md) | Gates técnicos e comerciais para lançamento |
+| [documentacao/DECISOES-PENDENTES.md](documentacao/DECISOES-PENDENTES.md) | Decisões que dependem da loja |
+
+## Salvaguardas
+
+1. Supabase é obrigatório para catálogo, preços, zonas e pedidos.
+2. products.price_cents é a fonte única de preço.
+3. Não publicar valores de teste como comerciais.
+4. Não alterar pedidos históricos ou dados comerciais sem autorização.
+5. Não criar pedidos de teste sem isolamento de Preview comprovado.
+6. Não expor SUPABASE_SERVICE_ROLE_KEY, ADMIN_TOKEN ou outros segredos.
+7. Não executar reset, drop, truncate ou reparo de migrations sem diagnóstico e autorização específica.
+8. Não contratar recursos pagos nem fazer upgrade sem autorização explícita.
 
 ## Comandos
 
@@ -88,12 +65,3 @@ npm run build
 npm run check
 npm run test:e2e
 ```
-
-## Fontes de verdade
-
-- Código e configuração real determinam o que está implementado.
-- O plano de execução datado determina prioridades e bloqueios atuais.
-- `GUIA.md` registra o estado técnico observado.
-- `ROADMAP.md` define o produto-alvo e critérios de conclusão.
-- `documentacao/DECISOES-PENDENTES.md` separa decisões já alinhadas das confirmações ainda necessárias.
-- Evidência mais recente prevalece sobre registros históricos; histórico não deve ser apagado para esconder mudanças de estado.
