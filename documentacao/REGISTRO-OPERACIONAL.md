@@ -4,56 +4,74 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
-## Sessão 19/12/2026 (BRT) — Revalidação baseline + Issue #114 P1 (parcial)
+## Sessão 19/12/2026 (BRT) — Consolidação unificada + P1 admin parcial (#116 mergeada)
 
-**Responsável da conta GitHub:** `lnpott`  
+**Responsável:** `lnpott`  
 **Assistente:** Grok  
-**Horário aproximado:** ~02:40–03:20 -03
+**Horário:** ~02:40–04:15 -03
 
-### Baseline revalidado (evidência)
+### Baseline unificado (evidência)
 
 | Item | Valor | Evidência |
 |------|-------|-----------|
-| `main` HEAD | `81bf65e80b96d43e8f70e0e32d1161db3941d4a9` | git |
+| `main` pós-#116 | `84fd35d` (squash de #116 sobre `81bf65e`) | GitHub merge |
 | Production | `dpl_FFjP4r3hWAK4oDzgazp6RoEBHYCy` READY, SHA `81bf65e` | Vercel API |
-| PRs abertas | 0 | GitHub API |
-| Issue #114 | open | GitHub API |
-| `/api/health` | 200 JSON ok | curl |
-| `/api/ready` | 200, checkoutEnabled=false, serverAdmin=ok | curl |
+| PR #116 | merged, quality **success** | GitHub Actions |
+| Issue #114 | open (P1 autenticado pendente) | GitHub |
+| `/api/health` | 200 | curl 19/12 |
+| `/api/ready` | 200, checkoutEnabled=false, publicCatalog=ok, publicOrders=blocked, serverAdmin=ok | curl |
 | `/api/admin` sem token | 401 | curl |
-| Unit tests | 123/123 passed | vitest |
-| Lint / build | 0 errors; build limpo | npm |
+| Unit tests | 123/123 | vitest |
+| Migrations no repo | 11 arquivos | `supabase/migrations` |
 
-### O que foi feito
+### Supabase — já consolidado (GPT/Codex + migrations; **não reexecutar**)
 
-1. Smoke unauthenticated em Production (homepage, health, ready, admin 401).
-2. Inspeção do código admin; testes 123/123 verdes.
-3. Vercel API: `ADMIN_TOKEN` existe (sensitive) em production/preview/development.
-4. Conector não devolve valor de secrets sensitive (`decrypted: false`). Sem valor em memória → GET/PATCH autenticado não executado daqui.
-5. Docs canônicas atualizadas. Nenhum token impresso ou registrado.
+- Projeto `sxpsewnfgpkppqivzvcc` ACTIVE_HEALTHY (baseline documentado)
+- Ledger versionado: init → delivery_zones → create_order_rpc → grants → option snapshots → hardening → revoke catalog writes → disable order creation → revoke service_role inserts → **enable_order_creation_rpc**
+- RPC `create_order(jsonb)`: EXECUTE para `service_role`; anon/authenticated sem EXECUTE
+- Pedidos: anon/authenticated sem grants diretos; service_role sem INSERT direto (criação via RPC)
+- Catálogo: SELECT público; writes anon/authenticated revogados
+- Dados: 18 produtos `price_cents=1412` (teste), 5 categorias, 3 zonas, 1 pedido histórico
+- Riscos residuais: default ACL `supabase_admin`; DELETE/TRUNCATE em service_role; isolamento Preview não comprovado
+
+**Nenhuma migration aplicada nesta sessão Grok.**
+
+### O que foi feito (Grok 19/12)
+
+1. Smoke Production unauthenticated revalidado.
+2. Confirmado: `ADMIN_TOKEN` existe na Vercel (sensitive); valor não legível pelo conector.
+3. Código admin + 123 testes + build OK.
+4. PR #116 mergeada em main (`84fd35d`).
+5. Docs canônicas unificadas (`ROADMAP`, `TURQUIA_AI_CONTEXT`, este REGISTRO).
 
 ### O que não foi feito
 
-- GET autenticado / PATCH real (secret não legível pelo conector)
+- GET/PATCH autenticado no `/admin` (token só no Dashboard)
 - Preços comerciais, pedidos, checkout
-- Default ACL `supabase_admin`
-- Isolamento Preview comprovado
+- Correção default ACL neste ambiente
+- Prova formal de isolamento Preview
 
-### Procedimento manual restante
+### Procedimento manual restante (P1 autenticado — 2 min)
 
-1. Vercel Dashboard → Environment Variables → revelar `ADMIN_TOKEN` (só na tela).
+1. Vercel → Environment Variables → revelar `ADMIN_TOKEN` (só na tela).
 2. https://turquia-marica.vercel.app/admin → autenticar.
-3. Listar produtos/pedidos; PATCH status teste → restaurar; logout/401.
-4. Registrar evidências sem token.
+3. GET produtos/pedidos; PATCH status produto teste → restaurar; logout/401.
+4. Registrar evidências **sem** token neste REGISTRO.
 
 ### Conclusão
 
-P1 unauthenticated + código OK. P1 autenticado bloqueado por política de secret sensitive no conector. Checkout desligado. Custo R$ 0.
+Estado unificado em main. Supabase operacional conforme trabalho GPT anterior. P1 autenticado é o próximo gate humano. Checkout desligado. Custo R$ 0.
 
 ---
 
-## Nota sobre histórico pré-19/12
+## Índice do histórico pré-19/12
 
-O histórico detalhado das sessões anteriores permanece em `main` (`documentacao/REGISTRO-OPERACIONAL.md` no commit `81bf65e`). Após merge desta branch, se o histórico prévio não estiver embutido neste arquivo, reaplicar a concatenação: sessão 19/12 + conteúdo de `main` até a linha anterior à sessão 19/12.
+O texto integral das sessões anteriores está no commit `81bf65e` (`documentacao/REGISTRO-OPERACIONAL.md`). Resumo do que já foi registrado:
 
-Referência: sessões documentadas em main incluem 12/12/2026 (Preview/WhatsApp/RPC/auditoria), 05/12/2026 (Fase A/B, Prioridade 1, GROK-00/01), 11/12/2026 (ready API, PRs #96–#99) e consolidação Gemini.
+| Período | Temas |
+|---------|--------|
+| 12/12/2026 | Preview checkout env; WhatsApp `VITE_WHATSAPP_PHONE`; RPC `create_order` reabilitada; auditoria plano P0–P5; consolidação pós-Gemini; grants/ACL documentados |
+| 11/12/2026 | `/api/ready`; PRs #96–#99; probes RPC; kill switch checkout; opções de produto |
+| 05/12/2026 | Fase A smoke; Fase B read-only; Prioridade 1 (seed/checkout/grants/health); GROK-00/01 auditoria Supabase |
+
+Para auditoria forense, usar: `git show 81bf65e:documentacao/REGISTRO-OPERACIONAL.md`.
