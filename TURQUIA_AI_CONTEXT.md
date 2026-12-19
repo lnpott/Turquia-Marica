@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Handoff para agentes
 
 > Leia este arquivo primeiro. Depois leia `PRODUTO.md` e `ROADMAP.md`.
-> Atualizado em: 12/12/2026.
+> Atualizado em: 19/12/2026.
 
 ## O que é este projeto
 
@@ -21,12 +21,13 @@ Turquia Lanches — site institucional + catálogo + pedidos da loja em Parque N
 
 Qualquer outro arquivo em `documentacao/` é apoio ou histórico. Em caso de conflito, prevalecem os quatro acima.
 
-## Estado resumido (12/12/2026)
+## Estado resumido (19/12/2026)
 
-- `main` em `18abba2` (PRs #111 e #113 integradas)
-- Production READY no mesmo commit, região `gru1`
+- `main` em `81bf65e` (PRs #113 admin + #115 docs integradas)
+- Production READY no mesmo commit; smoke unauthenticated OK
 - Checkout desativado de propósito
-- Painel admin estabilizado no código, mas **ainda sem validação ponta a ponta com gravação real**
+- Painel admin estabilizado no código + 123 testes unitários verdes
+- Validação ponta a ponta autenticada (GET/PATCH real) **ainda pendente** — falta credencial autorizada
 - 18 produtos com preço de teste R$ 14,12 (não comercial)
 - Issue aberta: #114 (Admin Fase 2)
 
@@ -42,6 +43,6 @@ Qualquer outro arquivo em `documentacao/` é apoio ou histórico. Em caso de con
 
 ## Próxima ação
 
-Executar o **P1 da issue #114** (validação real controlada do admin) e registrar o resultado.
+Executar o **passo manual autorizado do P1 da issue #114** (token fornecido pelo responsável) e registrar o resultado no `REGISTRO-OPERACIONAL.md`.
 
 Não declare nada “pronto” sem evidência. Diferencie sempre: implementado no código × aplicado no serviço × validado por teste × confirmado pela loja.

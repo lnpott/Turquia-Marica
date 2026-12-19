@@ -1,25 +1,26 @@
 # ROADMAP — Turquia Lanches
 
 > Estado real + plano ordenado de execução.
-> Atualizado em: 12/12/2026 (BRT).
+> Atualizado em: 19/12/2026 (BRT).
 > Conceito e princípios ficam em `PRODUTO.md`.
 
 ## Estado atual (confirmado)
 
 | Item | Valor |
 |------|-------|
-| Branch `main` | `18abba2790824efd69be595e25ee5e2708247451` |
-| Últimas PRs integradas | #111 (docs), #113 (admin) |
-| PR #112 | Fechada como supersedida |
+| Branch `main` | `81bf65e80b96d43e8f70e0e32d1161db3941d4a9` |
+| Últimas PRs integradas | #113 (admin), #115 (docs/limpeza) |
 | PRs abertas | Nenhuma |
 | Issue aberta | [#114 — Admin Fase 2](https://github.com/lnpott/Turquia-Marica/issues/114) |
-| Vercel Production | `dpl_8G4ztqmxxpuxE73j1cg6KtbQhzLS` READY, região `gru1` |
+| Vercel Production | READY no commit `81bf65e` (alias `turquia-marica.vercel.app`) |
+| `/api/health` | 200 — `{status:ok,service:turquia-lanches}` |
 | `/api/ready` | 200 — catalog ok, orders blocked, serverAdmin ok, checkoutEnabled=false |
 | `/api/admin` sem token | 401 |
+| Unit tests | 123/123 passed (19/12/2026) |
 | Supabase | ACTIVE_HEALTHY, 18 produtos (todos R$ 14,12 de teste), 5 categorias, 3 zonas, 1 pedido histórico |
 | Checkout Production | Desativado de propósito |
 
-**Importante:** o painel admin foi estabilizado (sessão, validação, feedback, testes), mas a validação ponta a ponta com gravação real no banco **ainda não foi executada**.
+**Importante:** o painel admin está estabilizado no código e coberto por testes unitários. Smoke unauthenticated em Production confirma 401 e readiness. A **validação ponta a ponta autenticada com gravação real ainda não foi executada** — bloqueada apenas pela ausência de `ADMIN_TOKEN` autorizado no ambiente de validação.
 
 ## O que já está entregue (resumo)
 
@@ -29,14 +30,18 @@
 - Painel `/admin` mínimo e endurecido (login em memória, PATCH de preço e status, listagem de pedidos)
 - Kill switches de checkout
 - Documentação de conceito e regras de agentes
+- Suíte de testes (admin API, validação de IDs, painel, ready, orders)
 
 ## Próximos passos (ordem segura)
 
 ### P1 — Validação real do admin (Issue #114)
 
-Prioridade máxima agora.
+Prioridade máxima agora. Código e smoke unauthenticated OK; falta o passo autorizado.
 
-- [ ] Entrar no `/admin` com token legítimo (sem registrar o token)
+- [x] Confirmar baseline `main` = Production SHA e testes verdes
+- [x] Confirmar `/api/admin` sem token → 401 em Production
+- [x] Confirmar `/api/ready` com serverAdmin ok e checkout desligado
+- [ ] Entrar no `/admin` com token legítimo (sem registrar o token) — **requer ação manual do responsável**
 - [ ] Confirmar GET de produtos e pedidos em Production
 - [ ] PATCH controlado de disponibilidade em produto de teste e restaurar
 - [ ] PATCH controlado de preço com valor de teste autorizado e restaurar
@@ -70,9 +75,10 @@ Prioridade máxima agora.
 
 ## Bloqueios ativos
 
+- Credencial `ADMIN_TOKEN` não disponível no ambiente de validação automatizada (bloqueia P1 autenticado)
 - Preços de teste ainda no banco (não são comerciais)
-- Default ACL residual de `supabase_admin` (risco conhecido, não corrigido)
-- Validação ponta a ponta do admin ainda pendente
+- Default ACL residual de `supabase_admin` (risco conhecido, não corrigido; requer membership administrativa)
+- Isolamento do banco Preview ainda não comprovado
 - Checkout propositalmente desligado
 
 ## Regras de avanço
@@ -85,4 +91,4 @@ Prioridade máxima agora.
 
 ---
 
-Próxima ação imediata: executar o P1 da issue #114 e registrar o resultado.
+Próxima ação imediata: o responsável entrega o `ADMIN_TOKEN` por canal seguro e executa (ou autoriza) o procedimento P1 documentado no `REGISTRO-OPERACIONAL.md` de 19/12/2026.
