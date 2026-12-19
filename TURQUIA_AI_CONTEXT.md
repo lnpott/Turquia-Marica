@@ -14,20 +14,19 @@ Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Mari
 
 ## Documentos oficiais (ordem)
 
-1. `PRODUTO.md` — conceito e princípios
-2. `ROADMAP.md` — estado real + P1→P4
-3. `documentacao/REGISTRO-OPERACIONAL.md` — log obrigatório
-4. `AGENTS.md` — regras de agentes
+1. `PRODUTO.md`
+2. `ROADMAP.md`
+3. `documentacao/REGISTRO-OPERACIONAL.md`
+4. `AGENTS.md`
 
 ## Estado (19/12/2026)
 
-- `main` em `81bf65e` (+ docs ops #116 em consolidação)
-- Production READY no mesmo SHA; smoke unauth OK
-- Checkout desativado
-- Admin: código + testes OK; **validação autenticada pendente** (token só no Dashboard Vercel)
-- Supabase: 11 migrations no repo; RPC/grants já aplicados em sessões anteriores — **não reaplicar sem regressão**
+- `main` = Production = `84fd35d` (docs #116; admin código desde #113)
+- Smoke unauth OK; checkout desligado
+- Admin: código + testes OK; **validação autenticada pendente**
+- Supabase: 11 migrations; RPC/grants já aplicados — **não reaplicar sem regressão**
 - 18 produtos @ R$ 14,12 (teste)
-- Issue #114 aberta
+- Issue #114 aberta; PR #117 docs REGISTRO
 
 ## Regras invioláveis
 
@@ -40,7 +39,6 @@ Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Mari
 
 ## Próxima ação
 
-1. Merge da documentação unificada (PR #116)
-2. Teste manual autenticado do `/admin` (token no Vercel Dashboard)
-3. Registrar resultado no REGISTRO
-4. Só então avançar P2 (CRUD admin) / P3 (preços reais)
+1. Merge #117 (REGISTRO unificado) quando CI verde
+2. Teste manual autenticado `/admin` (token no Vercel Dashboard)
+3. Registrar resultado → depois P2/P3
