@@ -1,13 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ShieldCheck, RefreshCw, Edit2, Check, Package, DollarSign, Search, LogOut, AlertCircle, MessageSquare } from 'lucide-react'
+import { ShieldCheck, RefreshCw, Edit2, Check, Package, DollarSign, Search, LogOut, AlertCircle, MessageSquare, Plus, Truck, Layers, Send } from 'lucide-react'
 import SectionHeading from '../components/ui/SectionHeading'
-import { buildOrderWhatsAppUrl } from '../services/whatsappOrder'
+import { buildOrderWhatsAppUrl, buildCustomerStatusWhatsAppUrl } from '../services/whatsappOrder'
 
 const ORDER_STATUSES = [['pending', 'Pendente'], ['confirmed', 'Confirmado'], ['preparing', 'Em preparo'], ['dispatched', 'Saiu para entrega'], ['delivered', 'Entregue'], ['cancelled', 'Cancelado']]
 const PRODUCT_STATUSES = [['active', 'Ativo'], ['out_of_stock', 'Esgotado'], ['hidden', 'Oculto']]
 
 function sanitizeToken(value) {
   return typeof value === 'string' ? value.replace(/^\uFEFF/, '').trim() : ''
+}
+function normalizeAdminData(json) {
+  return {
+    orders: Array.isArray(json?.orders) ? json.orders : [],
+    products: Array.isArray(json?.products) ? json.products : [],
+    categories: Array.isArray(json?.categories) ? json.categories : [],
+    optionGroups: Array.isArray(json?.optionGroups) ? json.optionGroups : [],
+    options: Array.isArray(json?.options) ? json.options : [],
+    deliveryZones: Array.isArray(json?.deliveryZones) ? json.deliveryZones : [],
+  }
 }
 function formatMoney(cents) {
   const value = Number(cents)
@@ -40,7 +50,7 @@ export default function AdminPage() {
   const [authenticated, setAuthenticated] = useState(false)
   const [loading, setLoading] = useState(false)
   const [savingId, setSavingId] = useState(null)
-  const [data, setData] = useState({ orders: [], products: [] })
+  const [data, setData] = useState({ orders: [], products: [], categories: [], optionGroups: [], options: [], deliveryZones: [] })
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [tab, setTab] = useState('orders')
@@ -49,11 +59,15 @@ export default function AdminPage() {
   const [productSearch, setProductSearch] = useState('')
   const [editingPriceId, setEditingPriceId] = useState(null)
   const [newPrice, setNewPrice] = useState('')
+  const [newProduct, setNewProduct] = useState({ id: '', name: '', category_id: 'lanches', price: '', description: '', image_url: '' })
+  const [newGroup, setNewGroup] = useState({ id: '', product_id: '', name: '', min_selection: '0', max_selection: '1' })
+  const [newOption, setNewOption] = useState({ id: '', group_id: '', name: '', price: '0,00' })
+  const [newZone, setNewZone] = useState({ id: '', description: '', max_radius_km: '', fee: '' })
 
   const expireSession = useCallback(() => {
     setAuthenticated(false)
     setToken('')
-    setData({ orders: [], products: [] })
+    setData({ orders: [], products: [], categories: [], optionGroups: [], options: [], deliveryZones: [] })
   }, [])
 
   const request = useCallback(async (method = 'GET', body) => {
@@ -78,7 +92,7 @@ export default function AdminPage() {
     setError('')
     try {
       const json = await request()
-      setData({ orders: Array.isArray(json.orders) ? json.orders : [], products: Array.isArray(json.products) ? json.products : [] })
+      setData(normalizeAdminData(json))
       setAuthenticated(true)
       return true
     } catch (err) {
@@ -99,7 +113,7 @@ export default function AdminPage() {
     try {
       const response = await fetch('/api/admin', { headers: { Authorization: `Bearer ${clean}` }, cache: 'no-store' })
       const json = await parseResponse(response)
-      setData({ orders: Array.isArray(json.orders) ? json.orders : [], products: Array.isArray(json.products) ? json.products : [] })
+      setData(normalizeAdminData(json))
       setAuthenticated(true)
       setNotice('Acesso autorizado. Dados carregados do Supabase.')
     } catch (err) {
@@ -171,6 +185,42 @@ export default function AdminPage() {
     }
   }
 
+  const createEntity = async (entity, payload, message, onDone) => {
+    setSavingId(entity)
+    setError('')
+    setNotice('')
+    try {
+      const json = await request('POST', { entity, payload })
+      if (!json.success) throw new Error('Falha ao criar registro.')
+      await loadData()
+      setNotice(message)
+      if (onDone) onDone()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingId(null)
+    }
+  }
+
+  const updateZone = async (zone, updates, message) => {
+    setSavingId(zone.id)
+    setError('')
+    setNotice('')
+    try {
+      const json = await request('PATCH', { entity: 'delivery_zone', id: zone.id, updates })
+      if (!json.success || !json.deliveryZone) throw new Error('Falha ao atualizar zona.')
+      setData(current => ({
+        ...current,
+        deliveryZones: current.deliveryZones.map(z => z.id === zone.id ? json.deliveryZone : z),
+      }))
+      setNotice(message)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingId(null)
+    }
+  }
+
   const orders = useMemo(() => {
     const term = orderSearch.trim().toLocaleLowerCase('pt-BR')
     return data.orders.filter(order => {
@@ -217,9 +267,11 @@ export default function AdminPage() {
     {error && <div role="alert" className="mb-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
     {notice && <div role="status" className="mb-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{notice}</div>}
 
-    <div className="mb-6 flex gap-2 border-b border-outline-variant">
+    <div className="mb-6 flex flex-wrap gap-2 border-b border-outline-variant">
       <button type="button" onClick={() => setTab('orders')} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === 'orders' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>Pedidos ({data.orders.length})</button>
       <button type="button" onClick={() => setTab('products')} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === 'products' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>Produtos ({data.products.length})</button>
+      <button type="button" onClick={() => setTab('options')} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === 'options' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>Opcionais ({data.optionGroups.length})</button>
+      <button type="button" onClick={() => setTab('delivery')} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === 'delivery' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>Entrega ({data.deliveryZones.length})</button>
     </div>
 
     {tab === 'products' ? <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6">
@@ -228,6 +280,30 @@ export default function AdminPage() {
         <label className="relative block w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" /><input value={productSearch} onChange={event => setProductSearch(event.target.value)} placeholder="Buscar produto ou categoria" className="w-full rounded-lg border border-outline-variant bg-surface py-2 pl-9 pr-3 text-sm" /></label>
       </div>
       <p className="mb-4 text-xs text-on-surface-variant">Preço único por produto, salvo em products.price_cents. Os valores atuais podem ser dados de teste e não representam preços comerciais aprovados.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const cents = Math.round(Number(newProduct.price.replace(',', '.')) * 100)
+          if (!Number.isSafeInteger(cents) || cents < 0) return setError('Informe um preço válido.')
+          createEntity('product', {
+            id: newProduct.id,
+            name: newProduct.name,
+            category_id: newProduct.category_id,
+            price_cents: cents,
+            description: newProduct.description,
+            image_url: newProduct.image_url,
+          }, `Produto “${newProduct.name}” criado no Supabase.`, () => setNewProduct({ id: '', name: '', category_id: 'lanches', price: '', description: '', image_url: '' }))
+        }}
+        className="mb-6 grid gap-2 rounded-lg border border-outline-variant bg-surface p-4 sm:grid-cols-6"
+      >
+        <input required placeholder="ID (ex: x-turquia)" value={newProduct.id} onChange={e => setNewProduct(p => ({ ...p, id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <input required placeholder="Nome do produto" value={newProduct.name} onChange={e => setNewProduct(p => ({ ...p, name: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs sm:col-span-2" />
+        <select value={newProduct.category_id} onChange={e => setNewProduct(p => ({ ...p, category_id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs">
+          {(data.categories.length > 0 ? data.categories : [{ id: 'lanches', name: 'Lanches' }, { id: 'combos', name: 'Combos' }, { id: 'porcoes', name: 'Porções' }, { id: 'sobremesas', name: 'Sobremesas' }]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+        <input required placeholder="Preço (ex: 29,90)" value={newProduct.price} onChange={e => setNewProduct(p => ({ ...p, price: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <button type="submit" disabled={savingId === 'product'} className="inline-flex items-center justify-center gap-1 rounded bg-primary px-3 py-2 text-xs font-semibold text-on-primary hover:bg-primary-hover disabled:opacity-50"><Plus className="h-3.5 w-3.5" />Criar</button>
+      </form>
       {products.length === 0 ? <p className="py-8 text-center text-sm text-on-surface-variant">Nenhum produto encontrado.</p> : <ul className="divide-y divide-outline-variant/60">
         {products.map(product => <li key={product.id} className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center">
           <div className="min-w-0"><p className="font-bold text-on-surface">{product.name}</p><p className="text-xs uppercase text-on-surface-variant">{product.category_id} · {PRODUCT_STATUSES.find(([key]) => key === product.status)?.[1] || product.status}</p></div>
@@ -274,12 +350,21 @@ export default function AdminPage() {
                   totalCents: order.total_cents,
                   notes: order.notes,
                 })
-                return whatsappUrl ? (
-                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3 py-2 text-xs font-semibold text-white hover:bg-[#20ba59]" aria-label={`Abrir pedido ${order.order_number} no WhatsApp`}>
-                    <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                    WhatsApp
-                  </a>
-                ) : null
+                const customerUrl = buildCustomerStatusWhatsAppUrl(order, order.status)
+                return <>
+                  {whatsappUrl ? (
+                    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3 py-2 text-xs font-semibold text-white hover:bg-[#20ba59]" aria-label={`Abrir pedido ${order.order_number} no WhatsApp`}>
+                      <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                      WhatsApp Loja
+                    </a>
+                  ) : null}
+                  {customerUrl ? (
+                    <a href={customerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded border border-[#25D366] px-3 py-2 text-xs font-semibold text-[#128C7E] hover:bg-[#25D366]/10" aria-label={`Notificar cliente do pedido ${order.order_number} no WhatsApp`}>
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      Notificar Cliente
+                    </a>
+                  ) : null}
+                </>
               })()}
               <select value={order.status} disabled={savingId === order.id} onChange={event => updateOrderStatus(order.id, event.target.value)} className="rounded border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold" aria-label={`Status do pedido ${order.order_number}`}>{ORDER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
             </div>
@@ -292,6 +377,125 @@ export default function AdminPage() {
           </div>
         </li>)}
       </ul>}
+    </section>}
+    {tab === 'options' && <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6 space-y-6">
+      <h2 className="flex items-center gap-2 font-headline-sm text-lg font-bold text-on-surface"><Layers className="h-5 w-5 text-primary" />Grupos e opcionais</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          createEntity('option_group', {
+            id: newGroup.id,
+            product_id: newGroup.product_id,
+            name: newGroup.name,
+            min_selection: Number(newGroup.min_selection) || 0,
+            max_selection: Number(newGroup.max_selection) || 1,
+          }, `Grupo “${newGroup.name}” criado.`, () => setNewGroup({ id: '', product_id: '', name: '', min_selection: '0', max_selection: '1' }))
+        }}
+        className="grid gap-2 rounded-lg border border-outline-variant bg-surface p-4 sm:grid-cols-6"
+      >
+        <input required placeholder="ID grupo" value={newGroup.id} onChange={e => setNewGroup(g => ({ ...g, id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <select required value={newGroup.product_id} onChange={e => setNewGroup(g => ({ ...g, product_id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs sm:col-span-2">
+          <option value="">Produto…</option>
+          {data.products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+        <input required placeholder="Nome do grupo" value={newGroup.name} onChange={e => setNewGroup(g => ({ ...g, name: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <input type="number" min="0" placeholder="Mín / Máx" value={newGroup.max_selection} onChange={e => setNewGroup(g => ({ ...g, max_selection: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <button type="submit" disabled={savingId === 'option_group'} className="inline-flex items-center justify-center gap-1 rounded bg-primary px-3 py-2 text-xs font-semibold text-on-primary"><Plus className="h-3.5 w-3.5" />Criar Grupo</button>
+      </form>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const cents = Math.round(Number(newOption.price.replace(',', '.')) * 100)
+          if (!Number.isSafeInteger(cents) || cents < 0) return setError('Informe um preço válido.')
+          createEntity('option', {
+            id: newOption.id,
+            group_id: newOption.group_id,
+            name: newOption.name,
+            price_cents: cents,
+          }, `Opcional “${newOption.name}” criado.`, () => setNewOption({ id: '', group_id: '', name: '', price: '0,00' }))
+        }}
+        className="grid gap-2 rounded-lg border border-outline-variant bg-surface p-4 sm:grid-cols-5"
+      >
+        <input required placeholder="ID opção" value={newOption.id} onChange={e => setNewOption(o => ({ ...o, id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <select required value={newOption.group_id} onChange={e => setNewOption(o => ({ ...o, group_id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs">
+          <option value="">Grupo…</option>
+          {data.optionGroups.map(g => <option key={g.id} value={g.id}>{g.name} ({g.product_id})</option>)}
+        </select>
+        <input required placeholder="Nome da opção" value={newOption.name} onChange={e => setNewOption(o => ({ ...o, name: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <input required placeholder="Acréscimo (ex: 5,00)" value={newOption.price} onChange={e => setNewOption(o => ({ ...o, price: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <button type="submit" disabled={savingId === 'option'} className="inline-flex items-center justify-center gap-1 rounded bg-primary px-3 py-2 text-xs font-semibold text-on-primary"><Plus className="h-3.5 w-3.5" />Criar Opção</button>
+      </form>
+      <ul className="divide-y divide-outline-variant/60 text-sm">
+        {data.optionGroups.map(g => (
+          <li key={g.id} className="py-3">
+            <p className="font-bold text-on-surface">{g.name} <span className="text-xs font-normal text-on-surface-variant">({g.product_id} · mín {g.min_selection} / máx {g.max_selection})</span></p>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {data.options.filter(o => o.group_id === g.id).map(o => (
+                <span key={o.id} className="rounded bg-surface px-2.5 py-1 text-xs border border-outline-variant">{o.name} · {formatMoney(o.price_cents)} ({o.status})</span>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>}
+    {tab === 'delivery' && <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6 space-y-5">
+      <h2 className="flex items-center gap-2 font-headline-sm text-lg font-bold text-on-surface"><Truck className="h-5 w-5 text-primary" />Zonas de entrega</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          const cents = Math.round(Number(newZone.fee.replace(',', '.')) * 100)
+          const radius = Number(newZone.max_radius_km.replace(',', '.'))
+          if (!Number.isSafeInteger(cents) || cents < 0 || !Number.isFinite(radius) || radius <= 0) return setError('Informe raio e taxa válidos.')
+          createEntity('delivery_zone', {
+            id: newZone.id,
+            description: newZone.description,
+            max_radius_km: radius,
+            fee_cents: cents,
+          }, `Zona “${newZone.id}” criada.`, () => setNewZone({ id: '', description: '', max_radius_km: '', fee: '' }))
+        }}
+        className="grid gap-2 rounded-lg border border-outline-variant bg-surface p-4 sm:grid-cols-5"
+      >
+        <input required placeholder="ID (ex: zone-4)" value={newZone.id} onChange={e => setNewZone(z => ({ ...z, id: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <input required placeholder="Descrição da zona" value={newZone.description} onChange={e => setNewZone(z => ({ ...z, description: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs sm:col-span-2" />
+        <input required placeholder="Raio máx km" value={newZone.max_radius_km} onChange={e => setNewZone(z => ({ ...z, max_radius_km: e.target.value }))} className="rounded border border-outline-variant px-2.5 py-2 text-xs" />
+        <div className="flex gap-2">
+          <input required placeholder="Taxa (ex: 8,00)" value={newZone.fee} onChange={e => setNewZone(z => ({ ...z, fee: e.target.value }))} className="w-full rounded border border-outline-variant px-2.5 py-2 text-xs" />
+          <button type="submit" disabled={savingId === 'delivery_zone'} className="inline-flex items-center justify-center rounded bg-primary px-3 py-2 text-xs font-semibold text-on-primary"><Plus className="h-3.5 w-3.5" /></button>
+        </div>
+      </form>
+      <ul className="divide-y divide-outline-variant/60">
+        {data.deliveryZones.map(zone => (
+          <li key={zone.id} className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center">
+            <div>
+              <p className="font-bold text-on-surface">{zone.description || zone.id}</p>
+              <p className="text-xs text-on-surface-variant">Até {zone.max_radius_km} km · Taxa: {formatMoney(zone.fee_cents)}</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={savingId === zone.id}
+                onClick={() => {
+                  const feeInput = window.prompt('Nova taxa de entrega (em reais, ex: 8,00):', (zone.fee_cents / 100).toFixed(2).replace('.', ','))
+                  if (feeInput == null) return
+                  const feeCents = Math.round(Number(feeInput.replace(',', '.')) * 100)
+                  if (!Number.isSafeInteger(feeCents) || feeCents < 0) return setError('Taxa inválida.')
+                  const radiusInput = window.prompt('Novo raio máximo (km):', String(zone.max_radius_km))
+                  if (radiusInput == null) return
+                  const radius = Number(radiusInput.replace(',', '.'))
+                  if (!Number.isFinite(radius) || radius <= 0) return setError('Raio inválido.')
+                  updateZone(zone, { fee_cents: feeCents, max_radius_km: radius }, `Zona ${zone.id} atualizada.`)
+                }}
+                className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
+              >
+                Editar taxa/raio
+              </button>
+              <button type="button" disabled={savingId === zone.id} onClick={() => updateZone(zone, { active: !zone.active }, `Zona ${zone.id} ${!zone.active ? 'ativada' : 'desativada'}.`)} className={`rounded px-3 py-1.5 text-xs font-semibold ${zone.active ? 'bg-green-100 text-green-800' : 'bg-surface-container text-on-surface-variant'}`}>
+                {zone.active ? 'Ativa' : 'Inativa'}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>}
   </div>
 }

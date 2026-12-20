@@ -81,3 +81,30 @@ export function buildOrderWhatsAppUrl({
 
   return `https://wa.me/${getStoreWhatsAppPhone()}?text=${encodeURIComponent(message)}`
 }
+
+const STATUS_TEMPLATES = {
+  confirmed: (order) =>
+    `Olá, ${order.customer_name || 'cliente'}! Seu pedido *#${order.order_number}* na *Turquia Lanches* foi *CONFIRMADO* (Total: ${formatCents(order.total_cents)}). Já estamos organizando o preparo!`,
+  preparing: (order) =>
+    `Olá, ${order.customer_name || 'cliente'}! Seu pedido *#${order.order_number}* na *Turquia Lanches* entrou *EM PREPARO*.`,
+  dispatched: (order) =>
+    `Olá, ${order.customer_name || 'cliente'}! Seu pedido *#${order.order_number}* *SAIU PARA ENTREGA* no endereço ${order.delivery_address || 'informado'}.`,
+  delivered: (order) =>
+    `Olá, ${order.customer_name || 'cliente'}! Seu pedido *#${order.order_number}* foi marcado como *ENTREGUE*. Obrigado pela preferência!`,
+  cancelled: (order) =>
+    `Olá, ${order.customer_name || 'cliente'}. Seu pedido *#${order.order_number}* na *Turquia Lanches* foi *CANCELADO*. Qualquer dúvida, fale conosco por aqui.`,
+}
+
+/**
+ * Monta link wa.me para notificação manual ao cliente conforme o status do pedido.
+ * Não realiza envio automático via API.
+ */
+export function buildCustomerStatusWhatsAppUrl(order, status) {
+  if (!order?.order_number || !order?.customer_phone) return null
+  const digits = String(order.customer_phone).replace(/\D/g, '')
+  if (digits.length < 10) return null
+  const phone = digits.startsWith('55') ? digits : `55${digits}`
+  const template = STATUS_TEMPLATES[status || order.status]
+  if (!template) return null
+  return `https://wa.me/${phone}?text=${encodeURIComponent(template(order))}`
+}
