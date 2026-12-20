@@ -367,10 +367,14 @@ export default function CheckoutPage() {
             <span className="text-primary">{totalCents == null ? '—' : formatCents(totalCents)}</span>
           </div>
 
+          <p className="mt-4 text-xs text-on-surface-variant">
+            Ao confirmar, seu pedido será gravado no sistema e você poderá enviá-lo pelo WhatsApp para a loja contendo todas as informações (itens, opcionais, endereço, forma de pagamento e total).
+          </p>
+
           <button
             type="submit"
             disabled={!canSubmit}
-            className="mt-6 flex w-full min-h-12 items-center justify-center rounded-lg bg-primary py-3.5 font-label-bold text-base text-on-primary shadow-lg transition-transform hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50"
+            className="mt-4 flex w-full min-h-12 items-center justify-center rounded-lg bg-primary py-3.5 font-label-bold text-base text-on-primary shadow-lg transition-transform hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50"
           >
             {submitting ? 'Gravando pedido…' : 'Confirmar pedido'}
           </button>
