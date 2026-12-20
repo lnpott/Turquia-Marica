@@ -63,6 +63,8 @@ export default function AdminPage() {
   const [newGroup, setNewGroup] = useState({ id: '', product_id: '', name: '', min_selection: '0', max_selection: '1' })
   const [newOption, setNewOption] = useState({ id: '', group_id: '', name: '', price: '0,00' })
   const [newZone, setNewZone] = useState({ id: '', description: '', max_radius_km: '', fee: '' })
+  const [editingZoneId, setEditingZoneId] = useState(null)
+  const [zoneDraft, setZoneDraft] = useState({ description: '', max_radius_km: '', fee: '' })
 
   const expireSession = useCallback(() => {
     setAuthenticated(false)
@@ -471,24 +473,46 @@ export default function AdminPage() {
               <p className="text-xs text-on-surface-variant">Até {zone.max_radius_km} km · Taxa: {formatMoney(zone.fee_cents)}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={savingId === zone.id}
-                onClick={() => {
-                  const feeInput = window.prompt('Nova taxa de entrega (em reais, ex: 8,00):', (zone.fee_cents / 100).toFixed(2).replace('.', ','))
-                  if (feeInput == null) return
-                  const feeCents = Math.round(Number(feeInput.replace(',', '.')) * 100)
-                  if (!Number.isSafeInteger(feeCents) || feeCents < 0) return setError('Taxa inválida.')
-                  const radiusInput = window.prompt('Novo raio máximo (km):', String(zone.max_radius_km))
-                  if (radiusInput == null) return
-                  const radius = Number(radiusInput.replace(',', '.'))
-                  if (!Number.isFinite(radius) || radius <= 0) return setError('Raio inválido.')
-                  updateZone(zone, { fee_cents: feeCents, max_radius_km: radius }, `Zona ${zone.id} atualizada.`)
-                }}
-                className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
-              >
-                Editar taxa/raio
-              </button>
+              {editingZoneId === zone.id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const feeCents = Math.round(Number(zoneDraft.fee.replace(',', '.')) * 100)
+                    const radius = Number(zoneDraft.max_radius_km.replace(',', '.'))
+                    if (!Number.isSafeInteger(feeCents) || feeCents < 0 || !Number.isFinite(radius) || radius <= 0) {
+                      return setError('Informe taxa e raio válidos.')
+                    }
+                    updateZone(zone, {
+                      description: zoneDraft.description,
+                      fee_cents: feeCents,
+                      max_radius_km: radius,
+                    }, `Zona ${zone.id} atualizada.`).then(() => setEditingZoneId(null))
+                  }}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input value={zoneDraft.description} onChange={e => setZoneDraft(d => ({ ...d, description: e.target.value }))} placeholder="Descrição" className="w-40 rounded border border-outline-variant px-2 py-1 text-xs" />
+                  <input value={zoneDraft.max_radius_km} onChange={e => setZoneDraft(d => ({ ...d, max_radius_km: e.target.value }))} placeholder="Raio km" className="w-20 rounded border border-outline-variant px-2 py-1 text-xs" />
+                  <input value={zoneDraft.fee} onChange={e => setZoneDraft(d => ({ ...d, fee: e.target.value }))} placeholder="Taxa R$" className="w-20 rounded border border-outline-variant px-2 py-1 text-xs" />
+                  <button type="submit" disabled={savingId === zone.id} className="rounded bg-primary px-2.5 py-1 text-xs font-semibold text-on-primary">Salvar</button>
+                  <button type="button" onClick={() => setEditingZoneId(null)} className="rounded px-2 py-1 text-xs text-on-surface-variant">Cancelar</button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  disabled={savingId === zone.id}
+                  onClick={() => {
+                    setEditingZoneId(zone.id)
+                    setZoneDraft({
+                      description: zone.description || '',
+                      max_radius_km: String(zone.max_radius_km),
+                      fee: (zone.fee_cents / 100).toFixed(2).replace('.', ','),
+                    })
+                  }}
+                  className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
+                >
+                  Editar
+                </button>
+              )}
               <button type="button" disabled={savingId === zone.id} onClick={() => updateZone(zone, { active: !zone.active }, `Zona ${zone.id} ${!zone.active ? 'ativada' : 'desativada'}.`)} className={`rounded px-3 py-1.5 text-xs font-semibold ${zone.active ? 'bg-green-100 text-green-800' : 'bg-surface-container text-on-surface-variant'}`}>
                 {zone.active ? 'Ativa' : 'Inativa'}
               </button>
