@@ -4,6 +4,15 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 20/12/2026 (BRT) — Hardening e conclusão do Admin (`feat/admin-panel-completion`)
+
+### O que foi feito
+1. `api/admin.js`: adicionadas validações de `ORDER_TRANSITIONS` para status de pedidos, validação de `category_id` existente em `categories`, e validação de `image_url` (`http://`, `https://` ou `/...`).
+2. `src/pages/AdminPage.jsx`: substituído `window.prompt` na edição de zonas de entrega por formulário inline (`description`, `max_radius_km`, `fee_cents`).
+3. Validados `npm run lint` (0 erros), `vitest run tests/admin-api.test.js tests/admin-validation.test.js` (25/25) e `npm run build` (`vite build && npm run audit:demo-leak`).
+
+---
+
 ## Sessão 20/12/2026 (BRT) — Painel Admin completo (`feat/admin-complete-panel`)
 
 ### O que foi feito

@@ -7,7 +7,22 @@ import { isValidOrderId, isValidProductId } from './lib/adminValidation.js'
 
 const PRODUCT_STATUSES = new Set(['active', 'out_of_stock', 'hidden'])
 const ORDER_STATUSES = new Set(['pending', 'confirmed', 'preparing', 'dispatched', 'delivered', 'cancelled'])
+const ORDER_TRANSITIONS = {
+  pending: new Set(['pending', 'confirmed', 'cancelled']),
+  confirmed: new Set(['confirmed', 'preparing', 'cancelled']),
+  preparing: new Set(['preparing', 'dispatched', 'cancelled']),
+  dispatched: new Set(['dispatched', 'delivered', 'cancelled']),
+  delivered: new Set(['delivered']),
+  cancelled: new Set(['cancelled']),
+}
 const MAX_PRICE_CENTS = 1_000_000
+
+function isValidImageUrl(value) {
+  if (value === null || value === '') return true
+  if (typeof value !== 'string') return false
+  const trimmed = value.trim()
+  return trimmed === '' || trimmed.startsWith('/') || /^https?:\/\/.+/i.test(trimmed)
+}
 
 function sendJson(response, statusCode, payload) {
   response.setHeader('Content-Type', 'application/json; charset=utf-8')
@@ -131,6 +146,14 @@ export default async function handler(request, response) {
           return sendJson(response, 400, { error: 'INVALID_PRODUCT_PAYLOAD' })
         }
         const status = PRODUCT_STATUSES.has(payload.status) ? payload.status : 'active'
+        const rawImageUrl = typeof payload.image_url === 'string' ? payload.image_url.trim().slice(0, 500) || null : null
+        if (!isValidImageUrl(rawImageUrl)) {
+          return sendJson(response, 400, { error: 'INVALID_IMAGE_URL' })
+        }
+        const { data: catRow, error: catError } = await supabaseServer.from('categories').select('id').eq('id', categoryId).maybeSingle()
+        if (catError || !catRow) {
+          return sendJson(response, 400, { error: 'INVALID_CATEGORY' })
+        }
         const insertRow = {
           id,
           name: name.slice(0, 120),
@@ -138,7 +161,7 @@ export default async function handler(request, response) {
           description: typeof payload.description === 'string' ? payload.description.trim().slice(0, 500) : '',
           price_cents: payload.price_cents,
           status,
-          image_url: typeof payload.image_url === 'string' ? payload.image_url.trim().slice(0, 500) || null : null,
+          image_url: rawImageUrl,
           image_alt: typeof payload.image_alt === 'string' ? payload.image_alt.trim().slice(0, 200) || null : null,
           display_order: Number.isSafeInteger(payload.display_order) ? payload.display_order : 0,
         }
@@ -257,10 +280,14 @@ export default async function handler(request, response) {
       if ('category_id' in updates) {
         const categoryId = typeof updates.category_id === 'string' ? updates.category_id.trim() : ''
         if (!categoryId) return sendJson(response, 400, { error: 'INVALID_CATEGORY' })
+        const { data: catRow, error: catError } = await supabaseServer.from('categories').select('id').eq('id', categoryId).maybeSingle()
+        if (catError || !catRow) return sendJson(response, 400, { error: 'INVALID_CATEGORY' })
         allowed.category_id = categoryId
       }
       if ('image_url' in updates) {
-        allowed.image_url = typeof updates.image_url === 'string' ? updates.image_url.trim().slice(0, 500) || null : null
+        const img = typeof updates.image_url === 'string' ? updates.image_url.trim().slice(0, 500) || null : null
+        if (!isValidImageUrl(img)) return sendJson(response, 400, { error: 'INVALID_IMAGE_URL' })
+        allowed.image_url = img
       }
       if ('image_alt' in updates) {
         allowed.image_alt = typeof updates.image_alt === 'string' ? updates.image_alt.trim().slice(0, 200) || null : null
@@ -287,6 +314,19 @@ export default async function handler(request, response) {
       if (Object.keys(updates).length !== 1 || !('status' in updates) ||
           typeof updates.status !== 'string' || !ORDER_STATUSES.has(updates.status)) {
         return sendJson(response, 400, { error: 'INVALID_ORDER_STATUS' })
+      }
+
+      const { data: existingOrder, error: fetchOrderError } = await supabaseServer
+        .from('orders')
+        .select('id, status')
+        .eq('id', id)
+        .single()
+      if (fetchOrderError || !existingOrder) {
+        return sendJson(response, fetchOrderError?.code === 'PGRST116' ? 404 : 503, { error: 'ORDER_UPDATE_FAILED' })
+      }
+      const allowedNext = ORDER_TRANSITIONS[existingOrder.status]
+      if (allowedNext && !allowedNext.has(updates.status)) {
+        return sendJson(response, 400, { error: 'INVALID_ORDER_TRANSITION' })
       }
 
       const { data, error } = await supabaseServer

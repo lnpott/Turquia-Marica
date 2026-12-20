@@ -63,6 +63,14 @@ export default function AdminPage() {
   const [newGroup, setNewGroup] = useState({ id: '', product_id: '', name: '', min_selection: '0', max_selection: '1' })
   const [newOption, setNewOption] = useState({ id: '', group_id: '', name: '', price: '0,00' })
   const [newZone, setNewZone] = useState({ id: '', description: '', max_radius_km: '', fee: '' })
+  const [editingZoneId, setEditingZoneId] = useState(null)
+  const [zoneDraft, setZoneDraft] = useState({ description: '', max_radius_km: '', fee: '' })
+  const [editingProductId, setEditingProductId] = useState(null)
+  const [productDraft, setProductDraft] = useState({ name: '', description: '', category_id: '', image_url: '', price: '', status: 'active', display_order: '0' })
+  const [editingGroupId, setEditingGroupId] = useState(null)
+  const [groupDraft, setGroupDraft] = useState({ name: '', min_selection: '0', max_selection: '1' })
+  const [editingOptionId, setEditingOptionId] = useState(null)
+  const [optionDraft, setOptionDraft] = useState({ name: '', price: '0,00', status: 'active' })
 
   const expireSession = useCallback(() => {
     setAuthenticated(false)
@@ -221,6 +229,46 @@ export default function AdminPage() {
     }
   }
 
+  const updateGroup = async (groupId, updates, message) => {
+    setSavingId(groupId)
+    setError('')
+    setNotice('')
+    try {
+      const json = await request('PATCH', { entity: 'option_group', id: groupId, updates })
+      if (!json.success || !json.optionGroup) throw new Error('Falha ao atualizar grupo.')
+      setData(current => ({
+        ...current,
+        optionGroups: current.optionGroups.map(g => g.id === groupId ? json.optionGroup : g),
+      }))
+      setNotice(message)
+      setEditingGroupId(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingId(null)
+    }
+  }
+
+  const updateOption = async (optionId, updates, message) => {
+    setSavingId(optionId)
+    setError('')
+    setNotice('')
+    try {
+      const json = await request('PATCH', { entity: 'option', id: optionId, updates })
+      if (!json.success || !json.option) throw new Error('Falha ao atualizar opção.')
+      setData(current => ({
+        ...current,
+        options: current.options.map(o => o.id === optionId ? json.option : o),
+      }))
+      setNotice(message)
+      setEditingOptionId(null)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSavingId(null)
+    }
+  }
+
   const orders = useMemo(() => {
     const term = orderSearch.trim().toLocaleLowerCase('pt-BR')
     return data.orders.filter(order => {
@@ -319,7 +367,54 @@ export default function AdminPage() {
             <select value={product.status} disabled={savingId === product.id} onChange={event => updateProduct(product, { status: event.target.value }, `Disponibilidade de “${product.name}” atualizada.`)} className="rounded border border-outline-variant bg-surface px-2 py-1.5 text-xs font-semibold" aria-label={`Disponibilidade de ${product.name}`}>
               {PRODUCT_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingProductId(editingProductId === product.id ? null : product.id)
+                setProductDraft({
+                  name: product.name || '',
+                  description: product.description || '',
+                  category_id: product.category_id || 'lanches',
+                  image_url: product.image_url || '',
+                  price: (product.price_cents / 100).toFixed(2).replace('.', ','),
+                  status: product.status || 'active',
+                  display_order: String(product.display_order ?? 0),
+                })
+              }}
+              className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
+            >
+              {editingProductId === product.id ? 'Fechar' : 'Editar'}
+            </button>
           </div>
+          {editingProductId === product.id && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                const cents = Math.round(Number(productDraft.price.replace(',', '.')) * 100)
+                if (!Number.isSafeInteger(cents) || cents < 0) return setError('Preço inválido.')
+                updateProduct(product, {
+                  name: productDraft.name,
+                  description: productDraft.description,
+                  category_id: productDraft.category_id,
+                  image_url: productDraft.image_url,
+                  price_cents: cents,
+                  status: productDraft.status,
+                  display_order: Number(productDraft.display_order) || 0,
+                }, `Produto “${productDraft.name}” atualizado.`).then((ok) => { if (ok) setEditingProductId(null) })
+              }}
+              className="mt-3 grid w-full gap-2 rounded-lg border border-outline-variant bg-surface p-3 sm:grid-cols-6"
+            >
+              <input required value={productDraft.name} onChange={e => setProductDraft(d => ({ ...d, name: e.target.value }))} placeholder="Nome" className="rounded border border-outline-variant px-2 py-1.5 text-xs sm:col-span-2" />
+              <select value={productDraft.category_id} onChange={e => setProductDraft(d => ({ ...d, category_id: e.target.value }))} className="rounded border border-outline-variant px-2 py-1.5 text-xs">
+                {(data.categories.length > 0 ? data.categories : [{ id: 'lanches', name: 'Lanches' }, { id: 'combos', name: 'Combos' }, { id: 'porcoes', name: 'Porções' }, { id: 'sobremesas', name: 'Sobremesas' }]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <input required value={productDraft.price} onChange={e => setProductDraft(d => ({ ...d, price: e.target.value }))} placeholder="Preço" className="rounded border border-outline-variant px-2 py-1.5 text-xs" />
+              <input type="number" value={productDraft.display_order} onChange={e => setProductDraft(d => ({ ...d, display_order: e.target.value }))} placeholder="Ordem" className="rounded border border-outline-variant px-2 py-1.5 text-xs" />
+              <button type="submit" disabled={savingId === product.id} className="rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary">Salvar</button>
+              <input value={productDraft.description} onChange={e => setProductDraft(d => ({ ...d, description: e.target.value }))} placeholder="Descrição" className="rounded border border-outline-variant px-2 py-1.5 text-xs sm:col-span-3" />
+              <input value={productDraft.image_url} onChange={e => setProductDraft(d => ({ ...d, image_url: e.target.value }))} placeholder="URL da imagem (https://... ou /...)" className="rounded border border-outline-variant px-2 py-1.5 text-xs sm:col-span-3" />
+            </form>
+          )}
         </li>)}
       </ul>}
     </section> : <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6">
@@ -428,10 +523,74 @@ export default function AdminPage() {
       <ul className="divide-y divide-outline-variant/60 text-sm">
         {data.optionGroups.map(g => (
           <li key={g.id} className="py-3">
-            <p className="font-bold text-on-surface">{g.name} <span className="text-xs font-normal text-on-surface-variant">({g.product_id} · mín {g.min_selection} / máx {g.max_selection})</span></p>
-            <div className="mt-1 flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-bold text-on-surface">{g.name} <span className="text-xs font-normal text-on-surface-variant">({g.product_id} · mín {g.min_selection} / máx {g.max_selection})</span></p>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingGroupId(editingGroupId === g.id ? null : g.id)
+                  setGroupDraft({ name: g.name, min_selection: String(g.min_selection), max_selection: String(g.max_selection) })
+                }}
+                className="rounded border border-outline-variant px-2 py-1 text-xs font-semibold text-on-surface hover:bg-surface-container"
+              >
+                {editingGroupId === g.id ? 'Fechar' : 'Editar grupo'}
+              </button>
+            </div>
+            {editingGroupId === g.id && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  updateGroup(g.id, {
+                    name: groupDraft.name,
+                    min_selection: Number(groupDraft.min_selection) || 0,
+                    max_selection: Number(groupDraft.max_selection) || 1,
+                  }, `Grupo “${groupDraft.name}” atualizado.`)
+                }}
+                className="mt-2 flex flex-wrap gap-2 rounded bg-surface p-2.5 border border-outline-variant"
+              >
+                <input required value={groupDraft.name} onChange={e => setGroupDraft(d => ({ ...d, name: e.target.value }))} placeholder="Nome" className="rounded border border-outline-variant px-2 py-1 text-xs" />
+                <input type="number" min="0" value={groupDraft.min_selection} onChange={e => setGroupDraft(d => ({ ...d, min_selection: e.target.value }))} placeholder="Mín" className="w-16 rounded border border-outline-variant px-2 py-1 text-xs" />
+                <input type="number" min="1" value={groupDraft.max_selection} onChange={e => setGroupDraft(d => ({ ...d, max_selection: e.target.value }))} placeholder="Máx" className="w-16 rounded border border-outline-variant px-2 py-1 text-xs" />
+                <button type="submit" disabled={savingId === g.id} className="rounded bg-primary px-2.5 py-1 text-xs font-semibold text-on-primary">Salvar</button>
+              </form>
+            )}
+            <div className="mt-2 flex flex-wrap gap-2">
               {data.options.filter(o => o.group_id === g.id).map(o => (
-                <span key={o.id} className="rounded bg-surface px-2.5 py-1 text-xs border border-outline-variant">{o.name} · {formatMoney(o.price_cents)} ({o.status})</span>
+                <div key={o.id} className="flex items-center gap-1.5 rounded bg-surface px-2.5 py-1 text-xs border border-outline-variant">
+                  {editingOptionId === o.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        const cents = Math.round(Number(optionDraft.price.replace(',', '.')) * 100)
+                        if (!Number.isSafeInteger(cents) || cents < 0) return setError('Preço inválido.')
+                        updateOption(o.id, { name: optionDraft.name, price_cents: cents, status: optionDraft.status }, `Opção “${optionDraft.name}” atualizada.`)
+                      }}
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      <input required value={optionDraft.name} onChange={e => setOptionDraft(d => ({ ...d, name: e.target.value }))} className="w-28 rounded border border-outline-variant px-1.5 py-0.5 text-xs" />
+                      <input required value={optionDraft.price} onChange={e => setOptionDraft(d => ({ ...d, price: e.target.value }))} className="w-16 rounded border border-outline-variant px-1.5 py-0.5 text-xs" />
+                      <select value={optionDraft.status} onChange={e => setOptionDraft(d => ({ ...d, status: e.target.value }))} className="rounded border border-outline-variant px-1 py-0.5 text-xs">
+                        {PRODUCT_STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                      <button type="submit" className="rounded bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary">OK</button>
+                      <button type="button" onClick={() => setEditingOptionId(null)} className="text-on-surface-variant">×</button>
+                    </form>
+                  ) : (
+                    <>
+                      <span>{o.name} · {formatMoney(o.price_cents)} ({o.status})</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingOptionId(o.id)
+                          setOptionDraft({ name: o.name, price: (o.price_cents / 100).toFixed(2).replace('.', ','), status: o.status })
+                        }}
+                        className="text-primary hover:underline"
+                      >
+                        Editar
+                      </button>
+                    </>
+                  )}
+                </div>
               ))}
             </div>
           </li>
@@ -471,24 +630,46 @@ export default function AdminPage() {
               <p className="text-xs text-on-surface-variant">Até {zone.max_radius_km} km · Taxa: {formatMoney(zone.fee_cents)}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={savingId === zone.id}
-                onClick={() => {
-                  const feeInput = window.prompt('Nova taxa de entrega (em reais, ex: 8,00):', (zone.fee_cents / 100).toFixed(2).replace('.', ','))
-                  if (feeInput == null) return
-                  const feeCents = Math.round(Number(feeInput.replace(',', '.')) * 100)
-                  if (!Number.isSafeInteger(feeCents) || feeCents < 0) return setError('Taxa inválida.')
-                  const radiusInput = window.prompt('Novo raio máximo (km):', String(zone.max_radius_km))
-                  if (radiusInput == null) return
-                  const radius = Number(radiusInput.replace(',', '.'))
-                  if (!Number.isFinite(radius) || radius <= 0) return setError('Raio inválido.')
-                  updateZone(zone, { fee_cents: feeCents, max_radius_km: radius }, `Zona ${zone.id} atualizada.`)
-                }}
-                className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
-              >
-                Editar taxa/raio
-              </button>
+              {editingZoneId === zone.id ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const feeCents = Math.round(Number(zoneDraft.fee.replace(',', '.')) * 100)
+                    const radius = Number(zoneDraft.max_radius_km.replace(',', '.'))
+                    if (!Number.isSafeInteger(feeCents) || feeCents < 0 || !Number.isFinite(radius) || radius <= 0) {
+                      return setError('Informe taxa e raio válidos.')
+                    }
+                    updateZone(zone, {
+                      description: zoneDraft.description,
+                      fee_cents: feeCents,
+                      max_radius_km: radius,
+                    }, `Zona ${zone.id} atualizada.`).then(() => setEditingZoneId(null))
+                  }}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <input value={zoneDraft.description} onChange={e => setZoneDraft(d => ({ ...d, description: e.target.value }))} placeholder="Descrição" className="w-40 rounded border border-outline-variant px-2 py-1 text-xs" />
+                  <input value={zoneDraft.max_radius_km} onChange={e => setZoneDraft(d => ({ ...d, max_radius_km: e.target.value }))} placeholder="Raio km" className="w-20 rounded border border-outline-variant px-2 py-1 text-xs" />
+                  <input value={zoneDraft.fee} onChange={e => setZoneDraft(d => ({ ...d, fee: e.target.value }))} placeholder="Taxa R$" className="w-20 rounded border border-outline-variant px-2 py-1 text-xs" />
+                  <button type="submit" disabled={savingId === zone.id} className="rounded bg-primary px-2.5 py-1 text-xs font-semibold text-on-primary">Salvar</button>
+                  <button type="button" onClick={() => setEditingZoneId(null)} className="rounded px-2 py-1 text-xs text-on-surface-variant">Cancelar</button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  disabled={savingId === zone.id}
+                  onClick={() => {
+                    setEditingZoneId(zone.id)
+                    setZoneDraft({
+                      description: zone.description || '',
+                      max_radius_km: String(zone.max_radius_km),
+                      fee: (zone.fee_cents / 100).toFixed(2).replace('.', ','),
+                    })
+                  }}
+                  className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
+                >
+                  Editar
+                </button>
+              )}
               <button type="button" disabled={savingId === zone.id} onClick={() => updateZone(zone, { active: !zone.active }, `Zona ${zone.id} ${!zone.active ? 'ativada' : 'desativada'}.`)} className={`rounded px-3 py-1.5 text-xs font-semibold ${zone.active ? 'bg-green-100 text-green-800' : 'bg-surface-container text-on-surface-variant'}`}>
                 {zone.active ? 'Ativa' : 'Inativa'}
               </button>
