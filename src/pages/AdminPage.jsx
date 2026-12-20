@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ShieldCheck, RefreshCw, Edit2, Check, Package, DollarSign, Search, LogOut, AlertCircle } from 'lucide-react'
+import { ShieldCheck, RefreshCw, Edit2, Check, Package, DollarSign, Search, LogOut, AlertCircle, MessageSquare } from 'lucide-react'
 import SectionHeading from '../components/ui/SectionHeading'
+import { buildOrderWhatsAppUrl } from '../services/whatsappOrder'
 
 const ORDER_STATUSES = [['pending', 'Pendente'], ['confirmed', 'Confirmado'], ['preparing', 'Em preparo'], ['dispatched', 'Saiu para entrega'], ['delivered', 'Entregue'], ['cancelled', 'Cancelado']]
 const PRODUCT_STATUSES = [['active', 'Ativo'], ['out_of_stock', 'Esgotado'], ['hidden', 'Oculto']]
@@ -258,7 +259,30 @@ export default function AdminPage() {
         {orders.map(order => <li key={order.id} className="py-5">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
             <div><p className="font-bold text-primary">Pedido #{order.order_number} <span className="font-normal text-on-surface-variant">· {formatDate(order.created_at)}</span></p><p className="mt-1 font-bold text-on-surface">{order.customer_name}</p><p className="text-xs text-on-surface-variant">{order.customer_phone}</p></div>
-            <select value={order.status} disabled={savingId === order.id} onChange={event => updateOrderStatus(order.id, event.target.value)} className="rounded border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold" aria-label={`Status do pedido ${order.order_number}`}>{ORDER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            <div className="flex flex-wrap items-center gap-2">
+              {(() => {
+                const whatsappUrl = buildOrderWhatsAppUrl({
+                  orderNumber: order.order_number,
+                  customerName: order.customer_name,
+                  deliveryAddress: order.delivery_address,
+                  deliveryReference: order.delivery_reference,
+                  items: order.order_items,
+                  paymentMethod: order.payment_method,
+                  paymentChangeFor: order.payment_change_for,
+                  subtotalCents: order.subtotal_cents,
+                  deliveryFeeCents: order.delivery_fee_cents,
+                  totalCents: order.total_cents,
+                  notes: order.notes,
+                })
+                return whatsappUrl ? (
+                  <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3 py-2 text-xs font-semibold text-white hover:bg-[#20ba59]" aria-label={`Abrir pedido ${order.order_number} no WhatsApp`}>
+                    <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                    WhatsApp
+                  </a>
+                ) : null
+              })()}
+              <select value={order.status} disabled={savingId === order.id} onChange={event => updateOrderStatus(order.id, event.target.value)} className="rounded border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold" aria-label={`Status do pedido ${order.order_number}`}>{ORDER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+            </div>
           </div>
           <div className="mt-3 grid gap-3 rounded-lg bg-surface p-3 text-xs text-on-surface-variant md:grid-cols-2">
             <div><p><strong>Endereço:</strong> {order.delivery_address || 'Não informado'}</p><p><strong>Referência:</strong> {order.delivery_reference || 'Não informada'}</p><p><strong>Pagamento:</strong> {order.payment_method || 'Não informado'}</p>{order.payment_change_for && <p><strong>Troco para:</strong> {order.payment_change_for}</p>}{order.notes && <p><strong>Observações:</strong> {order.notes}</p>}</div>
