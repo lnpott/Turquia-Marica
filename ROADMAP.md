@@ -67,3 +67,13 @@
 ---
 
 **Agora:** merge #117 se CI verde → teste manual `/admin` (2 min) → registrar → só então P2/P3.
+
+---
+
+## Passo a passo — `/admin` + Pedido + WhatsApp + Supabase (PR #118)
+
+1. **Validar `/admin`:** acessar `/admin` no Preview, autenticar com `ADMIN_TOKEN`, conferir listagem de produtos/pedidos e testar `PATCH` de preço (restaurando o valor original após o teste).
+2. **Realizar pedido de teste:** no Preview (`VITE_CHECKOUT_ENABLED=true`), montar sacola, preencher checkout (com aviso de envio completo pelo WhatsApp) e confirmar.
+3. **Conferir persistência no Supabase:** validar que o pedido foi gravado via `POST /api/orders` → `create_order(jsonb)` com snapshot de itens/opcionais e totais calculados no servidor.
+4. **Conferir WhatsApp:** abrir o resumo pelo botão da confirmação (`OrderConfirmedPage`) ou pelo botão **WhatsApp** do pedido no `/admin`, validando todas as informações (itens, opcionais, endereço, pagamento e total) no número de teste (`VITE_WHATSAPP_PHONE`).
+5. **Registrar e liberar:** registrar evidências em `REGISTRO-OPERACIONAL.md`, concluir P2/P3 e só então habilitar checkout em Production.
