@@ -4,6 +4,19 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 20/12/2026 (BRT) — Merge PR #118, Production Ready e Auditoria do Admin
+
+### O que foi feito
+1. Integrada PR #118 (`34c660e`): botão WhatsApp por pedido no `/admin`, descrição de envio completo no `CheckoutPage.jsx` e passo a passo no `ROADMAP.md`.
+2. Confirmado deploy automático de Production na Vercel (`turquia-marica-pghftv4xn-lnpotts-projects.vercel.app`, `Ready`).
+3. Smoke Production aprovado: `/api/health` (`200`), `/api/ready` (`200`, `checkoutEnabled: false`), `/api/admin` sem token (`401`), `/api/orders` GET (`405`).
+4. Auditado `/admin` (`AdminPage.jsx` + `api/admin.js`): pronto para teste (login `ADMIN_TOKEN`, pedidos/status, produtos `price_cents`/`status`, botão WhatsApp, auto-refresh 30s); gaps identificados (gestão de opcionais, zonas de entrega e criação/edição de nome/descrição/foto de produtos).
+
+### O que não foi feito
+- [ ] Teste manual autenticado no `/admin` com `ADMIN_TOKEN` válido
+
+---
+
 ## Sessão 19/12/2026 (BRT) — Consolidação unificada + P1 admin parcial (#116 mergeada)
 
 **Responsável:** `lnpott`  

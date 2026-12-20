@@ -21,12 +21,11 @@ Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Mari
 
 ## Estado (20/12/2026)
 
-- `main` = `13e7c12` (PR #117 integrada; admin código desde #113; Production `dpl_5WssQsQGUFeeTkfj9syvPVJ44Uzw` Ready)
+- `main` = Production = `34c660e` (PR #118 integrada; deployment `turquia-marica-pghftv4xn-lnpotts-projects.vercel.app` Ready)
 - Smoke unauth OK (`/api/health` 200, `/api/ready` 200, `/api/admin` 401, `/api/orders` 405); checkout desligado em Production
-- Admin: código + testes OK; **validação autenticada pendente**
+- Admin: código + build OK (inclui botão WhatsApp por pedido); **validação autenticada com `ADMIN_TOKEN` pendente**
 - Supabase: 11 migrations; RPC/grants já aplicados — **não reaplicar sem regressão**
 - 18 produtos @ R$ 14,12 (teste)
-- PR #118 aberta (`feat/admin-whatsapp-order-link`: botão WhatsApp no `/admin`, aviso completo no checkout e passo a passo no `ROADMAP.md`)
 
 ## Regras invioláveis
 
@@ -39,6 +38,5 @@ Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Mari
 
 ## Próxima ação
 
-1. Merge da PR #118 (`feat/admin-whatsapp-order-link`) quando CI verde
-2. Teste manual autenticado `/admin` + pedido de teste no Preview (WhatsApp + Supabase)
-3. Registrar resultado em `documentacao/REGISTRO-OPERACIONAL.md` → depois P2/P3
+1. Teste manual autenticado `/admin` (com `ADMIN_TOKEN`: `PATCH` de preço, status de pedido e botão WhatsApp)
+2. Registrar resultado em `documentacao/REGISTRO-OPERACIONAL.md` → depois P2/P3
