@@ -108,7 +108,7 @@ describe('/api/admin', () => {
     await handler({
       method: 'PATCH',
       headers: { authorization: 'Bearer admin-test-token' },
-      body: { entity: 'product', id: 'lanche-1', updates: { price_cents: 2500, name: 'Injected' } },
+      body: { entity: 'product', id: 'lanche-1', updates: { price_cents: 2500, unapproved_field: 'Injected' } },
     }, response)
 
     expect(response.statusCode).toBe(400)
@@ -132,8 +132,8 @@ describe('/api/admin', () => {
   it('rejects unsupported methods with an explicit allow header', async () => {
     const handler = await getHandler()
     const response = createResponse()
-    await handler({ method: 'POST', headers: {} }, response)
+    await handler({ method: 'DELETE', headers: {} }, response)
     expect(response.statusCode).toBe(405)
-    expect(response.headers.Allow).toBe('GET, PATCH')
+    expect(response.headers.Allow).toBe('GET, POST, PATCH')
   })
 })

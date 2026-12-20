@@ -4,6 +4,16 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 20/12/2026 (BRT) — Painel Admin completo (`feat/admin-complete-panel`)
+
+### O que foi feito
+1. Expandida `api/admin.js` com suporte completo a `GET`, `POST` e `PATCH` validados para `products`, `product_option_groups`, `product_options`, `delivery_zones` e `orders`, mantendo `ADMIN_TOKEN` (`timingSafeEqual`) e `SUPABASE_SERVICE_ROLE_KEY` apenas no servidor.
+2. Adicionado `buildCustomerStatusWhatsAppUrl` em `src/services/whatsappOrder.js` com templates manuais (`wa.me`) para `confirmed`, `preparing`, `dispatched`, `delivered` e `cancelled`.
+3. Expandida `src/pages/AdminPage.jsx` com 4 abas (`Pedidos`, `Produtos`, `Opcionais`, `Entrega`), criação e edição sem SQL, e botão **Notificar Cliente** por pedido.
+4. Validados `npm run lint` (0 erros), `vitest run tests/admin-api.test.js tests/admin-validation.test.js` (25/25) e `npm run build` (`vite build && npm run audit:demo-leak`).
+
+---
+
 ## Sessão 20/12/2026 (BRT) — Merge PR #118, Production Ready e Auditoria do Admin
 
 ### O que foi feito
