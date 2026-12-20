@@ -11,6 +11,8 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 2. Adicionado `buildCustomerStatusWhatsAppUrl` em `src/services/whatsappOrder.js` com templates manuais (`wa.me`) para `confirmed`, `preparing`, `dispatched`, `delivered` e `cancelled`.
 3. Expandida `src/pages/AdminPage.jsx` com 4 abas (`Pedidos`, `Produtos`, `Opcionais`, `Entrega`), criação e edição sem SQL, e botão **Notificar Cliente** por pedido.
 4. Validados `npm run lint` (0 erros), `vitest run tests/admin-api.test.js tests/admin-validation.test.js` (25/25) e `npm run build` (`vite build && npm run audit:demo-leak`).
+5. Corrigido `handleLogin()` em `AdminPage.jsx` com `normalizeAdminData()` (eliminando crash de `undefined.length` no CI), adicionada verificação de erro para todas as tabelas no `GET /api/admin`, validação `min_selection <= max_selection` no `PATCH` de grupos e edição visual de taxa/raio nas zonas de entrega.
+6. **Notas registradas (sem alteração nesta PR):** (a) notificação WhatsApp ao cliente é manual via link `wa.me` (sem envio automático via API); (b) 15 vulnerabilidades reportadas pelo `npm ci` no CI ficam anotadas para auditoria de dependências separada; (c) validação de esquema HTTP/HTTPS em `image_url`, transições estritas de status de pedidos e zonas por CEP ficam anotadas como melhorias futuras.
 
 ---
 

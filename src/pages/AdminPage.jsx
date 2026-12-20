@@ -9,6 +9,16 @@ const PRODUCT_STATUSES = [['active', 'Ativo'], ['out_of_stock', 'Esgotado'], ['h
 function sanitizeToken(value) {
   return typeof value === 'string' ? value.replace(/^\uFEFF/, '').trim() : ''
 }
+function normalizeAdminData(json) {
+  return {
+    orders: Array.isArray(json?.orders) ? json.orders : [],
+    products: Array.isArray(json?.products) ? json.products : [],
+    categories: Array.isArray(json?.categories) ? json.categories : [],
+    optionGroups: Array.isArray(json?.optionGroups) ? json.optionGroups : [],
+    options: Array.isArray(json?.options) ? json.options : [],
+    deliveryZones: Array.isArray(json?.deliveryZones) ? json.deliveryZones : [],
+  }
+}
 function formatMoney(cents) {
   const value = Number(cents)
   return Number.isSafeInteger(value) ? (value / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Valor inválido'
@@ -82,14 +92,7 @@ export default function AdminPage() {
     setError('')
     try {
       const json = await request()
-      setData({
-        orders: Array.isArray(json.orders) ? json.orders : [],
-        products: Array.isArray(json.products) ? json.products : [],
-        categories: Array.isArray(json.categories) ? json.categories : [],
-        optionGroups: Array.isArray(json.optionGroups) ? json.optionGroups : [],
-        options: Array.isArray(json.options) ? json.options : [],
-        deliveryZones: Array.isArray(json.deliveryZones) ? json.deliveryZones : [],
-      })
+      setData(normalizeAdminData(json))
       setAuthenticated(true)
       return true
     } catch (err) {
@@ -110,7 +113,7 @@ export default function AdminPage() {
     try {
       const response = await fetch('/api/admin', { headers: { Authorization: `Bearer ${clean}` }, cache: 'no-store' })
       const json = await parseResponse(response)
-      setData({ orders: Array.isArray(json.orders) ? json.orders : [], products: Array.isArray(json.products) ? json.products : [] })
+      setData(normalizeAdminData(json))
       setAuthenticated(true)
       setNotice('Acesso autorizado. Dados carregados do Supabase.')
     } catch (err) {
@@ -467,9 +470,29 @@ export default function AdminPage() {
               <p className="font-bold text-on-surface">{zone.description || zone.id}</p>
               <p className="text-xs text-on-surface-variant">Até {zone.max_radius_km} km · Taxa: {formatMoney(zone.fee_cents)}</p>
             </div>
-            <button type="button" disabled={savingId === zone.id} onClick={() => updateZone(zone, { active: !zone.active }, `Zona ${zone.id} ${!zone.active ? 'ativada' : 'desativada'}.`)} className={`rounded px-3 py-1.5 text-xs font-semibold ${zone.active ? 'bg-green-100 text-green-800' : 'bg-surface-container text-on-surface-variant'}`}>
-              {zone.active ? 'Ativa' : 'Inativa'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={savingId === zone.id}
+                onClick={() => {
+                  const feeInput = window.prompt('Nova taxa de entrega (em reais, ex: 8,00):', (zone.fee_cents / 100).toFixed(2).replace('.', ','))
+                  if (feeInput == null) return
+                  const feeCents = Math.round(Number(feeInput.replace(',', '.')) * 100)
+                  if (!Number.isSafeInteger(feeCents) || feeCents < 0) return setError('Taxa inválida.')
+                  const radiusInput = window.prompt('Novo raio máximo (km):', String(zone.max_radius_km))
+                  if (radiusInput == null) return
+                  const radius = Number(radiusInput.replace(',', '.'))
+                  if (!Number.isFinite(radius) || radius <= 0) return setError('Raio inválido.')
+                  updateZone(zone, { fee_cents: feeCents, max_radius_km: radius }, `Zona ${zone.id} atualizada.`)
+                }}
+                className="rounded border border-outline-variant px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-container"
+              >
+                Editar taxa/raio
+              </button>
+              <button type="button" disabled={savingId === zone.id} onClick={() => updateZone(zone, { active: !zone.active }, `Zona ${zone.id} ${!zone.active ? 'ativada' : 'desativada'}.`)} className={`rounded px-3 py-1.5 text-xs font-semibold ${zone.active ? 'bg-green-100 text-green-800' : 'bg-surface-container text-on-surface-variant'}`}>
+                {zone.active ? 'Ativa' : 'Inativa'}
+              </button>
+            </div>
           </li>
         ))}
       </ul>

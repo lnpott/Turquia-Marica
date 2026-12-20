@@ -97,8 +97,9 @@ export default async function handler(request, response) {
           .limit(100),
       ])
 
-      if (ordersResult.error || productsResult.error) {
-        logAdminFailure('fetch', ordersResult.error || productsResult.error)
+      const firstError = ordersResult.error || productsResult.error || categoriesResult.error || groupsResult.error || optionsResult.error || zonesResult.error
+      if (firstError) {
+        logAdminFailure('fetch', firstError)
         return sendJson(response, 503, { error: 'FETCH_FAILED' })
       }
       return sendJson(response, 200, {
@@ -315,6 +316,9 @@ export default async function handler(request, response) {
       if ('max_selection' in updates) {
         if (!Number.isSafeInteger(updates.max_selection) || updates.max_selection < 1) return sendJson(response, 400, { error: 'INVALID_MAX_SELECTION' })
         allowed.max_selection = updates.max_selection
+      }
+      if ('min_selection' in allowed && 'max_selection' in allowed && allowed.min_selection > allowed.max_selection) {
+        return sendJson(response, 400, { error: 'INVALID_SELECTION_RANGE' })
       }
       if (Object.keys(allowed).length === 0) return sendJson(response, 400, { error: 'INVALID_PATCH_REQUEST' })
       const { data, error } = await supabaseServer.from('product_option_groups').update(allowed).eq('id', id).select().single()
