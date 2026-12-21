@@ -5,6 +5,7 @@ import Home from './pages/Home'
 import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
 import OrderConfirmedPage from './pages/OrderConfirmedPage'
+import OrderTrackingPage from './pages/OrderTrackingPage'
 import AdminPage from './pages/AdminPage'
 import { CartProvider } from './contexts/CartContext'
 
@@ -36,6 +37,7 @@ function App() {
             <Route path="/sacola" element={<CartPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/pedido/confirmado" element={<OrderConfirmedPage />} />
+            <Route path="/pedido/rastrear" element={<OrderTrackingPage />} />
             <Route path="/admin" element={<AdminPage />} />
             {visualQaDemoEnabled ? (
               <Route path="/visual-qa-demo" element={<Suspense fallback={null}><VisualQaDemo /></Suspense>} />

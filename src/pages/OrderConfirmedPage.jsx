@@ -1,5 +1,5 @@
 import { useLocation, Link, Navigate } from 'react-router-dom'
-import { CheckCircle2, MessageSquare, Home, MapPin, Receipt } from 'lucide-react'
+import { CheckCircle2, MessageSquare, Home, MapPin, Receipt, PackageSearch } from 'lucide-react'
 import { buildOrderWhatsAppUrl } from '../services/whatsappOrder'
 import { formatCents } from '../lib/money'
 
@@ -147,7 +147,14 @@ export default function OrderConfirmedPage() {
         </div>
       </div>
 
-      <div className="mt-8 flex justify-center gap-4">
+      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <Link
+          to={`/pedido/rastrear?pedido=${order.orderNumber}`}
+          className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary hover:bg-primary-hover"
+        >
+          <PackageSearch className="h-4 w-4" aria-hidden="true" />
+          Rastrear entrega
+        </Link>
         <Link
           to="/"
           className="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface px-5 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container"
