@@ -19,6 +19,45 @@ export function sortDeliveryZones(zones = []) {
   return [...zones].sort((a, b) => Number(a.max_radius_km) - Number(b.max_radius_km))
 }
 
+/** Normaliza CEP brasileiro para 8 dígitos ou null. */
+export function normalizeCep(value) {
+  if (value == null) return null
+  const digits = String(value).replace(/\D/g, '')
+  return digits.length === 8 ? digits : null
+}
+
+export function formatCep(value) {
+  const digits = normalizeCep(value)
+  if (!digits) return ''
+  return `${digits.slice(0, 5)}-${digits.slice(5)}`
+}
+
+/**
+ * Resolve zona por faixa de CEP. Se não houver faixas, retorna null (use zoneId manual).
+ * `cepRanges`: [{ zone_id, cep_start, cep_end }]
+ */
+export function matchZoneByCep(cep, zones = [], cepRanges = []) {
+  const digits = normalizeCep(cep)
+  if (!digits || !Array.isArray(cepRanges) || cepRanges.length === 0) return null
+  const hits = cepRanges
+    .filter((r) => {
+      const start = String(r.cep_start || '').replace(/\D/g, '')
+      const end = String(r.cep_end || '').replace(/\D/g, '')
+      return start.length === 8 && end.length === 8 && digits >= start && digits <= end
+    })
+    .map((r) => zones.find((z) => z.id === r.zone_id && z.active !== false))
+    .filter(Boolean)
+  if (hits.length === 0) return null
+  hits.sort((a, b) => Number(a.fee_cents) - Number(b.fee_cents) || Number(a.max_radius_km) - Number(b.max_radius_km))
+  const zone = hits[0]
+  return {
+    zoneId: zone.id,
+    feeCents: zone.fee_cents,
+    description: zone.description,
+    maxRadiusKm: Number(zone.max_radius_km),
+  }
+}
+
 /**
  * `selector` é o id da zona ou uma distância em km.
  * Lista vazia nunca inventa taxa.
