@@ -35,3 +35,17 @@ export async function getDeliveryZones() {
     .eq('active', true)
     .order('max_radius_km', { ascending: true })
 }
+
+/**
+ * Faixas de CEP por zona (quando cadastradas no admin).
+ * Se a tabela ainda não existir no remoto, retorna lista vazia sem quebrar a vitrine.
+ */
+export async function getCepRanges() {
+  if (!supabase) return { data: [], error: null }
+  const result = await supabase
+    .from('delivery_zone_cep_ranges')
+    .select('*')
+    .order('cep_start', { ascending: true })
+  if (result.error) return { data: [], error: null }
+  return result
+}
