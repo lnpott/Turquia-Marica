@@ -1,7 +1,7 @@
 # TURQUIA_AI_CONTEXT.md — Handoff para agentes
 
 > Leia este arquivo primeiro. Depois `PRODUTO.md` e `ROADMAP.md`.
-> Atualizado em: 20/12/2026.
+> Atualizado em: 25/12/2026.
 
 ## Projeto
 
@@ -19,13 +19,13 @@ Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Mari
 3. `documentacao/REGISTRO-OPERACIONAL.md`
 4. `AGENTS.md`
 
-## Estado (20/12/2026)
+## Estado (25/12/2026)
 
-- `main` = Production = `34c660e` (PR #118 integrada; deployment `turquia-marica-pghftv4xn-lnpotts-projects.vercel.app` Ready)
-- Smoke unauth OK (`/api/health` 200, `/api/ready` 200, `/api/admin` 401, `/api/orders` 405); checkout desligado em Production
-- Admin: código + build OK (inclui botão WhatsApp por pedido); **validação autenticada com `ADMIN_TOKEN` pendente**
-- Supabase: 11 migrations; RPC/grants já aplicados — **não reaplicar sem regressão**
-- 18 produtos @ R$ 14,12 (teste)
+- `main` = Production = `b2eacf5` (PRs #118, #119 e #120 integradas; deployment READY em gru1)
+- Smoke unauth histórico OK (`/api/health` 200, `/api/ready` 200 com checkoutEnabled=false, `/api/admin` 401)
+- Admin: painel ampliado no código e em produção (produtos, opcionais, zonas, pedidos com transições validadas, botões WhatsApp). **Validação autenticada completa com `ADMIN_TOKEN` ainda pendente**
+- Supabase: ACTIVE_HEALTHY, 11 migrations; RPC/grants já aplicados — **não reaplicar sem regressão**
+- Dados: 18 produtos @ R$ 14,12 (teste); opcionais = 0 registros; 1 pedido histórico
 
 ## Regras invioláveis
 
@@ -38,5 +38,6 @@ Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Mari
 
 ## Próxima ação
 
-1. Teste manual autenticado `/admin` (com `ADMIN_TOKEN`: `PATCH` de preço, status de pedido e botão WhatsApp)
-2. Registrar resultado em `documentacao/REGISTRO-OPERACIONAL.md` → depois P2/P3
+1. Teste manual autenticado completo no `/admin` (login, CRUD de produtos/opcionais/zonas, status de pedidos com transições, botão WhatsApp, logout/token inválido)
+2. Registrar resultado e evidências em `documentacao/REGISTRO-OPERACIONAL.md` (sem segredos)
+3. Só então dados comerciais reais + testes Preview e2e

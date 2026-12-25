@@ -4,6 +4,26 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 25/12/2026 (BRT) — Alinhamento da documentação canônica pós-#119/#120
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+1. Confirmado que as PRs #119 (painel completo) e #120 (validações de transição, categoria, image_url e edição inline) estão mergeadas e o deploy de Production está no commit `b2eacf5` (READY, gru1).
+2. Atualizados `ROADMAP.md` e `TURQUIA_AI_CONTEXT.md` para refletir o estado real do Admin ampliado.
+3. Documentação canônica agora aponta corretamente o próximo gate: validação autenticada completa do Admin (CRUD de produtos, opcionais, zonas, status de pedidos e WhatsApp).
+
+### O que não foi feito
+- [ ] Teste manual autenticado completo no `/admin` com `ADMIN_TOKEN` válido
+- [ ] Criação/edição reversível de opcionais e zonas
+- [ ] Aceite comercial / substituição dos preços de teste (R$ 14,12)
+
+### Conclusão
+Infraestrutura e implementação do Admin estão avançadas. O risco atual é liberar funcionalidades sem a validação autenticada e sem dados comerciais reais. Próxima ação produtiva: executar o checklist de validação do Admin e registrar evidências aqui.
+
+---
+
 ## Sessão 20/12/2026 (BRT) — Hardening e conclusão do Admin (`feat/admin-panel-completion`)
 
 ### O que foi feito
