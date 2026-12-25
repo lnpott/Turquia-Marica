@@ -1,3 +1,51 @@
+## Sessão 25/12/2026 (BRT) — Auditoria pós-restauração AdminPage
+
+### Escopo e método
+Auditoria de leitura no GitHub (main e código), Supabase (estado, migrações, tabelas, RLS, policies, grants, RPC, Advisor) e Vercel (projeto/deploy). Nenhuma alteração funcional, migration, segredo ou dado comercial foi feita durante a auditoria. Tentativa de smoke test HTTP externo via terminal não funcionou porque o ambiente de execução não resolve DNS; portanto os endpoints não foram revalidados diretamente nesta sessão.
+
+### GitHub / código
+- `main` confirmado em `fe325934ec1d3327050fbd546178c3e61f6c00f7`.
+- `src/pages/AdminPage.jsx` recuperado e completo (46.221 caracteres), com as quatro abas `orders`, `products`, `options` e `delivery`, cinco ocorrências de `turquia:catalog-updated` e JSX final íntegro.
+- `api/admin.js`: métodos GET/POST/PATCH, validação Bearer `ADMIN_TOKEN`, comparação `timingSafeEqual`, serviço Supabase usando `SUPABASE_SERVICE_ROLE_KEY` apenas no servidor, limites de listagem e validação de entidades/status/preços conforme código.
+- `src/services/catalog.js` lê categorias/produtos/zonas ativos; os eventos do Admin são destinados a atualização imediata do catálogo no cliente.
+- Scripts disponíveis: `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e` e `npm run check`. Nenhum deles foi executado nesta auditoria via conectores GitHub.
+
+### Vercel
+- Projeto `turquia-marica`, framework Vite, Node 22.x, região de funções `gru1`.
+- Deployment Production mais recente: `dpl_GpDTaD5X9SDvQhPeGCqVoe5mBvmX`, estado **READY**, ligado ao mesmo SHA de `main` (`fe325934ec1d3327050fbd546178c3e61f6c00f7`).
+- Domínios do projeto incluem `https://turquia-marica.vercel.app/`.
+- READY comprova build/deploy da plataforma, não valida login Admin, persistência CRUD, fluxo de pedido ou checkout real.
+
+### Supabase
+- Projeto `sxpsewnfgpkppqivzvcc`: **ACTIVE_HEALTHY**, PostgreSQL 17.12; migrations aplicadas listadas pelo Supabase e 11 migrations versionadas/documentadas.
+- Tabelas públicas encontradas: `categories`, `delivery_zones`, `order_item_options`, `order_items`, `orders`, `product_option_groups`, `product_options`, `products`. RLS está habilitado em todas as oito.
+- Policies atuais: SELECT público limitado a categoria ativa, zona ativa, produtos ativos em categoria ativa e opcionais associados a produtos/categorias ativos. Tabelas de pedidos/itens/opções de pedido têm RLS sem policies; acesso esperado via backend/service role. Advisor INFO reporta 3 tabelas RLS sem policies (`orders`, `order_items`, `order_item_options`), não é por si só prova de exposição pública.
+- Grants observados: `anon`/`authenticated` com SELECT apenas no catálogo público; não foram observados grants diretos para essas roles nas tabelas de pedidos. `service_role` possui privilégios amplos, inclusive DELETE/TRUNCATE nas tabelas públicas, risco relevante caso a chave privilegiada vaze.
+- RPC `create_order(jsonb)` está SECURITY DEFINER, com `search_path` vazio e EXECUTE apenas para `postgres`/`service_role`; `anon`/`authenticated` não aparecem no ACL. `handle_updated_at` é SECURITY INVOKER e usa `search_path=pg_catalog`.
+- **Risco de hardening persistente:** default ACL de `supabase_admin` no schema `public` ainda concede privilégios de tabelas/sequências/funções a `anon`, `authenticated` e `service_role` para objetos futuros. Não foi corrigido nesta auditoria. Default ACL de `postgres` também concede DML/DELETE/TRUNCATE a `service_role` em tabelas futuras.
+- Dados atuais: 18 produtos, 5 categorias, 3 zonas, 1 pedido e 1 item de pedido. Todos os 18 produtos estão em `price_cents=1412` (R$ 14,12), valor de teste e não preço comercial aprovado. Grupos/opções não tinham contagem verificada nesta consulta.
+- Advisor: nenhuma finding de segurança com severidade warning/critical retornada; INFO inclui os 3 casos RLS sem policy e 7 índices não utilizados. Não remover índices automaticamente sem análise de carga/uso.
+
+### Resultado e gates
+**Estado técnico:** Admin restaurado no código, evento presente nas cinco operações relevantes e deploy Production READY alinhado ao commit atual.
+
+**Ainda não aprovado para venda real.** Pendências:
+1. Executar `npm run check` (lint + testes + build) e testes E2E; registrar resultados e commit/CI.
+2. Testar login Admin com token válido sem registrar/expor token; validar GET e CRUD real de produto, grupo, opção e zona com alterações reversíveis.
+3. Provar persistência e atualização imediata da vitrine pelo evento `turquia:catalog-updated` no browser.
+4. Revalidar smoke `/api/health`, `/api/ready`, `/api/admin` sem token (esperado 401) e `/api/orders` (método/segurança esperados) a partir de ambiente com rede.
+5. Corrigir e validar default ACLs de `supabase_admin`/`postgres` em migration controlada, sem quebrar funções e acesso do backend; rever privilégio DELETE/TRUNCATE de `service_role` e testar novamente.
+6. Manter checkout Production desativado até aceite comercial, preços reais, isolamento Preview e E2E completo.
+
+### O que não foi feito
+- Nenhuma migration ou mudança SQL aplicada.
+- Nenhum CRUD real executado nem pedido criado/alterado.
+- Nenhum segredo revelado ou modificado.
+- Lint/testes/build/E2E não executados.
+- Smoke HTTP não validado diretamente por limitação de DNS do ambiente.
+- Nenhuma liberação do checkout ou aprovação comercial.
+
+---
 ## Sessão 25/12/2026 (BRT) — Restauração AdminPage e atualização do catálogo
 
 ### O que foi feito
