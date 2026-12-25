@@ -4,6 +4,28 @@ Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não fo
 
 ---
 
+## Sessão 25/12/2026 (BRT) — Auditoria do Admin e evento de atualização do catálogo
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+1. Auditado o estado atual do `src/pages/AdminPage.jsx` na `main` (commit `93f1be7`).
+2. Confirmado que as funções `updateProduct`, `createEntity`, `updateZone`, `updateGroup` e `updateOption` contêm o `window.dispatchEvent(new Event('turquia:catalog-updated'))`.
+3. Identificado que o arquivo está **quebrado/truncado**: o JSX de retorno termina com um placeholder e não contém as abas completas (produtos, opcionais, entrega, pedidos).
+4. Documentação canônica (`ROADMAP.md` e `TURQUIA_AI_CONTEXT.md`) continua alinhada com o estado pós-#119/#120.
+
+### O que não foi feito
+- [ ] Restauração completa e íntegra do `AdminPage.jsx` (JSX das abas)
+- [ ] Validação autenticada do Admin em produção
+- [ ] Teste real do evento `turquia:catalog-updated` na vitrine pública
+- [ ] Aceite comercial / substituição dos preços de teste
+
+### Conclusão
+O código das funções de atualização já dispara o evento, mas o arquivo na `main` está incompleto e não pode ser considerado operacional. Próxima ação obrigatória: restaurar o `AdminPage.jsx` completo (com as 4 abas) a partir de um commit anterior à série de pushes falhos e reaplicar apenas as linhas de `dispatchEvent`.
+
+---
+
 ## Sessão 25/12/2026 (BRT) — Alinhamento da documentação canônica pós-#119/#120
 
 **Responsável:** lnpott  
