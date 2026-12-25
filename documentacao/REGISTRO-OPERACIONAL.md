@@ -1,3 +1,26 @@
+## Sessão 25/12/2026 (BRT) — Restauração AdminPage e atualização do catálogo
+
+### O que foi feito
+1. Restaurado `src/pages/AdminPage.jsx` integralmente a partir do commit bom `b2eacf508109d4e10562e2c3b0ff4dcee13d71d6`, recuperando JSX completo e as quatro abas (Pedidos, Produtos, Opcionais e Entrega).
+2. Adicionado `window.dispatchEvent(new Event('turquia:catalog-updated'))` após `setNotice(message)` em `createEntity`, `updateZone`, `updateGroup` e `updateOption`.
+3. Preservado o disparo já existente em `updateProduct`; arquivo final contém exatamente cinco ocorrências do evento.
+4. Escopo limitado ao arquivo AdminPage e a este registro operacional.
+
+### Validação do conteúdo
+- [x] Quatro abas presentes no JSX.
+- [x] Exatamente 5 ocorrências de `turquia:catalog-updated`.
+- [x] Sem placeholder ou texto de teste no final do arquivo.
+
+### O que não foi feito
+- [ ] Execução de lint, testes e build (não disponíveis nesta operação via GitHub API).
+- [ ] Teste autenticado do Admin em produção.
+- [ ] Teste funcional do evento na vitrine pública.
+
+### Commit e deployment
+Commit criado diretamente na branch `main` via GitHub API; verificar SHA e deployment após atualização.
+
+---
+
 # Registro operacional — Turquia Lanches
 
 Regra permanente: em cada sessão ops, registrar **o que foi** e **o que não foi** feito.
