@@ -1,3 +1,38 @@
+## Sessão 29/12/2026 (BRT) — Auditoria do fluxo completo de pedido
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### Objetivo
+Item → Sacola → Pedido feito → Envio WhatsApp para a loja → Registro no Supabase → Visível no Admin.
+
+### Estado atual (auditoria)
+- **Catálogo / Item**: OK. Produtos vêm do Supabase (`price_cents`). Adicionar à sacola funciona.
+- **Sacola (`CartPage`)**: OK. Mostra itens e subtotal. Botão “Continuar para Entrega” bloqueado se `VITE_CHECKOUT_ENABLED !== true`.
+- **Checkout (`CheckoutPage`)**: Código completo (nome, telefone, endereço, zona, pagamento, observações). Submissão bloqueada pelo mesmo flag. Envia `POST /api/orders` com idempotencyKey.
+- **API `/api/orders`**: Pronto. Valida payload, chama RPC `create_order` no Supabase (service role). Retorna orderNumber, totais e itens. Bloqueado se `CHECKOUT_ENABLED !== true`.
+- **WhatsApp**: `buildOrderWhatsAppUrl` monta o link `wa.me` com o pedido já persistido (itens, opcionais, endereço, total, pagamento). Usado na página de confirmação.
+- **Admin**: Aba Pedidos lista pedidos do Supabase. Botão “Notificar Cliente” gera link WhatsApp de status.
+- **Supabase**: RPC `create_order` já aplicada (histórico). Dados do cliente + itens + opções ficam em `orders`, `order_items`, `order_item_options`.
+
+### Bloqueio atual
+Checkout desligado por design:
+- `CHECKOUT_ENABLED` (server) = false
+- `VITE_CHECKOUT_ENABLED` (client) = false
+
+### Plano para liberar
+1. Setar as duas variáveis como `true` na Vercel (production).
+2. Redeploy (automático após mudança de env).
+3. Testar fluxo completo com 1 item de teste.
+4. Confirmar pedido no Admin e link WhatsApp.
+
+### Riscos / observações
+- Preços ainda são de teste (R$ 14,12 / 15,10).
+- Zonas de entrega existem (3).
+- Segurança secundária conforme combinado; flags podem ser revertidas a qualquer momento.
+
+---
+
 ## Sessão 29/12/2026 (BRT) — Melhoria no formulário de edição de produto
 
 **Responsável:** lnpott  
