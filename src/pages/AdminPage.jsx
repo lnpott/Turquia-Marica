@@ -176,21 +176,32 @@ export default function AdminPage() {
     }
   }
 
-  const updateOrderStatus = async (orderId, status) => {
+  const updateOrder = async (orderId, updates, successMessage) => {
     setSavingId(orderId)
     setError('')
     setNotice('')
     try {
-      const json = await request('PATCH', { entity: 'order', id: orderId, updates: { status } })
+      const json = await request('PATCH', { entity: 'order', id: orderId, updates })
       if (!json.success || !json.order) throw new Error('O servidor não confirmou a atualização do pedido.')
       setData(current => ({ ...current, orders: current.orders.map(order => order.id === json.order.id ? { ...order, ...json.order } : order) }))
-      const label = ORDER_STATUSES.find(([key]) => key === status)?.[1] || status
-      setNotice(`Pedido #${json.order.order_number} atualizado para “${label}”.`)
+      setNotice(successMessage)
+      return true
     } catch (err) {
       setError(err.message)
+      return false
     } finally {
       setSavingId(null)
     }
+  }
+
+  const updateOrderStatus = async (orderId, status) => {
+    const label = ORDER_STATUSES.find(([key]) => key === status)?.[1] || status
+    await updateOrder(orderId, { status }, `Pedido atualizado para “${label}”.`)
+  }
+
+  const updateOrderDriver = async (orderId, driverName) => {
+    const name = (driverName || '').trim()
+    await updateOrder(orderId, { driver_name: name || null }, name ? `Entregador “${name}” registrado.` : 'Entregador removido.')
   }
 
   const createEntity = async (entity, payload, message, onDone) => {
@@ -490,6 +501,19 @@ export default function AdminPage() {
                 </>
               })()}
               <select value={order.status} disabled={savingId === order.id} onChange={event => updateOrderStatus(order.id, event.target.value)} className="rounded border border-outline-variant bg-surface px-3 py-2 text-xs font-semibold" aria-label={`Status do pedido ${order.order_number}`}>{ORDER_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+              <input
+                type="text"
+                placeholder="Entregador"
+                defaultValue={order.driver_name || ''}
+                disabled={savingId === order.id}
+                onBlur={(e) => {
+                  const next = e.target.value.trim()
+                  if (next !== (order.driver_name || '')) updateOrderDriver(order.id, next)
+                }}
+                className="w-36 rounded border border-outline-variant bg-surface px-2 py-1.5 text-xs"
+                aria-label={`Entregador do pedido ${order.order_number}`}
+                title="Nome do entregador. Salva ao sair do campo."
+              />
             </div>
           </div>
           <div className="mt-3 grid gap-3 rounded-lg bg-surface p-3 text-xs text-on-surface-variant md:grid-cols-2">
