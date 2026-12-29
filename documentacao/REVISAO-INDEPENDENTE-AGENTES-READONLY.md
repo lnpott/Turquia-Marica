@@ -154,3 +154,95 @@ Declare explicitamente:
 Leia primeiro a documentação anterior e depois investigue o projeto real. **Não faça nenhuma correção.** Produza apenas o relatório crítico, específico, fundamentado e priorizado acima. O objetivo é reunir diagnósticos independentes para comparar e decidir posteriormente o que será implementado.
 
 A análise deve ser franca: se a integração central de venda, Admin e Supabase estiver incompleta ou quebrada, coloque isso no topo, explique exatamente onde e proponha como corrigir. Não desvie a revisão para segurança.
+
+
+## 7. Metodologia de auditoria, consolidação e implementação
+
+Esta seção define o processo completo. A auditoria e a implementação são fases separadas, com permissões diferentes. **A fase atual termina com diagnóstico e plano aprovado; nenhum agente recebe autorização implícita para corrigir o projeto.**
+
+### 7.1 Preparação e referência comum
+
+Antes de iniciar os agentes:
+
+1. Fixar a referência analisada: branch `main` e SHA exato do commit usado por todos.
+2. Registrar data, agente, modelo/versão e ferramentas disponíveis.
+3. Entregar a todos este documento e a mesma referência do repositório.
+4. Solicitar que cada agente informe limitações de acesso e não alegue ter executado testes ou consultas que não realizou.
+5. Não compartilhar credenciais nem habilitar permissões de escrita. Quando houver acesso a serviços, usar somente leitura.
+
+Se a `main` mudar durante a rodada, registrar a mudança. Não misturar conclusões obtidas de versões diferentes sem identificar a referência de cada uma.
+
+### 7.2 Divisão complementar entre agentes
+
+Os agentes devem trabalhar de forma independente, com escopos primários distintos. Todos devem ler a documentação obrigatória e compreender o fluxo completo, mas cada um aprofunda uma perspectiva para reduzir análises repetidas.
+
+| Agente | Foco principal | Entrega específica |
+|---|---|---|
+| **GPT — integração ponta a ponta** | Loja pública, Admin, API/backend e jornada do pedido | Mapa de fluxo real; pontos em que dados, estados ou responsabilidades se desconectam; lista de bloqueios P0 e critérios de aceite. |
+| **Gemini — Supabase e contratos de dados** | Esquema, migrations, tabelas, relações, RPCs, consultas, gravações e correspondência com o código | Matriz código ↔ banco; divergências de contrato; problemas de persistência, sincronização e fonte de verdade; correções recomendadas. |
+| **Grok — revisão crítica independente** | Produto em funcionamento, UX operacional, coerência arquitetural e simplificação | Problemas que os outros escopos podem deixar passar; fricções para cliente e operador; funcionalidades incompletas ou complexidade sem benefício; contrapontos às recomendações dos demais. |
+
+A divisão é uma orientação de foco, não uma afirmação de superioridade ou capacidade exclusiva de qualquer modelo. Se um modelo ou ferramenta não estiver disponível, registrar a substituição e o modelo efetivamente utilizado. Nenhum agente deve implementar sugestões.
+
+### 7.3 Consolidação dos relatórios
+
+Depois de receber os relatórios:
+
+1. Reunir as conclusões sem apagar divergências entre agentes.
+2. Agrupar achados que descrevem a mesma causa, mantendo todas as evidências relevantes.
+3. Separar problemas confirmados, riscos prováveis, lacunas que exigem teste e melhorias opcionais.
+4. Verificar cada achado no código e na documentação da mesma referência de commit. Uma afirmação isolada de agente não é prova.
+5. Identificar falsos positivos, conclusões sem evidência, recomendações incompatíveis e dependências omitidas.
+6. Priorizar impacto no fluxo comercial real: pedido correto, persistência, visibilidade no Admin e atualização de status.
+7. Produzir um **Plano Mestre de Correções**, com IDs estáveis, prioridade, evidência, arquivos/áreas afetados, dependências, escopo, risco de regressão, critério de aceite e teste necessário.
+8. Manter um registro de decisões: aceita, rejeitada, adiada ou depende de teste, sempre com justificativa.
+
+Não decidir por votação ou pela quantidade de agentes que repetiram uma opinião. A decisão deve considerar evidência reproduzível, impacto e custo da mudança. Quando houver discordância sem evidência suficiente, converter a questão em teste pendente, não em correção presumida.
+
+### 7.4 Ordem recomendada para a implementação futura
+
+A implementação só começa após revisão humana do Plano Mestre e autorização explícita. A sequência preferencial é:
+
+1. **Estabelecer baseline:** confirmar commit-base, estado publicado, contratos atuais e testes existentes. Não presumir que produção e `main` representam a mesma versão.
+2. **Desbloquear o caminho crítico de venda:** corrigir primeiro falhas que impedem ou corrompem catálogo, montagem do pedido, cálculo, checkout ou criação do pedido.
+3. **Fechar a integração com Supabase:** alinhar esquema, migrations, consultas, gravações e contratos usados pelo fluxo aprovado; preservar a fonte de verdade definida.
+4. **Fechar o ciclo do Admin:** garantir que pedidos persistidos sejam exibidos e operados corretamente, que alterações de catálogo sejam refletidas na loja e que estados sejam coerentes.
+5. **Validar a jornada completa:** executar testes integrados do catálogo à operação do pedido, incluindo atualização, recarga, falhas e estados vazios.
+6. **Tratar UX e qualidade técnica:** somente depois de estabilizar o fluxo crítico, implementar melhorias P1/P2 justificadas.
+7. **Publicar com controle:** validar build, lint e testes pertinentes; revisar diff; usar preview antes de produção; registrar resultado e evidências.
+
+Não fazer uma refatoração ampla como primeiro passo. Preferir lotes pequenos, coesos e reversíveis, cada um com escopo e critérios de aceite explícitos.
+
+### 7.5 Estratégia de branches e controle de mudanças
+
+- **Branch atual `docs/agent-readonly-improvement-review`:** contém somente o roteiro de auditoria. Deve ser usada para orientar a rodada read-only e registrar, se necessário, os relatórios em arquivos separados e claramente identificados. Não é branch de implementação.
+- **Relatórios:** cada agente entrega seu relatório separadamente. Não permitir que agentes sobrescrevam o relatório de outro.
+- **Consolidação:** registrar o Plano Mestre em documento próprio ou em atualização documental autorizada, mantendo os relatórios originais como evidência.
+- **Branch de implementação:** criar uma nova branch a partir da `main` atualizada, somente depois de aprovado o plano. Não desenvolver correções na branch de auditoria.
+- **PRs:** propor mudanças em PRs pequenos, por lote funcional, com testes e critérios de aceite. Não fazer merge ou deploy automaticamente.
+- **Produção:** só publicar após validação e autorização explícita. Registrar SHA, resultado dos testes, deployment e eventuais limitações.
+
+### 7.6 Portões de decisão
+
+| Portão | Condição para avançar |
+|---|---|
+| **G1 — Auditoria concluída** | Relatórios dos agentes recebidos ou indisponibilidades documentadas; evidências e limitações identificadas. |
+| **G2 — Plano consolidado** | Achados deduplicados, divergências tratadas, prioridades e critérios de aceite definidos. |
+| **G3 — Plano aprovado** | Escopo e ordem de implementação revisados e autorizados pelo responsável pelo projeto. |
+| **G4 — Lote validado** | Alterações revisadas, testes pertinentes aprovados e integração não regrediu. |
+| **G5 — Publicação autorizada** | Preview validado, impacto compreendido e autorização explícita para produção. |
+
+Se um portão não for satisfeito, parar e registrar o que falta. Não avançar por inferência.
+
+### 7.7 Resultado esperado desta rodada
+
+Ao concluir a fase atual, devem existir:
+
+- Três análises independentes ou registro explícito dos agentes indisponíveis.
+- Um mapa consolidado da integração loja ↔ Admin ↔ Supabase.
+- Uma lista priorizada de problemas com evidências e classificação de confiança.
+- Uma lista de testes necessários que não puderam ser comprovados por inspeção.
+- Um Plano Mestre de Correções com lotes, dependências e critérios de aceite.
+- Uma decisão explícita sobre o que será corrigido, adiado ou descartado.
+
+**O resultado desta rodada não é código corrigido nem deploy. É uma decisão técnica fundamentada sobre o que corrigir, em que ordem e como provar que cada correção funcionou.**
