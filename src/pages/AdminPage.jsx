@@ -408,15 +408,38 @@ export default function AdminPage() {
               }}
               className="mt-3 grid w-full gap-2 rounded-lg border border-outline-variant bg-surface p-3 sm:grid-cols-6"
             >
-              <input required value={productDraft.name} onChange={e => setProductDraft(d => ({ ...d, name: e.target.value }))} placeholder="Nome" className="rounded border border-outline-variant px-2 py-1.5 text-xs sm:col-span-2" />
-              <select value={productDraft.category_id} onChange={e => setProductDraft(d => ({ ...d, category_id: e.target.value }))} className="rounded border border-outline-variant px-2 py-1.5 text-xs">
-                {(data.categories.length > 0 ? data.categories : [{ id: 'lanches', name: 'Lanches' }, { id: 'combos', name: 'Combos' }, { id: 'porcoes', name: 'Porções' }, { id: 'sobremesas', name: 'Sobremesas' }]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-              <input required value={productDraft.price} onChange={e => setProductDraft(d => ({ ...d, price: e.target.value }))} placeholder="Preço" className="rounded border border-outline-variant px-2 py-1.5 text-xs" />
-              <input type="number" value={productDraft.display_order} onChange={e => setProductDraft(d => ({ ...d, display_order: e.target.value }))} placeholder="Ordem" className="rounded border border-outline-variant px-2 py-1.5 text-xs" />
-              <button type="submit" disabled={savingId === product.id} className="rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary">Salvar</button>
-              <input value={productDraft.description} onChange={e => setProductDraft(d => ({ ...d, description: e.target.value }))} placeholder="Descrição" className="rounded border border-outline-variant px-2 py-1.5 text-xs sm:col-span-3" />
-              <input value={productDraft.image_url} onChange={e => setProductDraft(d => ({ ...d, image_url: e.target.value }))} placeholder="URL da imagem (https://... ou /...)" className="rounded border border-outline-variant px-2 py-1.5 text-xs sm:col-span-3" />
+              <label className="sm:col-span-2 text-xs">
+                <span className="mb-0.5 block text-on-surface-variant">Nome</span>
+                <input required value={productDraft.name} onChange={e => setProductDraft(d => ({ ...d, name: e.target.value }))} placeholder="Nome" className="w-full rounded border border-outline-variant px-2 py-1.5 text-xs" />
+              </label>
+              <label className="text-xs">
+                <span className="mb-0.5 block text-on-surface-variant">Categoria</span>
+                <select value={productDraft.category_id} onChange={e => setProductDraft(d => ({ ...d, category_id: e.target.value }))} className="w-full rounded border border-outline-variant px-2 py-1.5 text-xs">
+                  {(data.categories.length > 0 ? data.categories : [{ id: 'lanches', name: 'Lanches' }, { id: 'combos', name: 'Combos' }, { id: 'porcoes', name: 'Porções' }, { id: 'sobremesas', name: 'Sobremesas' }]).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+              <label className="text-xs">
+                <span className="mb-0.5 block text-on-surface-variant">Preço</span>
+                <input required value={productDraft.price} onChange={e => setProductDraft(d => ({ ...d, price: e.target.value }))} placeholder="Preço" className="w-full rounded border border-outline-variant px-2 py-1.5 text-xs" />
+              </label>
+              <label className="text-xs">
+                <span className="mb-0.5 block text-on-surface-variant">Ordem</span>
+                <input type="number" value={productDraft.display_order} onChange={e => setProductDraft(d => ({ ...d, display_order: e.target.value }))} placeholder="Ordem" className="w-full rounded border border-outline-variant px-2 py-1.5 text-xs" title="Ordem de exibição na vitrine (menor aparece primeiro)" />
+              </label>
+              <button type="submit" disabled={savingId === product.id} className="self-end rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary">Salvar</button>
+              <label className="sm:col-span-6 text-xs">
+                <span className="mb-0.5 block text-on-surface-variant">Descrição</span>
+                <input value={productDraft.description} onChange={e => setProductDraft(d => ({ ...d, description: e.target.value }))} placeholder="Descrição" className="w-full rounded border border-outline-variant px-2 py-1.5 text-xs" />
+              </label>
+              <div className="sm:col-span-6 flex items-center gap-3 text-xs">
+                <span className="text-on-surface-variant">Imagem</span>
+                {productDraft.image_url ? (
+                  <img src={productDraft.image_url} alt="" className="h-12 w-12 rounded object-cover border border-outline-variant" onError={(e) => { e.currentTarget.style.display = 'none' }} />
+                ) : (
+                  <span className="text-on-surface-variant/70">Sem imagem</span>
+                )}
+                <span className="text-on-surface-variant/60">(somente visualização)</span>
+              </div>
             </form>
           )}
         </li>)}
