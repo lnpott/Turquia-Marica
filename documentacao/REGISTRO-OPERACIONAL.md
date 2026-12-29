@@ -1,3 +1,25 @@
+## Sessão 29/12/2026 (BRT) — Entregador no Admin
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+- Migration criada: `supabase/migrations/20261229120000_add_driver_name_to_orders.sql`
+  - Adiciona coluna `driver_name text` em `orders`.
+- `api/admin.js`: PATCH de pedido agora aceita `status` e/ou `driver_name`.
+- `AdminPage.jsx`: campo “Entregador” ao lado do status. Salva no Supabase ao sair do campo.
+
+### Pendente (manual)
+Rodar o SQL da migration no Supabase remoto para a coluna existir.
+
+### Como usar
+1. No Admin, aba Pedidos.
+2. Digite o nome do entregador no campo e saia do campo (blur) → grava.
+3. Mude o status para “Saiu para entrega” quando o entregador realmente sair.
+4. O nome fica visível na lista e no Supabase.
+
+---
+
 ## Sessão 29/12/2026 (BRT) — Checkout liberado em produção
 
 **Responsável:** lnpott  
