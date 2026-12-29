@@ -1,6 +1,9 @@
 # Checklist de lançamento — Turquia Lanches
 
-> Atualizado em 12/12/2026 (BRT). Marcar somente com evidência. Assinatura da loja é obrigatória para aceite comercial.
+> Sincronizado com ROADMAP em 28/12/2026 (BRT). Marcar somente com evidência. Assinatura/aceite comercial da loja é obrigatório.
+
+
+> 
 
 ## Infraestrutura e segurança
 

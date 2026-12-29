@@ -1,43 +1,46 @@
-# TURQUIA_AI_CONTEXT.md — Handoff para agentes
+# TURQUIA_AI_CONTEXT.md — Handoff obrigatório para agentes
 
-> Leia este arquivo primeiro. Depois `PRODUTO.md` e `ROADMAP.md`.
-> Atualizado em: 25/12/2026.
+> Leia este arquivo, depois `AGENTS.md`, `PRODUTO.md`, `ROADMAP.md` e o início do `documentacao/REGISTRO-OPERACIONAL.md`. Revalide estado remoto antes de agir.
+> Atualizado: 28/12/2026 (BRT).
 
 ## Projeto
 
-Turquia Lanches — site institucional + catálogo + pedidos (Parque Nanci, Maricá/RJ).
-
+- Turquia Lanches — site, catálogo e pedidos; Parque Nanci, Maricá/RJ.
 - Produção: https://turquia-marica.vercel.app/
 - GitHub: `lnpott/Turquia-Marica`
 - Vercel: `turquia-marica`
-- Supabase: `sxpsewnfgpkppqivzvcc` (`sa-east-1`)
+- Supabase: `sxpsewnfgpkppqivzvcc`, `sa-east-1`
 
-## Documentos oficiais (ordem)
+## Estado remoto observado
 
-1. `PRODUTO.md`
-2. `ROADMAP.md`
-3. `documentacao/REGISTRO-OPERACIONAL.md`
-4. `AGENTS.md`
+- GitHub `main`: SHA `35fa5938c529b662b7684c1aaa1602ad98685a4e`.
+- Production Vercel: deployment `dpl_BQHxcnFpkrgiq6VXjZhG5KkWLNTM`, READY no SHA `35fa593`.
+- Supabase ACTIVE_HEALTHY, PostgreSQL 17.12, 11 migrations.
+- 8 tabelas com RLS; 5 categorias, 18 produtos, 3 zonas, 1 pedido/1 item histórico; grupos/opções sem registros.
+- Admin ampliado implementado/publicado; teste autenticado CRUD completo ainda pendente.
+- Checkout Production desativado. Preços R$ 14,12 são dados de teste.
 
-## Estado (25/12/2026)
+## Documentos canônicos
 
-- `main` = Production = `b2eacf5` (PRs #118, #119 e #120 integradas; deployment READY em gru1)
-- Smoke unauth histórico OK (`/api/health` 200, `/api/ready` 200 com checkoutEnabled=false, `/api/admin` 401)
-- Admin: painel ampliado no código e em produção (produtos, opcionais, zonas, pedidos com transições validadas, botões WhatsApp). **Validação autenticada completa com `ADMIN_TOKEN` ainda pendente**
-- Supabase: ACTIVE_HEALTHY, 11 migrations; RPC/grants já aplicados — **não reaplicar sem regressão**
-- Dados: 18 produtos @ R$ 14,12 (teste); opcionais = 0 registros; 1 pedido histórico
-
-## Regras invioláveis
-
-- Supabase = fonte de verdade de preço e pedido
-- Não expor `ADMIN_TOKEN` / service role
-- Não inventar dados comerciais
-- Não ativar checkout sem aceite da loja
-- Registrar tudo no REGISTRO
-- Custo adicional objetivo: R$ 0
+- `PRODUTO.md`: produto e princípios.
+- `ROADMAP.md`: status, prioridades, bloqueios e próximo passo.
+- `AGENTS.md`: regras de execução e protocolo de rastreabilidade.
+- `documentacao/REGISTRO-OPERACIONAL.md`: plano prévio + execução real + resultados/evidências.
+- `documentacao/CHECKLIST-LANCAMENTO.md`: gates de lançamento.
+- `documentacao/DECISOES-PENDENTES.md`: decisões e confirmações humanas.
+- `documentacao/OPERACAO-ADMIN.md`: manual do painel.
+- Auditorias e histórico são apoio datado, não fonte de status atual.
 
 ## Próxima ação
 
-1. Teste manual autenticado completo no `/admin` (login, CRUD de produtos/opcionais/zonas, status de pedidos com transições, botão WhatsApp, logout/token inválido)
-2. Registrar resultado e evidências em `documentacao/REGISTRO-OPERACIONAL.md` (sem segredos)
-3. Só então dados comerciais reais + testes Preview e2e
+P0 no ROADMAP: validação autenticada completa do painel em ambiente/dados controlados, com token legítimo, CRUD reversível, persistência e atualização da vitrine. Registrar o plano antes e os resultados depois.
+
+## Regras críticas
+
+- Não expor segredos, não inventar dados comerciais, não criar pedidos reais/testes em banco de produção sem autorização.
+- Não alterar preço ou dados comerciais sem confirmação da loja.
+- Não habilitar checkout sem validação e aceite comercial explícito.
+- Não executar migration, reset, repair, grant/revoke ou mudança de ACL em produção sem diagnóstico, plano, autorização e rollback.
+- Não afirmar teste, commit, push, PR ou deploy sem evidência.
+- Identificar agente executor, modelo/versão se conhecidos, ferramenta, plano e resultado real em cada tarefa.
+- Se executor/modelo não puder ser comprovado, escrever `Não identificado`, sem adivinhar.

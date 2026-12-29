@@ -9,7 +9,7 @@
 
 ## 0. Contexto canônico obrigatório do projeto
 
-Antes de qualquer tarefa neste repositório, leia `TURQUIA_AI_CONTEXT.md`. Ele consolida o objetivo do produto, a hierarquia das fontes de verdade, o último checkpoint técnico conhecido, os bloqueios e os limites de autorização. Revalide tudo que possa ter mudado diretamente no código, GitHub, Vercel, Supabase e testes. Em caso de divergência, aplique a hierarquia descrita no próprio contexto e registre a correção com evidência e data. Este arquivo não substitui este `AGENTS.md`, o `GUIA.md` ou o `ROADMAP.md`.
+Antes de qualquer tarefa neste repositório, leia `TURQUIA_AI_CONTEXT.md`. Ele consolida o objetivo do produto, a hierarquia das fontes de verdade, o último checkpoint técnico conhecido, os bloqueios e os limites de autorização. Revalide tudo que possa ter mudado diretamente no código, GitHub, Vercel, Supabase e testes. Em caso de divergência, aplique a hierarquia descrita no próprio contexto e registre a correção com evidência e data. Este arquivo não substitui este `AGENTS.md` ou o `ROADMAP.md`.
 
 ---
 
@@ -521,7 +521,7 @@ Não marque lote como “concluído” quando ainda estiver em estado “impleme
 
 Quando este arquivo estiver sendo usado no projeto **Turquia Lanches**, aplique adicionalmente:
 
-- leia `GUIA.md` (estado atual) e `ROADMAP.md` (fase autorizada) antes de editar;
+- leia `ROADMAP.md` (estado atual) e `ROADMAP.md` (fase autorizada) antes de editar;
 - não use `documentacao/historico/` para decidir escopo. Os planos antigos (BEST_PLAN, migração, limpeza, QA) foram apagados do tree; o que sobrou lá não é fonte de verdade;
 - preserve o escopo da fase autorizada no ROADMAP;
 - não invente telefone, WhatsApp, horário, endereço, CEP, coordenadas, produtos, preços, entrega, estacionamento ou acessibilidade;
@@ -531,7 +531,7 @@ Quando este arquivo estiver sendo usado no projeto **Turquia Lanches**, aplique 
 - gere/inspecione screenshots nas larguras previstas pelo plano, incluindo 390 px e 1280 px quando exigidas;
 - screenshots devem ser inspecionados em resolução integral;
 - após correções, repita validações;
-- atualize `GUIA.md` se o presente mudou, ou `ROADMAP.md` se o status da fase mudou;
+- atualize `ROADMAP.md` se o presente mudou, ou `ROADMAP.md` se o status da fase mudou;
 - crie somente o commit local específico autorizado;
 - verifique branch, working tree e remote antes de falar em PR;
 - nunca invente estado de GitHub;
@@ -611,3 +611,105 @@ Para o projeto Turquia Lanches, antes de qualquer execução, leia `documentacao
 Estado atualizado em 12/12/2026: Supabase `ACTIVE_HEALTHY`; Vercel Production READY no commit `ce846fc` após merge da PR #92; `/api/health` é liveness apenas. PR #92 foi merged com a correção da allowlist. PR #94 foi merged (`dbd72e4`); os oito timestamps do migration ledger agora estão alinhados no Git. A Data API ainda depende dos toggles manuais no Dashboard; não declarar checkout pronto até smoke tests integrados.
 
 Diferencie sempre código implementado, configuração remota aplicada, teste integrado aprovado e aceite comercial da loja. Não marque lançamento pronto com base somente em build, deployment READY ou HTTP 200 de liveness.
+
+## 18. Protocolo obrigatório de rastreabilidade para TODO agente de IA
+
+Esta seção é mandatória para qualquer agente, modelo, IDE, automação ou colaborador que execute trabalho assistido por IA. Nenhuma tarefa relevante pode ser considerada concluída sem registro prévio do plano e registro posterior do resultado real.
+
+### 18.1 Identificação do executor
+
+Em toda tarefa, registrar:
+- ID/nome da tarefa e data/hora (BRT ou timezone explícito);
+- solicitante e agente que analisou;
+- **agente de IA executor** (produto/agente, por exemplo Gemini, Codex, Claude, ChatGPT ou agente customizado);
+- modelo e versão, quando disponíveis;
+- ferramenta/ambiente (OpenCode Desktop, GitHub, terminal, conector, CI etc.);
+- revisor/responsável humano, quando houver;
+- branch, commit inicial e estado de trabalho;
+- se a atribuição não for verificável, registrar `Não identificado`; não inferir autor do código a partir do autor do commit.
+
+### 18.2 Registro ANTES de executar
+
+Antes da primeira alteração, inserir no `documentacao/REGISTRO-OPERACIONAL.md`:
+1. objetivo e resultado esperado;
+2. diagnóstico/estado inicial confirmado;
+3. escopo autorizado e arquivos/serviços previstos;
+4. plano ordenado de passos;
+5. critérios de aceite;
+6. testes e validações previstos;
+7. riscos, dependências e restrições;
+8. ações externas/destrutivas que exigem autorização;
+9. agente executor, modelo e ferramenta.
+
+Para tarefa trivial, o registro pode ser compacto, mas objetivo, executor, plano e validação continuam obrigatórios. Auditoria somente leitura deve declarar explicitamente que não haverá alteração.
+
+### 18.3 Registro DEPOIS de executar
+
+Atualizar o mesmo registro com:
+- o que foi realmente feito, por arquivo/componente/serviço;
+- diferenças entre plano e execução, inclusive passos não feitos e motivo;
+- testes/comandos efetivamente executados, resultados e evidências;
+- testes não executados e motivo;
+- falhas encontradas, correções, rollback ou reversão;
+- commit, branch, push, PR e deployment somente quando confirmados;
+- estado final, pendências e riscos residuais;
+- conclusão: `CONCLUÍDO`, `PARCIAL`, `BLOQUEADO` ou `REJEITADO`;
+- identidade do agente que atualizou o registro e data/hora.
+
+Falhas, tentativas interrompidas, mudanças revertidas e resultados negativos também são registráveis. Não apagar evidência para aparentar sucesso. Nunca registrar segredo, token, dados pessoais de cliente ou payload sensível.
+
+### 18.4 Template mínimo obrigatório
+
+```md
+## Tarefa <ID> — <título> — <data>
+
+### Identificação
+- Solicitante:
+- Agente de análise:
+- Agente executor:
+- Modelo/versão:
+- Ferramenta/ambiente:
+- Revisor humano:
+- Branch / commit inicial:
+
+### Objetivo e diagnóstico inicial
+- Objetivo:
+- Estado confirmado:
+- Escopo / restrições:
+
+### Plano prévio
+1. 
+2. 
+3. 
+- Critérios de aceite:
+- Testes previstos:
+- Riscos / autorizações:
+
+### Execução real
+- Feito:
+- Arquivos/serviços alterados:
+- Desvios do plano e motivo:
+- Não realizado e motivo:
+
+### Validação e evidência
+- Testes executados/resultados:
+- Testes não executados/motivo:
+- Evidências/links:
+
+### Estado final
+- Resultado:
+- Commit / push / PR / deploy:
+- Pendências / riscos:
+- Próximo passo autorizado:
+- Registro atualizado por / data:
+```
+
+### 18.5 Regras de encerramento
+
+- Planejar no registro antes; completar o resultado no mesmo registro depois.
+- Atualizar `ROADMAP.md` somente quando estado/prioridade/gate mudar.
+- Atualizar `TURQUIA_AI_CONTEXT.md` em checkpoints que mudem handoff ou próxima ação.
+- Atualizar checklist somente com evidência; nunca marcar item por intenção.
+- Uma IA posterior deve ler o último registro e confirmar se a tarefa foi encerrada, evitando repetição.
+- O registro operacional é cronológico: não apagar sessões antigas para “zerar” histórico; correções são novas entradas com referência à entrada anterior.
+- Não editar `main`, fazer push, merge ou deploy sem autorização correspondente. Se usuário pedir commit/push, registrar e cumprir o escopo exato autorizado.
