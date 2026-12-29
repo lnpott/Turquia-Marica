@@ -311,9 +311,10 @@ export default async function handler(request, response) {
     }
 
     if (entity === 'order') {
-      if (Object.keys(updates).length !== 1 || !('status' in updates) ||
-          typeof updates.status !== 'string' || !ORDER_STATUSES.has(updates.status)) {
-        return sendJson(response, 400, { error: 'INVALID_ORDER_STATUS' })
+      const allowedKeys = new Set(['status', 'driver_name'])
+      const keys = Object.keys(updates)
+      if (keys.length === 0 || keys.some((k) => !allowedKeys.has(k))) {
+        return sendJson(response, 400, { error: 'INVALID_ORDER_UPDATE' })
       }
 
       const { data: existingOrder, error: fetchOrderError } = await supabaseServer
@@ -324,14 +325,29 @@ export default async function handler(request, response) {
       if (fetchOrderError || !existingOrder) {
         return sendJson(response, fetchOrderError?.code === 'PGRST116' ? 404 : 503, { error: 'ORDER_UPDATE_FAILED' })
       }
-      const allowedNext = ORDER_TRANSITIONS[existingOrder.status]
-      if (allowedNext && !allowedNext.has(updates.status)) {
-        return sendJson(response, 400, { error: 'INVALID_ORDER_TRANSITION' })
+
+      const allowed = {}
+      if ('status' in updates) {
+        if (typeof updates.status !== 'string' || !ORDER_STATUSES.has(updates.status)) {
+          return sendJson(response, 400, { error: 'INVALID_ORDER_STATUS' })
+        }
+        const allowedNext = ORDER_TRANSITIONS[existingOrder.status]
+        if (allowedNext && !allowedNext.has(updates.status)) {
+          return sendJson(response, 400, { error: 'INVALID_ORDER_TRANSITION' })
+        }
+        allowed.status = updates.status
+      }
+      if ('driver_name' in updates) {
+        const name = typeof updates.driver_name === 'string' ? updates.driver_name.trim().slice(0, 80) : ''
+        allowed.driver_name = name || null
+      }
+      if (Object.keys(allowed).length === 0) {
+        return sendJson(response, 400, { error: 'INVALID_ORDER_UPDATE' })
       }
 
       const { data, error } = await supabaseServer
         .from('orders')
-        .update({ status: updates.status })
+        .update(allowed)
         .eq('id', id)
         .select()
         .single()
