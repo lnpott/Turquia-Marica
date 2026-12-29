@@ -493,9 +493,20 @@ export default function AdminPage() {
                     </a>
                   ) : null}
                   {customerUrl ? (
-                    <a href={customerUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded border border-[#25D366] px-3 py-2 text-xs font-semibold text-[#128C7E] hover:bg-[#25D366]/10" aria-label={`Notificar cliente do pedido ${order.order_number} no WhatsApp`}>
+                    <a
+                      href={customerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex items-center gap-1.5 rounded px-3 py-2 text-xs font-semibold ${
+                        order.status === 'confirmed' || order.status === 'dispatched'
+                          ? 'bg-[#25D366] text-white hover:bg-[#20ba59]'
+                          : 'border border-[#25D366] text-[#128C7E] hover:bg-[#25D366]/10'
+                      }`}
+                      aria-label={`Notificar cliente do pedido ${order.order_number} no WhatsApp`}
+                      title={order.status === 'confirmed' ? 'Avisar cliente que o pedido foi confirmado' : order.status === 'dispatched' ? 'Avisar cliente que o pedido saiu' : 'Notificar cliente'}
+                    >
                       <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      Notificar Cliente
+                      {order.status === 'confirmed' ? 'Confirmar ao Cliente' : order.status === 'dispatched' ? 'Avisar Saída' : 'Notificar Cliente'}
                     </a>
                   ) : null}
                 </>
