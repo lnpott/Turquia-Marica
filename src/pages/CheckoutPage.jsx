@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { MapPin, User, CreditCard, Banknote, QrCode, AlertCircle, ArrowLeft } from 'lucide-react'
 import { useCart } from '../contexts/CartContext'
+import { useCustomer } from '../contexts/CustomerContext'
 import { useCatalog } from '../hooks/useCatalog'
 import { quoteCart } from '../lib/quoteCart'
 import { formatCents } from '../lib/money'
@@ -12,6 +13,7 @@ import UnavailableNotice from '../components/ui/UnavailableNotice'
 export default function CheckoutPage() {
   const navigate = useNavigate()
   const { items, clearCart } = useCart()
+  const { customer } = useCustomer()
   const { products, deliveryZones, status, remoteConfirmed } = useCatalog()
   const quote = quoteCart(items, products)
   const zones = sortDeliveryZones(deliveryZones)
@@ -19,8 +21,8 @@ export default function CheckoutPage() {
   const idempotencyRef = useRef({ hash: '', key: '' })
 
   const [formData, setFormData] = useState({
-    customerName: '',
-    customerPhone: '',
+    customerName: customer?.name || '',
+    customerPhone: customer?.phone || '',
     deliveryAddress: '',
     deliveryReference: '',
     zoneId: '',
