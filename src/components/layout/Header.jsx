@@ -1,4 +1,4 @@
-import { Instagram, ShoppingBag } from 'lucide-react'
+import { Instagram, ShoppingBag, User } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import logo from '../../assets/images/brand/logo-96.webp'
 import { BUSINESS_INFO } from '../../data/contact'
@@ -73,6 +73,13 @@ function Header() {
 
         {/* Desktop actions */}
         <div className="hidden items-center gap-2 md:flex">
+          <Link
+            to="/conta"
+            className="inline-flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+          >
+            <User className="h-4 w-4" />
+            Conta
+          </Link>
           <Link
             to="/sacola"
             aria-label={`Ver sacola com ${totalItems} itens`}
