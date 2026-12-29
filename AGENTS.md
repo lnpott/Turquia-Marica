@@ -604,19 +604,11 @@ Antes de encerrar, confirme:
 
 ---
 
-# 23. Fonte operacional canônica — Turquia Lanches
-
-Para o projeto Turquia Lanches, antes de qualquer execução, leia `documentacao/PLANO-EXECUCAO-2026-12-11.md` e `TURQUIA_AI_CONTEXT.md`. O plano P0–P5 é a fonte de prioridade operacional vigente; registros antigos não devem ser tratados como estado atual.
-
-Estado atualizado em 12/12/2026: Supabase `ACTIVE_HEALTHY`; Vercel Production READY no commit `ce846fc` após merge da PR #92; `/api/health` é liveness apenas. PR #92 foi merged com a correção da allowlist. PR #94 foi merged (`dbd72e4`); os oito timestamps do migration ledger agora estão alinhados no Git. A Data API ainda depende dos toggles manuais no Dashboard; não declarar checkout pronto até smoke tests integrados.
-
-Diferencie sempre código implementado, configuração remota aplicada, teste integrado aprovado e aceite comercial da loja. Não marque lançamento pronto com base somente em build, deployment READY ou HTTP 200 de liveness.
-
-## 18. Protocolo obrigatório de rastreabilidade para TODO agente de IA
+## 23. Protocolo obrigatório de rastreabilidade para TODO agente de IA
 
 Esta seção é mandatória para qualquer agente, modelo, IDE, automação ou colaborador que execute trabalho assistido por IA. Nenhuma tarefa relevante pode ser considerada concluída sem registro prévio do plano e registro posterior do resultado real.
 
-### 18.1 Identificação do executor
+### 23.1 Identificação do executor
 
 Em toda tarefa, registrar:
 - ID/nome da tarefa e data/hora (BRT ou timezone explícito);
@@ -628,7 +620,7 @@ Em toda tarefa, registrar:
 - branch, commit inicial e estado de trabalho;
 - se a atribuição não for verificável, registrar `Não identificado`; não inferir autor do código a partir do autor do commit.
 
-### 18.2 Registro ANTES de executar
+### 23.2 Registro ANTES de executar
 
 Antes da primeira alteração, inserir no `documentacao/REGISTRO-OPERACIONAL.md`:
 1. objetivo e resultado esperado;
@@ -643,7 +635,7 @@ Antes da primeira alteração, inserir no `documentacao/REGISTRO-OPERACIONAL.md`
 
 Para tarefa trivial, o registro pode ser compacto, mas objetivo, executor, plano e validação continuam obrigatórios. Auditoria somente leitura deve declarar explicitamente que não haverá alteração.
 
-### 18.3 Registro DEPOIS de executar
+### 23.3 Registro DEPOIS de executar
 
 Atualizar o mesmo registro com:
 - o que foi realmente feito, por arquivo/componente/serviço;
@@ -658,7 +650,7 @@ Atualizar o mesmo registro com:
 
 Falhas, tentativas interrompidas, mudanças revertidas e resultados negativos também são registráveis. Não apagar evidência para aparentar sucesso. Nunca registrar segredo, token, dados pessoais de cliente ou payload sensível.
 
-### 18.4 Template mínimo obrigatório
+### 23.4 Template mínimo obrigatório
 
 ```md
 ## Tarefa <ID> — <título> — <data>
@@ -704,7 +696,7 @@ Falhas, tentativas interrompidas, mudanças revertidas e resultados negativos ta
 - Registro atualizado por / data:
 ```
 
-### 18.5 Regras de encerramento
+### 23.5 Regras de encerramento
 
 - Planejar no registro antes; completar o resultado no mesmo registro depois.
 - Atualizar `ROADMAP.md` somente quando estado/prioridade/gate mudar.

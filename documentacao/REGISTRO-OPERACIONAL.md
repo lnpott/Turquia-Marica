@@ -260,3 +260,57 @@ Texto integral em `git show 81bf65e:documentacao/REGISTRO-OPERACIONAL.md`.
 | 12/12/2026 | Preview checkout; WhatsApp; RPC reabilitada; plano P0–P5; grants/ACL |
 | 11/12/2026 | `/api/ready`; PRs #96–#99; probes RPC; kill switch; opções |
 | 05/12/2026 | Fase A/B; Prioridade 1; GROK-00/01 auditoria Supabase |
+
+
+---
+
+## Tarefa DOC-AGE2 — Revisão e consolidação documental — 28/12/2026 (BRT)
+
+### Identificação
+- Solicitante: usuário do projeto.
+- Agente de análise: ChatGPT.
+- Agente executor: ChatGPT via conector GitHub.
+- Modelo/versão: GPT-6.
+- Ferramenta/ambiente: GitHub conectado; alterações somente na branch `docs/agent-readonly-improvement-review`.
+- Revisor humano: responsável pelo projeto.
+- Branch / commit inicial: `docs/agent-readonly-improvement-review`; baseline consultado antes das alterações.
+
+### Objetivo e diagnóstico inicial
+- Objetivo: reduzir duplicidade documental, preservar material histórico útil, remover instruções obsoletas e referenciar `documentacao/AGE2.md` no README principal.
+- Estado confirmado: README já aponta as fontes canônicas e diretórios de auditoria/histórico; o índice de histórico lista seis documentos retirados em 28/12; `AGENTS.md` ainda contém uma seção operacional antiga que manda ler um plano já retirado e contradiz o ROADMAP atual; a auditoria Supabase de 12/12 está fora do diretório padronizado de auditorias e contém snapshot anterior às verificações posteriores.
+- Escopo / restrições: documentação apenas; preservar evidências; não tocar em código, banco, configurações, produção ou dados; não alterar `main` nem fazer merge/deploy.
+
+### Plano prévio
+1. Revisar README, AGENTS, ROADMAP, handoff, registro operacional, checklist, decisões, manual Admin, índice de histórico e auditorias datadas.
+2. Corrigir referências obsoletas e numeração duplicada em AGENTS.
+3. Padronizar a localização da auditoria Supabase de 12/12 dentro de `documentacao/auditorias/`, sem apagar seu conteúdo.
+4. Referenciar AGE2 no README como protocolo temporário read-only, identificando a branch onde está.
+5. Atualizar índice histórico e registrar execução/evidências.
+- Critérios de aceite: fontes atuais sem instrução contraditória; documentos históricos identificados como snapshots não vigentes; README aponta AGE2 sem apresentá-lo como fonte de status; nenhum arquivo funcional/serviço alterado.
+- Testes previstos: fetch de verificação de cada arquivo alterado e conferência de caminhos/links textuais.
+- Riscos / autorizações: nenhuma exclusão definitiva; movimentação documental por cópia verificada seguida de remoção do caminho duplicado; nenhuma escrita fora do GitHub nesta branch.
+
+### Estado inicial
+- Execução ainda não iniciada; este registro documenta o plano prévio.
+
+### Execução real — conclusão da Tarefa DOC-AGE2
+
+- Removida de `AGENTS.md` a seção antiga que obrigava a leitura de `documentacao/PLANO-EXECUCAO-2026-12-11.md`, arquivo já retirado do conjunto ativo e substituído pelo ROADMAP. O protocolo de rastreabilidade foi renumerado como seção 23, eliminando a duplicidade de numeração.
+- Atualizado o README principal da branch para indexar `documentacao/AGE2.md`, com aviso explícito de que o roteiro é temporário, read-only e ainda está na branch de revisão, não na documentação publicada da `main`.
+- Movido `documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md` para `documentacao/auditorias/AUDITORIA-SUPABASE-P0-2026-12-12.md`. O blob SHA do conteúdo foi preservado (`96e8944a8f07a25c0d28fc3ff313a9e3e5c3760e`); apenas o caminho mudou. O caminho antigo foi removido.
+- Atualizado `documentacao/historico/README.md` para explicar por que a auditoria de 12/12 foi arquivada como snapshot histórico, registrar a auditoria de 05/12 e esclarecer que relatórios datados não devem ser fundidos nem tratados como status atual.
+- Commits por etapa: plano `fa10918c8f8b678507b88cbc8fb50250ee1c0e9d`; AGENTS `aa5223b4a10fdd8aeed19a4147e4fb0714292a3c`; README `0cf0fa8429d974b5d1844b1fb52401b04c1d6c2c`; índice histórico `dcf671faebd85e4626db51a386cc44f4197ca17a`; cópia da auditoria `24cec78ee615223e92c8489e973c4515dd51718f`; remoção do caminho antigo `93ae1a90d7fb224588a3448033321f0c20ac4f2e`.
+
+### Validação e evidência
+
+- Fetch posterior confirmou README com referência a AGE2 e ressalva de branch; AGE2 presente; AGENTS sem referência ao plano removido e com seção 23; índice histórico atualizado; auditoria presente no diretório padronizado com o mesmo blob SHA; caminho antigo retorna NOT_FOUND.
+- Nenhum arquivo de código, migration, configuração, dado Supabase, projeto Vercel ou deployment foi alterado.
+- Lint, testes e build não executados: alterações exclusivamente documentais via GitHub.
+
+### Estado final
+
+- Resultado: PARCIAL até revisão humana/integração da branch; consolidação documental desta branch concluída e verificada.
+- Commit / push / PR / deploy: commits GitHub criados diretamente na branch `docs/agent-readonly-improvement-review`; nenhum PR, merge ou deploy criado/executado nesta tarefa.
+- Pendências / riscos: AGE2 e as atualizações do README/AGENTS/índice permanecem fora da `main` até revisão e integração autorizada. O estado atual deve continuar sendo lido do ROADMAP e das verificações remotas recentes.
+- Próximo passo autorizado: revisão do diff documental e decisão humana sobre PR/merge.
+- Registro atualizado por: ChatGPT (GPT-6), 28/12/2026 (BRT).

@@ -34,7 +34,10 @@ READY, CI verde ou endpoint de health não comprovam CRUD autenticado, persistê
 | [OPERACAO-ADMIN.md](documentacao/OPERACAO-ADMIN.md) | Procedimento operacional do painel para responsáveis autorizados |
 | [ASSETS.md](documentacao/ASSETS.md) | Inventário e política de assets |
 | [Auditorias](documentacao/auditorias/) | Evidências técnicas datadas, sem autoridade para sobrescrever o estado atual |
+| [AGE2](documentacao/AGE2.md) | Protocolo temporário de auditoria colaborativa read-only; nesta rodada está na branch `docs/agent-readonly-improvement-review` |
 | [Histórico](documentacao/historico/README.md) | Material legado e índice de arquivos retirados |
+
+AGE2 é um roteiro de revisão, não uma fonte de status nem autorização para alterar o projeto. Só passa a integrar a documentação publicada quando sua branch for revisada e incorporada.
 
 ## Instalação e comandos
 
