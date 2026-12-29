@@ -2,6 +2,10 @@
 
 Documento de processo (Fase 7). Não substitui o aceite presencial da loja.
 
+## Escopo atual
+
+O painel `/admin` está ampliado no código/produção para gestão de produtos, grupos e opcionais, zonas de entrega e pedidos, com validações de transição e ações de WhatsApp. A validação autenticada completa de CRUD e persistência continua pendente; consulte `ROADMAP.md`. Este documento descreve operação segura, não comprova que cada fluxo foi testado.
+
 ## Responsabilidades
 
 | Papel | O que faz |

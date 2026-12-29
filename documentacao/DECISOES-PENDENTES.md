@@ -22,3 +22,8 @@ Registro canônico de decisões comerciais e arquiteturais alinhadas para a evol
 - **WhatsApp Oficial:** +55 21 96469-9374
 - **Instagram:** @turquialanches
 - **Canal de Pedido:** Site (checkout próprio com gravação no Supabase) -> Notificação/Confirmação no WhatsApp Oficial
+
+
+## Estado das confirmações em 28/12/2026
+
+As decisões D1–D10 abaixo representam alinhamentos documentados em 21/11/2026; não equivalem a confirmação atual de preços, catálogo, taxas, horários, operação ou aceite de lançamento. Revalidar com a loja antes de publicação comercial. O checkout Production permanece desativado. Status, pendências e ordem de execução estão exclusivamente no `ROADMAP.md`; não duplicar tarefas nesta tabela.

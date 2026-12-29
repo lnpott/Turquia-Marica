@@ -1,73 +1,56 @@
 # PRODUTO — Turquia Lanches Digital
 
-> Documento de conceito e princípios. Quase não muda.
-> Última atualização: 12/12/2026.
+> Documento estável de propósito, escopo e princípios. O estado de implementação e as pendências ficam no `ROADMAP.md`.
+> Revisado em 28/12/2026.
 
 ## O que é
 
-Plataforma digital própria da **Turquia Lanches** (Parque Nanci, Maricá/RJ).
-
-Objetivo: site institucional + catálogo comercial ativo + fluxo de pedidos com persistência real no Supabase, com WhatsApp apenas como canal complementar de comunicação.
+Plataforma digital própria da Turquia Lanches, em Parque Nanci, Maricá/RJ: site institucional, catálogo remoto, sacola, estrutura de pedidos e painel administrativo, com Supabase como backend de dados e WhatsApp como canal complementar.
 
 Produção: https://turquia-marica.vercel.app/
 
+## Escopo funcional do produto
+
+- Site institucional e apresentação da loja.
+- Catálogo remoto de categorias e produtos.
+- Sacola e fluxo de checkout controlado por gates de segurança.
+- Persistência de pedidos por backend/RPC transacional.
+- Painel `/admin` protegido, com gestão de produtos, grupos/opções, zonas de entrega e pedidos, conforme implementação atual.
+- Comunicação complementar via WhatsApp.
+- Operação administrativa e validações para evitar preço, status ou dados inválidos.
+
+A implementação efetiva é determinada pelo código e deve ser revalidada; este documento não afirma que todo fluxo está aprovado para produção comercial.
+
 ## Princípios invioláveis
 
-1. **Supabase é a fonte única e obrigatória** de catálogo, preços, zonas de entrega e pedidos. Não existe modo de produção baseado só em localStorage, WhatsApp ou dados estáticos.
-2. **Preço oficial vive exclusivamente em** `public.products.price_cents`. O navegador nunca é autoridade de preço, taxa ou total.
-3. **Único canal autorizado a alterar preço** é o painel `/admin` autenticado (via backend com `ADMIN_TOKEN`). Qualquer outro caminho de escrita de preço é proibido.
-4. **Todo pedido finalizado deve ser gravado** no Supabase de forma transacional (RPC `create_order`). WhatsApp não substitui a gravação.
-5. **Checkout permanece desativado** em produção até validação ponta a ponta + aceite comercial explícito da loja.
-6. **Snapshots de pedido são imutáveis**. Mudança futura de preço ou produto não altera pedidos já gravados.
-7. **Segredos nunca vão pro frontend**. `SUPABASE_SERVICE_ROLE_KEY` e `ADMIN_TOKEN` existem somente no servidor.
-8. **Não inventar dados comerciais**. Preços de teste (ex.: R$ 14,12) não são preços oficiais. Não publicar, não tratar como reais.
-9. **Custo adicional objetivo: R$ 0**. Não contratar serviços, upgrades ou recursos pagos sem autorização explícita.
-10. **Tudo é registrado**. Qualquer ação relevante (mesmo sem PR, commit ou deploy) deve constar no `documentacao/REGISTRO-OPERACIONAL.md`.
+1. Supabase é fonte de verdade para catálogo, preços, zonas e pedidos.
+2. Preço oficial reside em `public.products.price_cents`; cliente não é autoridade para preço, taxa ou total.
+3. Alterações de preço são realizadas pelo painel autenticado, via backend autorizado.
+4. Pedido finalizado deve ser persistido de forma transacional; WhatsApp não substitui o registro.
+5. Checkout Production permanece desativado até validação ponta a ponta, dados comerciais reais e aceite explícito da loja.
+6. Snapshots históricos de pedidos não devem ser alterados por atualizações de catálogo.
+7. Segredos, incluindo `ADMIN_TOKEN` e `SUPABASE_SERVICE_ROLE_KEY`, permanecem server-side e nunca são documentados em valor.
+8. Não inventar produtos, preços, opcionais, taxas, horários, pagamentos ou informações comerciais.
+9. Preços de teste, atualmente documentados como R$ 14,12, não podem ser apresentados como preço oficial.
+10. Custo adicional objetivo: R$ 0. Nenhum upgrade, contratação ou recurso pago sem autorização explícita.
+11. Toda mudança relevante deve ter plano prévio, agente executor identificado, resultado real e evidência no registro operacional.
+12. Deployment READY, smoke isolado ou CI verde não equivalem a aceite comercial nem prova de todos os fluxos integrados.
 
-## O que está dentro do escopo atual
+## Fora do escopo atual
 
-- Site institucional (home, localização, avaliações, etc.)
-- Catálogo remoto lido do Supabase
-- Sacola e checkout (com bloqueio de segurança)
-- Painel administrativo mínimo (`/admin`) para pedidos e preços/disponibilidade
-- Persistência de pedidos via RPC
-- Kill switches de checkout (`VITE_CHECKOUT_ENABLED` + `CHECKOUT_ENABLED`)
+- Login de cliente.
+- Gateway de pagamento online.
+- Aplicativo nativo.
+- Marketplace ou integração completa com plataformas de delivery.
+- Gestão avançada de estoque.
+- Automação completa de WhatsApp Business.
 
-## O que está fora do MVP / fora do escopo atual
+## Fontes
 
-- Login de cliente
-- Pagamento online
-- App nativo
-- Marketplace (iFood etc.)
-- Gestão avançada de estoque
-- Automação completa de WhatsApp Business
-- CRUD completo de categorias, opcionais, zonas e produtos (ainda pendente — ver ROADMAP)
-
-## Hierarquia de fontes de verdade
-
-1. Código e configuração reais no repositório e nos serviços (Supabase, Vercel)
-2. `PRODUTO.md` (este arquivo) — princípios e escopo
-3. `ROADMAP.md` — estado atual e plano ordenado
-4. `documentacao/REGISTRO-OPERACIONAL.md` — histórico de execução
-5. `AGENTS.md` — regras de comportamento para agentes de IA
-6. Demais documentos em `documentacao/` só como apoio; em caso de conflito, prevalece o que está acima
-
-## Regras de preço (resumo)
-
-- Fonte única: `products.price_cents`
-- Escrita: somente `/admin` → backend autenticado → Supabase
-- Leitura: catálogo, sacola, checkout e API sempre recalculam a partir do banco
-- Pedidos gravados preservam o preço do momento (snapshot)
-- Seed / fallback local nunca sobrescreve nem se apresenta como preço comercial
-
-## Segurança mínima
-
-- RLS ativo nas tabelas de negócio
-- Pedidos não têm grants/policies públicas para `anon`/`authenticated`
-- `create_order` executável somente por `service_role`
-- Admin exige Bearer token válido (comparação em tempo constante)
-- Token administrativo não é persistido em `sessionStorage`
-
----
-
-Qualquer mudança de conceito ou princípio deve atualizar este arquivo e ser registrada no `REGISTRO-OPERACIONAL.md`.
+- Implementação e configuração real: código e serviços.
+- Objetivo e princípios: este documento.
+- Status, plano e critérios: `ROADMAP.md`.
+- Decisões comerciais: `documentacao/DECISOES-PENDENTES.md`.
+- Gate de lançamento: `documentacao/CHECKLIST-LANCAMENTO.md`.
+- Execução e evidências: `documentacao/REGISTRO-OPERACIONAL.md`.
+- Regras para agentes: `AGENTS.md`.

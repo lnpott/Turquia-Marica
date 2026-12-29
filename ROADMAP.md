@@ -1,80 +1,84 @@
 # ROADMAP — Turquia Lanches
 
-> Estado real + plano ordenado de execução.
-> Atualizado em: 25/12/2026 (BRT).
-> Conceito e princípios ficam em `PRODUTO.md`.
+> Única fonte operacional para status, prioridades, bloqueios e próximos passos.
+> Atualizado após verificação read-only em 28/12/2026 (BRT). Revalidar antes de executar.
 
-## Estado atual (confirmado 25/12/2026)
+## Estado observado
 
-| Item | Valor |
-|------|-------|
-| Branch `main` | `b2eacf508109d4e10562e2c3b0ff4dcee13d71d6` |
-| Últimas PRs integradas | #118 (WhatsApp por pedido), #119 (painel completo: produtos, opcionais, entrega, WhatsApp), #120 (validações de transição, categoria, image_url e edição inline) |
-| Vercel Production | `dpl_C583VWrqxNMohumeKfYCV6KsHY8y` READY, SHA **`b2eacf5`** (= main), região gru1 |
-| `/api/health` | 200 (smoke histórico) |
-| `/api/ready` | 200 — catalog ok, orders blocked, serverAdmin ok, checkoutEnabled=false |
-| `/api/admin` sem token | 401 |
-| Supabase | ACTIVE_HEALTHY, 11 migrations; 18 produtos @ R$ 14,12 (teste); opcionais = 0 registros |
-| Checkout Production | Desativado de propósito |
+| Área | Evidência / estado |
+|---|---|
+| GitHub | Repositório `lnpott/Turquia-Marica`, branch `main`, SHA observado `35fa5938c529b662b7684c1aaa1602ad98685a4e` |
+| PRs recentes | #118, #119, #120 constam integradas no handoff anterior; código atual no HEAD acima |
+| Vercel | Projeto `turquia-marica`; Production deployment `dpl_BQHxcnFpkrgiq6VXjZhG5KkWLNTM` READY e SHA `35fa593` |
+| Supabase | `sxpsewnfgpkppqivzvcc`, ACTIVE_HEALTHY, PostgreSQL 17.12, região `sa-east-1` |
+| Migrations remotas | 11 registradas |
+| Tabelas/RLS | 8 tabelas públicas esperadas, RLS habilitado nas 8 |
+| Dados | 5 categorias, 18 produtos, 3 zonas, 1 pedido, 1 item; grupos/opções = 0 |
+| Admin | Painel ampliado implementado/publicado; validação autenticada completa pendente |
+| Checkout | Desativado em Production; não habilitar sem gates e aceite |
+| Preço | R$ 14,12 é valor de teste, não preço comercial |
 
-**Situação:** Admin ampliado (CRUD de produtos, grupos/opções, zonas de entrega, status de pedidos com transições validadas, botões WhatsApp) está no código e em produção. Falta validação autenticada completa e dados comerciais reais.
+**Limite da verificação:** estado GitHub, Supabase e deployment consultados diretamente. Não foi executado nesta sessão teste browser autenticado, CRUD real, checkout, pedido ou suíte local de testes. READY não prova integração ponta a ponta.
 
-## O que já está entregue
+## Entregue no código
 
-- Site institucional + catálogo remoto
-- Sacola e checkout com bloqueios
-- API de pedidos + RPC `create_order` (idempotência)
-- Painel `/admin` ampliado (produtos, opcionais, entrega, pedidos, WhatsApp)
-- Validações de transição de status, categoria e image_url
-- Kill switches de checkout
-- Documentação canônica (agora alinhada)
+- Site institucional, catálogo remoto e sacola.
+- Backend de pedidos/RPC e snapshots/idempotência conforme código.
+- Painel administrativo com produtos, opcionais, zonas, pedidos e WhatsApp.
+- Validações de status, categoria, image_url e edição administrativa.
+- Eventos de atualização de catálogo e gates de checkout.
+- Migrations e documentação de segurança versionadas.
 
-## Próximos passos (ordem segura)
+## Plano prioritário
 
-### P0 — Validação autenticada completa do Admin (gate atual)
+### P0 — Validação autenticada do painel
+**Estado: A VALIDAR**
+- Login com token legítimo, sem expor token em chat, logs ou documentação.
+- GET/listagem das áreas administrativas.
+- CRUD controlado de produto, grupo/opção e zona, com dados reversíveis.
+- Transição de status válida e rejeição de transições inválidas.
+- Confirmar persistência no Supabase e atualização da vitrine.
+- Logout, token inválido/expirado e autorização negativa.
+- Registrar evidência e resultado no REGISTRO.
 
-- [ ] Login real com `ADMIN_TOKEN`
-- [ ] Listagem de produtos e pedidos
-- [ ] Criação/edição de grupo de opcionais + opção (reversível)
-- [ ] Edição de produto (preço de teste, status, categoria, image_url) + restauração
-- [ ] Edição de zona de entrega
-- [ ] Atualização de status de pedido (respeitando transições)
-- [ ] Botão WhatsApp e conteúdo da mensagem
-- [ ] Logout / token inválido / sessão expirada
-- [ ] Registrar evidências no REGISTRO (sem segredos)
+### P1 — Segurança e ambiente de testes
+**Estado: PENDENTE / REVALIDAR**
+- Revalidar grants, policies, funções, default ACLs e menor privilégio de service_role.
+- Default ACL de `supabase_admin` foi documentado como risco residual; corrigir apenas por caminho administrativo autorizado.
+- Confirmar isolamento do Supabase usado por Preview antes de qualquer operação que crie/alter pedido.
+- Não executar reset, repair ou reaplicação de migrations por tentativa.
+- Fazer mudança de banco apenas com diagnóstico, plano, revisão, autorização e rollback.
 
-### P1 — Dados comerciais e aceite da loja
+### P2 — Integração funcional
+**Estado: A VALIDAR**
+- Catálogo remoto, preços e estados de indisponibilidade.
+- Recalcular total no servidor e rejeitar payload adulterado.
+- Opcionais, limites, snapshots e idempotência.
+- Erro/timeout sem falsa confirmação.
+- Smoke visual mobile/desktop e rotas críticas.
+- Testes locais/CI a partir do estado atual; registrar quais foram realmente executados.
 
-- [ ] Preços reais confirmados (substituir R$ 14,12)
-- [ ] Produtos, opcionais, zonas/taxas e horários confirmados pela loja
-- [ ] Aceite comercial formal registrado
+### P3 — Dados e aceite comercial
+**Estado: BLOQUEADO pela loja**
+- Confirmar preços oficiais e catálogo.
+- Confirmar opcionais, taxas/zonas, horários, pagamentos, WhatsApp e privacidade.
+- Treinar operador e validar procedimento.
+- Registrar aceite explícito e responsável.
 
-### P2 — Testes ponta a ponta no Preview
+### P4 — Piloto e lançamento
+**Estado: BLOQUEADO**
+- Só após P0–P3 e checklist aprovado.
+- Teste controlado com ambiente isolado, evidência de persistência, rollback conhecido e autorização.
+- Checkout Production só pode ser habilitado após autorização explícita e registro.
 
-- [ ] Catálogo + opcionais + carrinho + cálculo servidor + RPC + snapshot + WhatsApp
-- [ ] Isolamento Preview comprovado
+## Regras de priorização
 
-### P3 — Liberação controlada do checkout
+- Resolver primeiro segurança e validação integrada; não inserir conteúdo comercial fictício.
+- Não tratar tarefa como concluída apenas porque código existe ou deploy está READY.
+- Não reabrir funcionalidade já entregue sem bug, evidência de regressão ou requisito novo.
+- Próxima tarefa autorizada: P0, validação autenticada completa do Admin, em ambiente/dados controlados.
+- Toda execução deve obedecer ao protocolo de `AGENTS.md` e gerar registro antes/depois.
 
-Somente após P0 + P1 + P2. Manter kill switches até aceite explícito.
+## Histórico e auditorias
 
-## Bloqueios ativos
-
-1. Validação autenticada do Admin ampliado pendente
-2. Preços de teste no banco (não liberar checkout)
-3. Opcionais sem dados cadastrados
-4. Aceite comercial da loja pendente
-5. Isolamento Preview não comprovado formalmente
-6. Default ACL residual `supabase_admin` (risco residual conhecido)
-
-## Regras de avanço
-
-1. Evidência obrigatória.
-2. Tudo no `documentacao/REGISTRO-OPERACIONAL.md`.
-3. Não inventar dados comerciais nem ativar checkout sem aceite.
-4. Não reaplicar migrations Supabase sem regressão.
-5. Testes com dados controlados e reversíveis. Não criar pedidos comerciais falsos em produção.
-
----
-
-**Agora:** validação autenticada completa do Admin → registrar → só então dados comerciais e Preview e2e.
+Relatórios datados em `documentacao/auditorias/` e documentos legados em `documentacao/historico/` são evidências históricas. Em divergência, revalidar o serviço/código e registrar a nova constatação; não usar status antigos como estado atual.

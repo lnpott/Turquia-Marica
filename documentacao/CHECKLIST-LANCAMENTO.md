@@ -1,95 +1,73 @@
 # Checklist de lançamento — Turquia Lanches
 
-> Atualizado em 12/12/2026 (BRT). Marcar somente com evidência. Assinatura da loja é obrigatória para aceite comercial.
+> Gate de lançamento, sincronizado ao ROADMAP em 28/12/2026 (BRT). Marcar somente após executar e registrar evidência. Aceite comercial explícito da loja é obrigatório.
 
-## Infraestrutura e segurança
+## Estado atual
+- [x] Supabase principal ACTIVE_HEALTHY e PostgreSQL 17.12 verificados em 28/12/2026.
+- [x] Oito tabelas esperadas presentes e RLS habilitado nas oito.
+- [x] 11 migrations remotas listadas pelo Supabase.
+- [x] Contagens read-only verificadas: 5 categorias, 18 produtos, 3 zonas, 1 pedido e 1 item histórico; grupos/opções sem registros.
+- [x] Production Vercel deployment READY associado ao SHA `35fa593` observado em main.
+- [x] Checkout Production documentado como desativado.
+- [ ] Preços reais aprovados pela loja. R$ 14,12 continua dado de teste.
+- [ ] Validação autenticada completa do painel e CRUD persistente.
+- [ ] Validação ponta a ponta do catálogo, sacola, pedido e fluxo administrativo.
+- [ ] Aceite comercial e operacional formal.
 
-- [x] Supabase principal `ACTIVE_HEALTHY`, PostgreSQL 17.12
-- [x] Oito tabelas esperadas presentes e RLS habilitado nas oito
-- [x] Migration ledger remoto alinhado aos dez arquivos em `supabase/migrations`
-- [x] `create_order(jsonb)` e `INSERT` direto em pedidos bloqueados por kill switch (`20261212025015` / `20261212025308`) até aprovação comercial
-- [x] Tabelas de pedidos sem grants/policies diretos para `anon`/`authenticated`
-- [x] Vercel Production deployment `READY` (`dpl_ECJRaCDAebB6fHJVs5HAjrCEfBfq`, commit `6a3ebee`; atualização para `main` atual aguarda cota Hobby)
-- [x] Variáveis essenciais de produção constam configuradas (valores não lidos)
-- [ ] Corrigir default ACL interno de `supabase_admin` por via administrativa suportada
-- [x] Validar `GET /api/ready` 200 em Preview
-- [x] Confirmar acesso público ao catálogo/entrega pela Data API
-- [x] Confirmar acesso backend-only às relações de pedidos pela service role
-- [x] Confirmar que cliente anônimo não lê nem altera pedidos (probe HTTP + grants SQL read-only)
+## Segurança e infraestrutura
+- [ ] Revalidar grants, policies, funções e privilégios efetivos para `anon`, `authenticated` e `service_role`.
+- [ ] Resolver default ACL residual de `supabase_admin` por via administrativa suportada, ou registrar aceite formal do risco e controle compensatório.
+- [ ] Confirmar isolamento do banco de Preview antes de teste que crie ou altere pedido.
+- [ ] Confirmar gates de checkout desativados em Production.
+- [ ] Confirmar ausência de segredos no frontend, logs, documentação e Git.
+- [ ] Confirmar rollback aplicável e documentado; não declarar testado sem executar.
 
-## Testes de aplicação
+## Testes integrados da aplicação
+- [ ] Catálogo remoto carrega sem fallback comercial local e apresenta estado de erro/indisponibilidade corretamente.
+- [ ] Preço e total são recalculados/validados no servidor; payload adulterado é rejeitado ou ignorado.
+- [ ] Sacola reflete atualização de catálogo e trata item/preço alterado.
+- [ ] Checkout bloqueia enquanto gates ou dados não estão aprovados.
+- [ ] Opcionais, limites, snapshots e integridade dos itens validados.
+- [ ] Idempotência/replay sem pedido duplicado.
+- [ ] Erro/timeout de Supabase não gera falsa confirmação.
+- [ ] Testes unitários, lint, build e E2E executados na revisão candidata; resultados registrados.
+- [ ] Smoke visual mobile e desktop sem regressão crítica.
 
-- [x] CI Quality #280: `npm run check` e Playwright E2E success no commit atual de main
-- [x] CI Quality #283 da branch de readiness aprovado
-- [x] Preview da branch de readiness em estado READY
-- [ ] Catálogo remoto carregado no navegador, sem fallback provisório
-- [ ] Checkout bloqueia quando preço/catálogo remoto não está confirmado
-- [ ] Preço adulterado no payload é ignorado/rejeitado pelo servidor
-- [ ] Opcionais, limites e snapshots validados
-- [ ] Idempotência/replay sem duplicar pedidos
-- [ ] Painel administrativo validado com token válido
-- [ ] Atualização administrativa de status/preço validada em ambiente de teste
-- [ ] Erro/timeout do Supabase não gera falsa confirmação
-- [ ] Smoke visual mobile e desktop sem regressão crítica
+## Painel administrativo autenticado
+- [ ] Sem token: acesso negado (401/API conforme contrato).
+- [ ] Token inválido/expirado: acesso negado sem sessão privilegiada.
+- [ ] Token válido: login e leitura autorizada confirmados sem expor o token.
+- [ ] CRUD controlado de produto validado com persistência e reversão segura.
+- [ ] CRUD controlado de grupos/opções validado com persistência.
+- [ ] CRUD de zona/entrega validado com persistência.
+- [ ] Transições válidas de pedido aceitas e inválidas rejeitadas.
+- [ ] Vitrine atualiza após mudança administrativa e preço do carrinho permanece correto.
+- [ ] Logout e sessão expirada validados.
+- [ ] Nenhuma alteração de pedido real ou dado comercial sem autorização.
 
-## Dados comerciais e operação
-
-- [ ] Preços oficiais confirmados pela loja (valores atuais do banco são dados de teste, R$ 14,12)
-- [ ] Produtos/categorias/descrições/fotos confirmados
-- [ ] Grupos e opcionais cadastrados e aprovados
-- [ ] Zonas, raios e taxas de entrega confirmados
-- [ ] Horários e dias de funcionamento confirmados
-- [ ] Fluxo de WhatsApp, pagamento e confirmação de pedidos aprovado
-- [ ] Política de privacidade e dados coletados aprovada
-- [ ] Operador treinado para painel e status de pedidos
+## Dados e operação comercial
+- [ ] Catálogo, categorias, fotos, descrições e preços confirmados pela loja.
+- [ ] Opcionais, tamanhos e complementos definidos e aprovados.
+- [ ] Zonas, raio, taxas e regras de entrega confirmados.
+- [ ] Horários, dias de funcionamento e janela de pedido confirmados.
+- [ ] WhatsApp, confirmação do pedido e comunicação com cliente aprovados.
+- [ ] Pagamentos na entrega e procedimento de troco/Pix/cartão confirmados.
+- [ ] Política de privacidade e dados coletados aprovada.
+- [ ] Operador treinado no painel e transições de pedido.
 
 ## Piloto e lançamento
+- [ ] Ambiente de teste isolado confirmado.
+- [ ] Piloto controlado autorizado e registrado.
+- [ ] Pedido de teste persistido e conferido, sem afetar dados reais.
+- [ ] Pedido aparece corretamente no painel e fluxo WhatsApp foi verificado.
+- [ ] Rollback conhecido e validado.
+- [ ] Aceite formal da loja registrado com responsável e data.
+- [ ] Habilitação dos gates autorizada, executada e verificada.
+- [ ] Lançamento controlado autorizado e registrado.
 
-- [ ] Teste controlado autorizado e registrado
-- [ ] Pedido de teste persistido e conferido no banco
-- [ ] Pedido aparece corretamente no painel administrativo
-- [ ] Rollback conhecido e validado
-- [ ] Aceite formal da loja registrado
-- [ ] Lançamento controlado autorizado
-
-**Assinatura loja:** ____________________  **Data:** __________
+**Assinatura/aceite da loja:** ____________________  **Data:** __________
 
 **Responsável técnico:** ____________________  **Data:** __________
 
- 
-## Atualização de gates — 12/12/2026 (BRT)
-
-### Estado após consolidação
-- [x] Fonte única de preço definida em `products.price_cents`.
-- [x] Painel `/admin` definido como único canal autorizado de edição.
-- [x] Vitrine com polling de 15 segundos e atualização por evento após PATCH do painel implementada.
-- [x] GitHub `main` no commit `ca475dd`; Quality #347 success.
-- [x] Supabase `ACTIVE_HEALTHY`; 18 produtos, 5 categorias, 3 zonas e 1 pedido histórico preservados.
-- [x] Vercel Production READY no commit `ca475dd`; Node.js `22.x` configurado no projeto.
-- [ ] PATCH autenticado controlado no painel e persistência confirmada.
-- [ ] Atualização visual da vitrine confirmada após PATCH real controlado.
-- [ ] Região efetiva `gru1` confirmada em deployment posterior.
-- [ ] Default ACL residual de `supabase_admin` corrigido por via administrativa suportada.
-- [ ] Preços, opcionais, taxas/zonas, horários e operação confirmados pela loja.
-- [ ] Aceite comercial e operacional formal registrado.
-
-**Bloqueio:** checkout permanece desativado até que os testes integrados e o aceite comercial estejam concluídos. Os valores atuais de R$ 14,12 são dados de teste e não podem ser tratados como preços oficiais.
-
-
- 
-## Auditoria de segurança e ambientes — 12/12/2026
-
-- [x] Supabase ACTIVE_HEALTHY e ledger remoto com 11 migrations
-- [x] RLS habilitado nas oito tabelas
-- [x] anon/authenticated sem grants diretos nas tabelas de pedidos
-- [x] create_order EXECUTE restrito a service_role; SECURITY DEFINER com search_path vazio
-- [x] Production Vercel com gates de checkout false
-- [x] Preview Vercel com gates de checkout true identificado e documentado
-- [ ] Confirmar que Preview usa projeto Supabase isolado antes de permitir qualquer pedido de teste
-- [ ] Corrigir default ACL amplo de supabase_admin por via administrativa suportada
-- [ ] Revisar/remover DELETE/TRUNCATE desnecessários de service_role nas tabelas de pedidos
-- [ ] Validar PATCH autenticado e sincronização visual do catálogo
-- [ ] Confirmar região gru1 em deployment Production futuro
-- [ ] Confirmar preços e dados comerciais com a loja
-
-Atenção: não executar pedido de teste no Preview até verificar que o Supabase de destino não é a base principal. A RPC está habilitada para service_role; o bloqueio atual de Production depende dos gates de ambiente.
+## Regra de evidência
+Cada item só pode ser marcado após validação efetiva. A intenção, código presente, CI verde ou deployment READY não substituem teste funcional. Registrar execução, agente executor, resultado e evidência em `documentacao/REGISTRO-OPERACIONAL.md`; status e ordem ficam no `ROADMAP.md`.

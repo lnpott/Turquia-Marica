@@ -1,3 +1,43 @@
+## Sessão 28/12/2026 (BRT) — Reorganização documental e checkpoint de estado
+
+### Identificação e plano
+- Solicitante: usuário do projeto.
+- Agente de análise e executor documental: ChatGPT (GPT-6), integração GitHub nesta conversa.
+- Modelo/versão: GPT-6; versão de backend não exposta.
+- Ambiente: leitura remota via GitHub/Supabase/Vercel connectors; escrita GitHub por objetos Git (branch, blobs, tree e commit).
+- Escopo: documentação, governança de agentes, rastreabilidade, limpeza de referências obsoletas. Sem código funcional, migrations, SQL de escrita, segredos ou dados comerciais alterados.
+- Plano: (1) confirmar HEAD e estado dos serviços; (2) definir documentos canônicos e fonte única por tema; (3) atualizar README, Produto, Roadmap, handoff e regras de agentes; (4) inicializar/atualizar registro com plano e execução desta sessão; (5) sincronizar checklist/decisões/manual; (6) retirar arquivos obsoletos e registrar destino histórico; (7) criar commit e publicar branch; (8) verificar árvore/commit resultante.
+- Critérios: documentação sem status antigos apresentados como atuais, protocolo de plano antes/resultado depois obrigatório para agentes, documentos redundantes retirados, mudanças exclusivamente documentais e histórico preservado por Git.
+
+### Estado inicial confirmado (read-only)
+- GitHub main observado: `35fa5938c529b662b7684c1aaa1602ad98685a4e`.
+- Vercel Production: deployment `dpl_BQHxcnFpkrgiq6VXjZhG5KkWLNTM`, READY no SHA `35fa593`.
+- Supabase `sxpsewnfgpkppqivzvcc`: ACTIVE_HEALTHY, PostgreSQL 17.12, 11 migrations.
+- Contagens SQL read-only: 5 categories, 18 products, 0 product_option_groups, 0 product_options, 3 delivery_zones, 1 order, 1 order_item, 0 order_item_options. RLS habilitado nas 8 tabelas.
+- Painel administrativo ampliado implementado/publicado; validação autenticada completa ainda pendente.
+- Checkout Production permanece desativado; preços R$ 14,12 são teste.
+- Registro operacional anterior tinha sessões históricas; não foi apagado para preservar rastreabilidade. Esta sessão foi adicionada no topo.
+
+### Execução real
+- Atualizados: README, PRODUTO, ROADMAP, TURQUIA_AI_CONTEXT e AGENTS.
+- Atualizados/sincronizados: CHECKLIST-LANCAMENTO, DECISOES-PENDENTES, OPERACAO-ADMIN, índice de histórico e REGISTRO-OPERACIONAL.
+- Removidos do caminho ativo: GUIA.md, PROXIMOS-PASSOS.md, STATUS-ATUAL-2026-12-12.md, STATUS-OPERACIONAL-2026-12-12.md, PLANO-EXECUCAO-2026-12-11.md e ADMIN-OPERACIONAL.md. Conteúdo e motivo da retirada documentados no índice de histórico; versões originais permanecem recuperáveis no histórico Git.
+- Reorganizada a hierarquia documental e corrigidas referências quebradas/legadas do README.
+- AGENTS passa a exigir identificação do agente executor, modelo/versão quando disponível, ferramenta, plano prévio, escopo, critérios, testes, resultado real, desvios, evidências, commit/push/PR/deploy e pendências.
+- Roadmap estabelecido como fonte única de estado e próximo passo.
+- Nenhuma alteração em código de aplicação, Supabase, variáveis, segredos ou dados comerciais.
+
+### Validação
+- Estado inicial de GitHub, Vercel, Supabase e contagens consultados.
+- Testes de aplicação/lint/build/E2E não executados: mudança exclusivamente documental, sem checkout local/runner nesta sessão.
+- Deploy automático da Vercel após push não é assumido nem validado; eventual deployment de docs-only deve ser consultado separadamente.
+- Validação final de commit/tree/branch será registrada após publicação.
+
+### Resultado
+- Estado nesta etapa: EM EXECUÇÃO, até commit/push e verificação final.
+
+---
+
 ## Sessão 25/12/2026 (BRT) — Auditoria pós-restauração AdminPage
 
 ### Escopo e método
