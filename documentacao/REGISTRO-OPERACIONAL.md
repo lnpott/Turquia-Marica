@@ -292,3 +292,25 @@ Texto integral em `git show 81bf65e:documentacao/REGISTRO-OPERACIONAL.md`.
 
 ### Estado inicial
 - Execução ainda não iniciada; este registro documenta o plano prévio.
+
+### Execução real — conclusão da Tarefa DOC-AGE2
+
+- Removida de `AGENTS.md` a seção antiga que obrigava a leitura de `documentacao/PLANO-EXECUCAO-2026-12-11.md`, arquivo já retirado do conjunto ativo e substituído pelo ROADMAP. O protocolo de rastreabilidade foi renumerado como seção 23, eliminando a duplicidade de numeração.
+- Atualizado o README principal da branch para indexar `documentacao/AGE2.md`, com aviso explícito de que o roteiro é temporário, read-only e ainda está na branch de revisão, não na documentação publicada da `main`.
+- Movido `documentacao/AUDITORIA-SUPABASE-P0-2026-12-12.md` para `documentacao/auditorias/AUDITORIA-SUPABASE-P0-2026-12-12.md`. O blob SHA do conteúdo foi preservado (`96e8944a8f07a25c0d28fc3ff313a9e3e5c3760e`); apenas o caminho mudou. O caminho antigo foi removido.
+- Atualizado `documentacao/historico/README.md` para explicar por que a auditoria de 12/12 foi arquivada como snapshot histórico, registrar a auditoria de 05/12 e esclarecer que relatórios datados não devem ser fundidos nem tratados como status atual.
+- Commits por etapa: plano `fa10918c8f8b678507b88cbc8fb50250ee1c0e9d`; AGENTS `aa5223b4a10fdd8aeed19a4147e4fb0714292a3c`; README `0cf0fa8429d974b5d1844b1fb52401b04c1d6c2c`; índice histórico `dcf671faebd85e4626db51a386cc44f4197ca17a`; cópia da auditoria `24cec78ee615223e92c8489e973c4515dd51718f`; remoção do caminho antigo `93ae1a90d7fb224588a3448033321f0c20ac4f2e`.
+
+### Validação e evidência
+
+- Fetch posterior confirmou README com referência a AGE2 e ressalva de branch; AGE2 presente; AGENTS sem referência ao plano removido e com seção 23; índice histórico atualizado; auditoria presente no diretório padronizado com o mesmo blob SHA; caminho antigo retorna NOT_FOUND.
+- Nenhum arquivo de código, migration, configuração, dado Supabase, projeto Vercel ou deployment foi alterado.
+- Lint, testes e build não executados: alterações exclusivamente documentais via GitHub.
+
+### Estado final
+
+- Resultado: PARCIAL até revisão humana/integração da branch; consolidação documental desta branch concluída e verificada.
+- Commit / push / PR / deploy: commits GitHub criados diretamente na branch `docs/agent-readonly-improvement-review`; nenhum PR, merge ou deploy criado/executado nesta tarefa.
+- Pendências / riscos: AGE2 e as atualizações do README/AGENTS/índice permanecem fora da `main` até revisão e integração autorizada. O estado atual deve continuar sendo lido do ROADMAP e das verificações remotas recentes.
+- Próximo passo autorizado: revisão do diff documental e decisão humana sobre PR/merge.
+- Registro atualizado por: ChatGPT (GPT-6), 28/12/2026 (BRT).
