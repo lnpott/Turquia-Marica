@@ -7,6 +7,8 @@ import CheckoutPage from './pages/CheckoutPage'
 import OrderConfirmedPage from './pages/OrderConfirmedPage'
 import AdminPage from './pages/AdminPage'
 import { CartProvider } from './contexts/CartContext'
+import { CustomerProvider } from './contexts/CustomerContext'
+import AccountPage from './pages/AccountPage'
 
 const visualQaDemoEnabled = import.meta.env.VITE_VISUAL_QA_DEMO === 'true'
 const VisualQaDemo = visualQaDemoEnabled ? lazy(() => import('./pages/demo/VisualQaDemo')) : null
@@ -26,6 +28,7 @@ function PagePlaceholder() {
 
 function App() {
   return (
+    <CustomerProvider>
     <CartProvider>
       <BrowserRouter>
         <Routes>
@@ -37,6 +40,7 @@ function App() {
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/pedido/confirmado" element={<OrderConfirmedPage />} />
             <Route path="/admin" element={<AdminPage />} />
+            <Route path="/conta" element={<AccountPage />} />
             {visualQaDemoEnabled ? (
               <Route path="/visual-qa-demo" element={<Suspense fallback={null}><VisualQaDemo /></Suspense>} />
             ) : null}
@@ -45,6 +49,7 @@ function App() {
         </Routes>
       </BrowserRouter>
     </CartProvider>
+    </CustomerProvider>
   )
 }
 
