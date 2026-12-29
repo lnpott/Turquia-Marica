@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Plus, Check, X } from 'lucide-react'
 import { useCart } from '../../contexts/CartContext'
 import { formatCents } from '../../lib/money'
@@ -204,7 +205,7 @@ function ProductCard({ product }) {
         </div>
       </article>
 
-      {optionsOpen && (
+      {optionsOpen && createPortal(
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4">
           <section
             ref={dialogRef}
@@ -303,7 +304,7 @@ function ProductCard({ product }) {
             </div>
           </section>
         </div>
-      )}
+      , document.body)}
     </>
   )
 }
