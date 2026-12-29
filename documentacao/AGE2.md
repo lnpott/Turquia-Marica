@@ -253,3 +253,106 @@ Ao concluir a fase atual, devem existir:
 - Uma decisão explícita sobre o que será corrigido, adiado ou descartado.
 
 **O resultado desta rodada não é código corrigido nem deploy. É uma decisão técnica fundamentada sobre o que corrigir, em que ordem e como provar que cada correção funcionou.**
+
+---
+
+## Relatório AGE2 — Grok (xAI) — 28/12/2026
+
+> **Agente:** Grok (xAI)  
+> **Referência analisada:** `main` SHA `35fa5938c529b662b7684c1aaa1602ad98685a4e`  
+> **Modo:** READ-ONLY / SUGESTÕES SOMENTE  
+> **Observação:** Análise independente a partir do protocolo AGE2 e inspeção do código + site de produção. Considera o estado documentado em ROADMAP, TURQUIA_AI_CONTEXT, Issue #114 e evidências visíveis. Não substitui relatórios de outros agentes; deve ser consolidado posteriormente.
+
+### A. Resumo executivo
+Estado funcional geral confirmado por inspeção de código + site de produção: o catálogo remoto é a fonte de verdade da vitrine (preços vêm de `products.price_cents`), o painel Admin tem UI e endpoints para produtos/opcionais/zonas/pedidos, e o fluxo de pedido existe no código com gates de checkout desativados. Integração loja ↔ Admin ↔ Supabase está **parcialmente implementada**, mas **não comprovada ponta a ponta** (CRUD autenticado, persistência real de alterações na vitrine, ciclo completo de pedido e opcionais).
+
+Os problemas/melhorias mais importantes:
+1. Vitrine pública exibe preços e descrições de teste (R$ 14,12 + “ilustrativo da vitrine provisória”) — risco comercial imediato.
+2. Fluxo Admin → persistência → atualização da vitrine não validado autenticado.
+3. Opcionais/grupos = 0 registros; montagem de pedido personalizado incompleta.
+4. Reviews Google indisponíveis (degradação visível).
+5. Checkout corretamente bloqueado, mas o caminho de venda não está fechado para operação real.
+6. Divergência entre documentação de operação e evidência de uso real.
+
+### B. Mapa de integração atual
+
+| Etapa/fluxo | Componentes / arquivos / endpoints / tabelas | Integração observada | Evidência | Estado |
+|---|---|---|---|---|
+| Catálogo → vitrine | `useCatalog.js`, `ProductCard.jsx`, `products.price_cents` | Preço formatado a partir de `price_cents`; imagens podem cair em fallback local | Site produção + busca de código | Confirmado (leitura) |
+| Admin edição de preço | `AdminPage.jsx` → PATCH `/api/admin` → `products.price_cents` | UI e chamada existem; nota explícita de que valores podem ser teste | `AdminPage.jsx` + OPERACAO-ADMIN.md | Parcial (não comprovado autenticado) |
+| Opcionais | `ProductCard.jsx` (soma `price_cents` de opções), grupos/opções no banco | Código de cálculo existe; 0 registros reais | TURQUIA_AI_CONTEXT + código | Não comprovado |
+| Sacola / quote | `quoteCart.js` | Valida `price_cents` inteiro ≥ 0 | Código | Confirmado (lógica) |
+| Checkout / pedido | Gates `CHECKOUT_ENABLED`, RPC `create_order` | Checkout desativado em Production; estrutura de pedido presente | ROADMAP + site | Parcial / bloqueado |
+| Admin pedidos | Painel lista/atualiza status + WhatsApp | Implementado no código; validação autenticada pendente | Issue #114 + OPERACAO-ADMIN.md | Parcial |
+| Reviews | Seção no site | Mensagem “temporariamente indisponíveis” | Snapshot do site | Quebrado / degradado |
+
+### C. Problemas e sugestões priorizados
+
+**AGE2-001 — P0 — Problema confirmado**  
+Sintoma: todos os 18 produtos aparecem a R$ 14,12 com várias descrições “ilustrativo da vitrine provisória”.  
+Evidência: site produção + TURQUIA_AI_CONTEXT + nota no Admin.  
+Impacto: cliente vê preço/descrição não comercial.  
+Mudança recomendada: só publicar preços/descrições reais após aceite da loja (P3 do ROADMAP); manter gate até lá.  
+Critério de aceite: vitrine mostra apenas dados confirmados pela loja.  
+Validação futura: inspeção visual pós-atualização autenticada.
+
+**AGE2-002 — P0 — Precisa de teste**  
+Sintoma: alteração de `price_cents` / disponibilidade / opcionais no Admin não tem evidência de chegar à vitrine e sacola.  
+Evidência: código de PATCH e polling de catálogo existem; ROADMAP e Issue #114 marcam validação autenticada como pendente.  
+Impacto: risco de divergência catálogo-operador.  
+Mudança recomendada: sessão controlada de CRUD reversível + verificação de persistência e refresh da vitrine.  
+Critério: mudança no Admin aparece na loja sem reload forçado e some após rollback.  
+Validação: teste autenticado isolado (não executado aqui).
+
+**AGE2-003 — P0 — Risco funcional provável**  
+Sintoma: grupos e opções = 0; cálculo de opcionais existe no front mas não há dados.  
+Evidência: TURQUIA_AI_CONTEXT + `ProductCard.jsx`.  
+Impacto: personalização de pedido incompleta.  
+Mudança recomendada: popular e validar grupos/opções via Admin, depois testar soma no quote/checkout.  
+Critério: pedido com opcionais persiste com snapshot correto.
+
+**AGE2-004 — P1 — Problema confirmado**  
+Sintoma: Reviews Google mostram “temporariamente indisponíveis”.  
+Evidência: texto do site.  
+Impacto: perda de prova social.  
+Mudança recomendada: revalidar endpoint/fallback e deixar mensagem mais neutra se a API estiver fora.  
+Critério: seção carrega dados reais ou degrada sem mensagem de erro permanente.
+
+**AGE2-005 — P1 — Melhoria opcional**  
+Sintoma: mapa mostra “CARREGANDO MAPA…” momentaneamente.  
+Evidência: snapshot.  
+Impacto: atrito leve de UX.  
+Mudança recomendada: skeleton ou fallback mais estável.  
+Critério: sem texto de carregamento visível após 2 s em condições normais.
+
+### D. Lacunas que exigem teste
+- Login Admin + PATCH real de preço/disponibilidade + observação da vitrine (persistência e tempo de atualização).
+- Criação de pedido controlado (com checkout habilitado em ambiente isolado) e aparição no painel.
+- CRUD completo de grupos/opções e efeito no cálculo de total.
+- Comportamento de refresh, erro de rede e estados vazios no catálogo.
+- Nenhum desses testes foi executado nesta revisão (modo read-only).
+
+### E. Divergências com a documentação anterior
+- OPERACAO-ADMIN.md afirma que o painel está ampliado e descreve o fluxo, mas ROADMAP e Issue #114 deixam claro que a validação autenticada completa ainda não ocorreu. Documentação de operação não equivale a comprovação.
+- Preços de teste (R$ 14,12) continuam visíveis na vitrine pública, alinhado com o aviso de que não são comerciais, mas criam expectativa no cliente.
+- Nenhuma divergência grave de esquema observada por inspeção; integração real ainda não comprovada.
+
+### F. Plano recomendado
+1. Aceite comercial dos dados reais (preços, descrições, opcionais) — bloqueio humano.
+2. Sessão autenticada controlada de validação Admin (P0 ROADMAP) com registro de evidências.
+3. Fechar ciclo opcionais + quote + pedido em ambiente isolado.
+4. Revalidar Reviews e pequenos polimentos de UX.
+5. Só então considerar habilitação de checkout e piloto.
+
+Lotes pequenos, com critérios de aceite objetivos. Sem refatoração ampla antes de fechar o caminho crítico de venda.
+
+### G. Declaração de não alteração
+- Nada foi modificado no código, configurações, banco ou serviços durante a análise.
+- Nenhuma escrita no Supabase ou em outros serviços.
+- Fontes inspecionadas: `documentacao/AGE2.md` (esta branch), `main` (ROADMAP, PRODUTO, OPERACAO-ADMIN, TURQUIA_AI_CONTEXT, código de catálogo/Admin/quote), site de produção, Issue #114.
+- Áreas não acessíveis nesta sessão: execução autenticada do Admin, criação de pedido real, console Supabase com escrita, testes E2E.
+- Agente: Grok (xAI); modelo/versão e ferramentas: não identificado além das capacidades de leitura disponíveis nesta conversa.
+
+---
+
+*Fim do relatório Grok. Pronto para consolidação com outros agentes.*
