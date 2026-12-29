@@ -1,3 +1,18 @@
+## Sessão 29/12/2026 (BRT) — Melhoria no formulário de edição de produto
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+- Adicionados rótulos visíveis em **Ordem** e **Descrição** no formulário de edição de produto do Admin.
+- Campo de imagem alterado para somente visualização (miniatura), sem edição de URL.
+- Commit: `7718f08`. Deployment de produção READY.
+
+### Motivo
+O campo de ordem aparecia como um número solto sem rótulo, causando confusão. Imagem não precisa ser editável no fluxo atual.
+
+---
+
 ## Sessão 29/12/2026 (BRT) — Correção de build e deploy das melhorias AGE2
 
 **Responsável:** lnpott  
