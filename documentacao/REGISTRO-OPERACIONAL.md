@@ -1,3 +1,23 @@
+## Sessão 29/12/2026 (BRT) — Checkout liberado em produção
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+- Criadas/atualizadas as variáveis de ambiente na Vercel (Production):
+  - `CHECKOUT_ENABLED=true`
+  - `VITE_CHECKOUT_ENABLED=true`
+- Redeploy de produção disparado: `dpl_2YhmQYUqzxVSk7Hn8q3izUqkgDQH` → **READY**.
+- `/api/ready` agora retorna `checkoutEnabled: true`.
+
+### Fluxo liberado
+Item → Sacola → Checkout → POST /api/orders → RPC create_order (Supabase) → Página de confirmação com link WhatsApp → Pedido visível no Admin.
+
+### Observação
+Preços ainda são de teste. Pode ser revertido a qualquer momento removendo as variáveis.
+
+---
+
 ## Sessão 29/12/2026 (BRT) — Auditoria do fluxo completo de pedido
 
 **Responsável:** lnpott  
