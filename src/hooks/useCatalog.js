@@ -118,6 +118,17 @@ function applyRemoteCatalog(remote) {
 }
 
 function markCatalogUnavailable(error) {
+  // Se já temos um catálogo remoto válido, mantemos os dados e só sinalizamos a falha.
+  // Evita que a vitrine suma completamente por timeout ou erro transitório.
+  if (catalogState.remoteConfirmed && catalogState.products.length > 0) {
+    setCatalogState({
+      loading: false,
+      refreshing: false,
+      error: error || new Error('Falha ao atualizar o catálogo. Exibindo última versão conhecida.'),
+      status: 'stale',
+    })
+    return
+  }
   setCatalogState({
     categories: [],
     products: [],

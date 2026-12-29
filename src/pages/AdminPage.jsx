@@ -326,7 +326,7 @@ export default function AdminPage() {
       <button type="button" onClick={() => setTab('delivery')} className={`border-b-2 px-4 py-3 text-sm font-semibold ${tab === 'delivery' ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>Entrega ({data.deliveryZones.length})</button>
     </div>
 
-    {tab === 'products' ? <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6">
+    {tab === 'products' && <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6">
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <h2 className="flex items-center gap-2 font-headline-sm text-lg font-bold text-on-surface"><DollarSign className="h-5 w-5 text-primary" />Catálogo e preços</h2>
         <label className="relative block w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" /><input value={productSearch} onChange={event => setProductSearch(event.target.value)} placeholder="Buscar produto ou categoria" className="w-full rounded-lg border border-outline-variant bg-surface py-2 pl-9 pr-3 text-sm" /></label>
@@ -421,7 +421,8 @@ export default function AdminPage() {
           )}
         </li>)}
       </ul>}
-    </section> : <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6">
+    </section>
+    {tab === 'orders' && <section className="rounded-lg border border-outline-variant bg-surface-container-low p-5 md:p-6">
       <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <h2 className="flex items-center gap-2 font-headline-sm text-lg font-bold text-on-surface"><Package className="h-5 w-5 text-primary" />Pedidos recentes</h2>
         <div className="flex flex-col gap-2 sm:flex-row">
