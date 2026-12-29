@@ -1,3 +1,20 @@
+## Sessão 29/12/2026 (BRT) — Confirmação ao cliente no Admin
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+- Botão de notificação ao cliente no Admin ficou mais claro:
+  - Status **Confirmado** → botão verde “Confirmar ao Cliente”
+  - Status **Saiu para entrega** → botão verde “Avisar Saída”
+  - Outros status → botão contorno “Notificar Cliente”
+- Continua abrindo o WhatsApp do cliente com a mensagem pronta (wa.me). Não envia sozinho.
+
+### Observação
+Envio automático via API do WhatsApp ficou de lado (não configurado).
+
+---
+
 ## Sessão 29/12/2026 (BRT) — Entregador no Admin
 
 **Responsável:** lnpott  
