@@ -260,3 +260,35 @@ Texto integral em `git show 81bf65e:documentacao/REGISTRO-OPERACIONAL.md`.
 | 12/12/2026 | Preview checkout; WhatsApp; RPC reabilitada; plano P0–P5; grants/ACL |
 | 11/12/2026 | `/api/ready`; PRs #96–#99; probes RPC; kill switch; opções |
 | 05/12/2026 | Fase A/B; Prioridade 1; GROK-00/01 auditoria Supabase |
+
+
+---
+
+## Tarefa DOC-AGE2 — Revisão e consolidação documental — 28/12/2026 (BRT)
+
+### Identificação
+- Solicitante: usuário do projeto.
+- Agente de análise: ChatGPT.
+- Agente executor: ChatGPT via conector GitHub.
+- Modelo/versão: GPT-6.
+- Ferramenta/ambiente: GitHub conectado; alterações somente na branch `docs/agent-readonly-improvement-review`.
+- Revisor humano: responsável pelo projeto.
+- Branch / commit inicial: `docs/agent-readonly-improvement-review`; baseline consultado antes das alterações.
+
+### Objetivo e diagnóstico inicial
+- Objetivo: reduzir duplicidade documental, preservar material histórico útil, remover instruções obsoletas e referenciar `documentacao/AGE2.md` no README principal.
+- Estado confirmado: README já aponta as fontes canônicas e diretórios de auditoria/histórico; o índice de histórico lista seis documentos retirados em 28/12; `AGENTS.md` ainda contém uma seção operacional antiga que manda ler um plano já retirado e contradiz o ROADMAP atual; a auditoria Supabase de 12/12 está fora do diretório padronizado de auditorias e contém snapshot anterior às verificações posteriores.
+- Escopo / restrições: documentação apenas; preservar evidências; não tocar em código, banco, configurações, produção ou dados; não alterar `main` nem fazer merge/deploy.
+
+### Plano prévio
+1. Revisar README, AGENTS, ROADMAP, handoff, registro operacional, checklist, decisões, manual Admin, índice de histórico e auditorias datadas.
+2. Corrigir referências obsoletas e numeração duplicada em AGENTS.
+3. Padronizar a localização da auditoria Supabase de 12/12 dentro de `documentacao/auditorias/`, sem apagar seu conteúdo.
+4. Referenciar AGE2 no README como protocolo temporário read-only, identificando a branch onde está.
+5. Atualizar índice histórico e registrar execução/evidências.
+- Critérios de aceite: fontes atuais sem instrução contraditória; documentos históricos identificados como snapshots não vigentes; README aponta AGE2 sem apresentá-lo como fonte de status; nenhum arquivo funcional/serviço alterado.
+- Testes previstos: fetch de verificação de cada arquivo alterado e conferência de caminhos/links textuais.
+- Riscos / autorizações: nenhuma exclusão definitiva; movimentação documental por cópia verificada seguida de remoção do caminho duplicado; nenhuma escrita fora do GitHub nesta branch.
+
+### Estado inicial
+- Execução ainda não iniciada; este registro documenta o plano prévio.
