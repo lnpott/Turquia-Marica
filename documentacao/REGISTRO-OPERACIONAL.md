@@ -1,4 +1,30 @@
-## Sessão 28/12/2026 (BRT) — Reorganização documental e checkpoint de estado
+## Sessão 29/12/2026 (BRT) — Correção de build e deploy das melhorias AGE2
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+1. PR #124 (feat/age2-funcional-sync-whatsapp) mergeada em main (`d930dc1`).
+2. Deploy de produção falhou por erro de sintaxe JSX em `AdminPage.jsx` (seção de produtos sem `}` de fechamento após mudança para `&&`).
+3. Arquivo restaurado completo com o fechamento correto (`</section>}`) e demais melhorias preservadas (resiliência do catálogo, abas isoladas, modal via portal).
+4. Commit de correção: `c0529cb`.
+5. Novo deployment de produção `dpl_8A7jZXNUbs16CLwsKkbs74rhSY86` ficou **READY**.
+
+### Melhorias agora em produção
+- Catálogo mantém último estado válido em falha/timeout (`useCatalog`).
+- Abas do Admin isoladas (lista de pedidos só na aba Pedidos).
+- Modal de opcionais via `createPortal`.
+- Fluxo de WhatsApp de pedido e status intacto.
+
+### O que não foi feito
+- Validação autenticada completa no Admin (CRUD de preço + reflexo na vitrine).
+- Substituição de preços de teste.
+- Habilitação de checkout.
+
+### Estado
+Produção alinhada ao commit `c0529cb`. Pronto para testes funcionais.
+
+---## Sessão 28/12/2026 (BRT) — Reorganização documental e checkpoint de estado
 
 ### Identificação e plano
 - Solicitante: usuário do projeto.
