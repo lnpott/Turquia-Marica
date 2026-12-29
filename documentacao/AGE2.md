@@ -356,3 +356,102 @@ Lotes pequenos, com critérios de aceite objetivos. Sem refatoração ampla ante
 ---
 
 *Fim do relatório Grok. Pronto para consolidação com outros agentes.*
+
+---
+
+## Relatório AGE2 — Claude — 28/12/2026
+
+> **Agente:** Claude (Claude Sonnet 5.6)
+> **Branch do roteiro:** `docs/agent-readonly-improvement-review`
+> **Referência analisada:** `main` SHA `4aa76f73df857b507c59ff1e701389b2ed476e82`
+> **Modo:** READ-ONLY / SUGESTÕES SOMENTE
+> **Independência:** Relatório do Grok lido. Achados apurados direto no código.
+
+### A. Resumo executivo
+A integração loja ↔ API ↔ Supabase ↔ Admin está **implementada no código, mas não comprovada ponta a ponta**. Testes (123/123), lint e build passam, mas não pegam defeitos reproduzidos localmente.
+
+Prioridades:
+1. Modal de opcionais preso dentro do cartão do produto.
+2. Consulta lenta (>2,5 s) ou com erro apaga o cardápio já carregado.
+3. Abas Opcionais e Entrega do Admin mostram também a lista de pedidos.
+4. Cliente escolhe faixa de entrega sem verificação de distância.
+5. Gestão de opcionais não permite excluir grupo nem definir o mínimo na criação.
+
+### B. Mapa de integração
+| Fluxo | Envolvidos | Evidência | Estado |
+|---|---|---|---|
+| Catálogo → vitrine | `services/catalog.js`, `useCatalog.js` | Código + teste simulado | Parcial (CL-02) |
+| Admin → products → vitrine | `AdminPage`, `api/admin.js`, polling 15s | Código | Não comprovado |
+| Opcionais | `ProductCard`, `quoteCart`, RPC | Código + teste local | Parcial (CL-01, CL-05) |
+| Sacola → checkout | `CartContext`, `CartPage`, `CheckoutPage` | Código | Parcial (checkout desativado) |
+| Checkout → create_order | `api/orders.js`, migration | Código; preço/taxa recalculados no banco | Não comprovado no remoto |
+| Pedido → Admin → status | `GET/PATCH /api/admin` | Código | Não comprovado |
+| Comunicação | `whatsappOrder.js` | Links wa.me | Implementado, não testado em aparelho |
+
+### C. Problemas e sugestões (resumo)
+- **CL-01 P0**: Modal de opcionais cortado (fixed dentro de li com transform). Solução: createPortal em document.body.
+- **CL-02 P0**: markCatalogUnavailable zera catálogo em timeout 2500ms. Solução: manter último válido + bloquear só envio.
+- **CL-03 P1**: Abas Admin mostram pedidos junto. Solução: condicionar lista a tab === 'orders'.
+- **CL-04 P1**: Zona escolhida sem cálculo de distância. Solução custo zero: descrever bairros + aviso de confirmação.
+- **CL-05 P1**: Não dá para excluir grupo/opção; mín não funciona na criação. Solução: campos separados + ação de excluir/desativar.
+- **CL-06 a CL-12**: Outros (destaque de pedidos novos, status esgotado, idempotência, etc.).
+
+### D–G
+Lacunas: validação autenticada real, create_order no remoto, E2E, aparelhos reais.
+Divergências: SHA citado vs HEAD, sessionStorage vs código, seed R$ 29,90 vs R$ 14,12.
+Plano Claude: Lotes 1 (CL-01/03/11) → 2 (CL-02/10) → validação autenticada → 3 (opcionais/pedidos) → decisões loja → antes do checkout.
+Declaração: nada modificado, testes locais com mocks, sem escrita em serviços.
+
+---
+
+## Plano Mestre de Correções — Consolidação AGE2 (Grok + Claude) — 28/12/2026
+
+> **Objetivo:** deixar o sistema funcionando de ponta a ponta (loja ↔ Admin ↔ Supabase), pronto para operação real após aceite comercial.
+> **Fontes:** Relatório Grok + Relatório Claude. ChatGPT não registrado.
+> **Status:** Proposta. Não autoriza implementação. Exige revisão humana (G3).
+
+### Diagnóstico consolidado
+Base técnica existe e testes unitários passam, mas fluxo de venda não está comprovado nem robusto. Bloqueios críticos:
+1. Bugs de UX que quebram o fluxo (modal preso, cardápio que some, abas Admin confusas).
+2. Integração Admin → vitrine não validada autenticada.
+3. Gestão incompleta de opcionais.
+4. Dados de teste visíveis na vitrine (R$ 14,12).
+5. Checkout desativado (correto) até o restante estar estável.
+
+### Plano em lotes
+
+**Lote 0 — Baseline e decisões humanas**  
+Confirmar SHA/main e deploy. Loja confirma preços, descrições, opcionais, comportamento Esgotado/Oculto, bairros/taxas.
+
+**Lote 1 — Correções pequenas de alto impacto**  
+CL-01 (modal com createPortal), CL-03 (abas Admin), CL-11 (zona só fecha em sucesso). Testes Playwright. Aceite: bugs de Claude desaparecem.
+
+**Lote 2 — Resiliência do catálogo**  
+CL-02 (não zerar catálogo em falha), CL-10 (loading na sacola). Aceite: falha de rede não esvazia vitrine.
+
+**Lote 3 — Validação autenticada do Admin (P0 ROADMAP)**  
+Login real + CRUD reversível + persistência + reflexo na vitrine. Registrar no REGISTRO. Aceite: mudança aparece e some no rollback.
+
+**Lote 4 — Operação de opcionais e pedidos**  
+CL-05 (CRUD grupos/opções), CL-06 (destaque pedidos novos), CL-08 (transições válidas + códigos traduzidos).
+
+**Lote 5 — Dados reais + regras de entrega**  
+Substituir preços/descrições de teste. CL-04 (zonas claras), CL-07 (Esgotado). Aceite: vitrine só com dados aprovados.
+
+**Lote 6 — Antes do checkout**  
+CL-09 (idempotência em sessionStorage). Teste integrado completo em ambiente isolado. Aceite: jornada sem duplicar pedidos.
+
+**Lote 7 — Liberação controlada**  
+Habilitar gates só após Lote 6 + autorização explícita. Smoke preview + produção. Registrar evidências.
+
+### Critério final de “sistema funcionando”
+- Catálogo remoto sobrevive a falhas de rede.
+- Admin altera e vitrine reflete.
+- Cliente monta pedido com opcionais.
+- Pedido persiste, aparece no Admin e tem status operável.
+- Operador tem feedback claro.
+- Checkout habilitado só após tudo + aceite comercial.
+
+---
+
+*Fim da consolidação AGE2. Aguardando revisão humana (G3) para autorizar implementação em branch separada a partir da main.*
