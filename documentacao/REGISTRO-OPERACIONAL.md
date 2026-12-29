@@ -1,3 +1,24 @@
+## Sessão 29/12/2026 (BRT) — Login simples com telefone
+
+**Responsável:** lnpott  
+**Assistente:** Grok
+
+### O que foi feito
+- Contexto `CustomerContext` (telefone + nome salvos no localStorage do aparelho).
+- Página `/conta` (“Minha conta”): entra com telefone, sem senha e sem SMS.
+- Link “Conta” no header (desktop).
+- Checkout preenche automaticamente nome e telefone se o cliente já salvou.
+
+### Como funciona
+1. Cliente entra em /conta e salva o telefone.
+2. Na próxima compra o checkout já vem com nome e telefone.
+3. Dados ficam só neste navegador. Sem cadastro no servidor.
+
+### Observação
+Histórico de pedidos continua só no Admin (consulta por telefone). Não há OTP.
+
+---
+
 ## Sessão 29/12/2026 (BRT) — Confirmação ao cliente no Admin
 
 **Responsável:** lnpott  
